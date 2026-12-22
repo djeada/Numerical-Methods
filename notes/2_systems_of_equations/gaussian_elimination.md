@@ -8,12 +8,12 @@ We want the vector $\mathbf{x}$ that satisfies $A\mathbf{x}=\mathbf{b}$, where $
 
 Take the system
 
-$$
+```math
 \begin{aligned}
 2x_1+x_2&=5,\\
 x_1+3x_2&=5.
 \end{aligned}
-$$
+```
 
 Subtract half of the first equation from the second. The $x_1$ terms cancel and leave $2.5x_2=2.5$, so $x_2=1$. Putting that into the first equation gives $x_1=2$.
 
@@ -41,9 +41,9 @@ $$
 
 After $n-1$ stages everything below the diagonal is zero. Call the resulting upper-triangular matrix $U$, with entries $u_{ij}$, and the resulting right-hand side $\mathbf{c}$. The last row says $u_{nn}x_n=c_n$. Moving upward, each row contains just one unknown that is not yet known:
 
-$$
+```math
 x_i=\frac{1}{u_{ii}}\left(c_i-\sum_{j=i+1}^{n}u_{ij}x_j\right),\qquad i=n,\,n-1,\ldots,1.
-$$
+```
 
 This second phase is called **back substitution**.
 
@@ -51,31 +51,31 @@ This second phase is called **back substitution**.
 
 Solve
 
-$$
+```math
 \begin{aligned}
 2x+y-z&=8,\\
 -3x-y+2z&=-11,\\
 -2x+y+2z&=-3.
 \end{aligned}
-$$
+```
 
 It is convenient to write only the numbers, with the right-hand side in the last column:
 
-$$
+```math
 \left[\begin{array}{rrr|r}2&1&-1&8\\-3&-1&2&-11\\-2&1&2&-3\end{array}\right].
-$$
+```
 
 **Remove $x$.** The pivot is $2$, so the multipliers are $m_{21}=-3/2=-1.5$ and $m_{31}=-2/2=-1$. Subtracting a negative multiple means adding: row 2 gains $1.5$ times row 1, and row 3 gains row 1.
 
-$$
+```math
 \left[\begin{array}{rrr|r}2&1&-1&8\\0&0.5&0.5&1\\0&2&1&5\end{array}\right]
-$$
+```
 
 **Remove $y$.** The pivot is now $0.5$ and $m_{32}=2/0.5=4$. Row 3 loses four times row 2:
 
-$$
+```math
 \left[\begin{array}{rrr|r}2&1&-1&8\\0&0.5&0.5&1\\0&0&-1&1\end{array}\right].
-$$
+```
 
 **Substitute backwards.** Row 3 gives $z=-1$. Row 2 gives $0.5y+0.5(-1)=1$, so $y=3$. Row 1 gives $2x+3+1=8$, so $x=2$.
 
@@ -101,26 +101,26 @@ This imbalance has a practical consequence: if a second right-hand side arrives,
 
 The multiplier divides by the pivot, so a zero pivot stops the method. The matrix
 
-$$
+```math
 \begin{bmatrix}0&1\\1&1\end{bmatrix}
-$$
+```
 
 is harmless, yet it fails at the first step. Swapping its two rows cures it.
 
 A pivot that is merely *tiny* is more dangerous, because nothing visibly fails. Consider
 
-$$
+```math
 \begin{aligned}
 10^{-17}x_1+x_2&=1,\\
 x_1+x_2&=2.
 \end{aligned}
-$$
+```
 
 The solution is $x_1\approx1$, $x_2\approx1$. Without a swap, the multiplier is $10^{17}$ and the second row becomes
 
-$$
+```math
 (1-10^{17})\,x_2=2-10^{17}.
-$$
+```
 
 A double-precision number carries about sixteen significant digits, and near $10^{17}$ neighbouring numbers are $16$ apart. Both sides are therefore rounded to $-10^{17}$. The $1$ and the $2$, which were the entire content of the second equation, have vanished. The computer finds $x_2=1$, and then the first row yields
 
@@ -166,11 +166,11 @@ For the worked example it therefore starts by moving $-3$ to the top. The interm
 
 If every candidate in a column is zero, the matrix is **singular**: its rows are not independent. The right-hand side then decides what happens. Eliminating in
 
-$$
+```math
 \left[\begin{array}{rr|r}1&2&3\\2&4&6\end{array}\right]
 \quad\text{gives}\quad
 \left[\begin{array}{rr|r}1&2&3\\0&0&0\end{array}\right],
-$$
+```
 
 which says $0=0$: the second equation was a copy of the first, and every point on the line $x_1+2x_2=3$ is a solution. Change the $6$ to a $5$ and the last row reads $0=-1$, so there is no solution at all. The implementation raises the same error in both cases.
 
@@ -184,9 +184,9 @@ $$
 
 and each of these operations leaves a rounding error proportional to the size of the products. If the result is no larger than those errors, it carries no information. The code therefore rejects a pivot when
 
-$$
+```math
 \lvert u_{kk}\rvert\le2n\,\varepsilon\sum_{j<k}\lvert m_{kj}\rvert\,\lvert u_{jk}\rvert,\qquad \varepsilon\approx2.2\times10^{-16}.
-$$
+```
 
 For the diagonal matrix nothing was subtracted, the right-hand side is zero, and the pivot $10^{-17}$ is accepted. For the matrix with entries $0.1,0.2,\dots,0.9$, which is singular because its middle row is the average of the other two, the last pivot is about $10^{-16}$, left over from products of size $0.1$ and more. It is rejected. Both sides of the test change by the same factor when an equation or an unknown is rescaled, so the verdict does not depend on the units.
 

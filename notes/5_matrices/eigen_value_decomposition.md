@@ -29,17 +29,23 @@ A matrix that can be written this way is called *diagonalizable*.
 
 ## Reading it from right to left
 
-For the matrix $A=\begin{bmatrix}4&1\\2&3\end{bmatrix}$, with eigenvalues $5$ and $2$ and eigenvectors $(1,1)$ and $(-1,2)$,
+For the matrix
 
-$$
+```math
+A=\begin{bmatrix}4&1\\2&3\end{bmatrix}
+```
+
+with eigenvalues $5$ and $2$ and eigenvectors $(1,1)$ and $(-1,2)$,
+
+```math
 P=\begin{bmatrix}1&-1\\1&2\end{bmatrix},\qquad
 D=\begin{bmatrix}5&0\\0&2\end{bmatrix},\qquad
 P^{-1}=\frac13\begin{bmatrix}2&1\\-1&1\end{bmatrix}.
-$$
+```
 
 Follow the vector $x=(1,0)$ through the three factors:
 
-$$
+```math
 \begin{bmatrix}1\\0\end{bmatrix}
 \;\xrightarrow{P^{-1}}\;
 \begin{bmatrix}0.667\\-0.333\end{bmatrix}
@@ -47,7 +53,7 @@ $$
 \begin{bmatrix}3.333\\-0.667\end{bmatrix}
 \;\xrightarrow{P}\;
 \begin{bmatrix}4\\2\end{bmatrix}.
-$$
+```
 
 The first step finds the recipe $x=\tfrac23v_1-\tfrac13v_2$. The second scales each ingredient by its own eigenvalue. The third mixes them back together. The result is the first column of $A$, as it should be.
 
@@ -69,9 +75,9 @@ A diagonal matrix is raised to a power entry by entry, so only the numbers $\lam
 
 As an example, take a toy model of the weather. After a sunny day, the next day is sunny with probability $0.9$. After a rainy day, it is sunny with probability $0.5$. Writing the state as (probability of sun, probability of rain), one day corresponds to multiplying by
 
-$$
+```math
 T=\begin{bmatrix}0.9&0.5\\0.1&0.5\end{bmatrix}.
-$$
+```
 
 **Eigenvalues.** The trace is $1.4$ and the determinant is $0.45-0.05=0.4$, so $\lambda^2-1.4\lambda+0.4=(\lambda-1)(\lambda-0.4)$. The eigenvalues are $1$ and $0.4$.
 
@@ -79,16 +85,16 @@ $$
 
 **Start with rain.** The state $(0,1)$ splits as
 
-$$
+```math
 \begin{bmatrix}0\\1\end{bmatrix}
 =\begin{bmatrix}5/6\\1/6\end{bmatrix}-\frac56\begin{bmatrix}1\\-1\end{bmatrix}.
-$$
+```
 
 After $k$ days the first part is multiplied by $1^k$ and the second by $0.4^k$, so
 
-$$
+```math
 \text{probability of sun after }k\text{ days}=\frac56-\frac56\,(0.4)^k.
-$$
+```
 
 | day $k$ | sun, by repeated multiplication | $\frac56-\frac56(0.4)^k$ | distance from $\frac56$ |
 | --: | --: | --: | --: |
@@ -111,17 +117,17 @@ Different eigenvalues always have independent eigenvectors, so a matrix with $n$
 
 The identity matrix passes: 1 is a double eigenvalue and every direction is an eigenvector. The shear
 
-$$
+```math
 J=\begin{bmatrix}1&1\\0&1\end{bmatrix}
-$$
+```
 
 fails. It has the same double eigenvalue, but $(J-I)v=0$ forces the second component of $v$ to zero, so $(1,0)$ is the only direction. There is no second column for $P$.
 
 A program may not tell you this. Given $J$, `np.linalg.eig` returns two eigenvectors that differ only by a rounding error of $2\times10^{-16}$, so $P$ is technically invertible. Multiplying the factors gives
 
-$$
+```math
 PDP^{-1}=\begin{bmatrix}1&0\\0&1\end{bmatrix}\ne J.
-$$
+```
 
 The answer is wrong by a full unit, with no warning. Testing $AP-PD$ does not reveal it either, since that difference is of size $10^{-16}$: both columns really are eigenvectors. What gives the game away is the *condition number* $\kappa(P)$, the ratio of the largest to the smallest stretch produced by $P$. Here it is about $9\times10^{15}$. Whenever you rely on $PDP^{-1}$, look at $\kappa(P)$.
 
@@ -133,26 +139,26 @@ Exactly defective matrices are rare, but matrices close to them are not, and the
 
 Suppose $A$ is changed to $A+E$, and let $\mu$ be an eigenvalue of the changed matrix that is not an eigenvalue of $A$, with eigenvector $x$. In eigenvector coordinates $y=P^{-1}x$, the equation $(A+E)x=\mu x$ becomes
 
-$$
+```math
 (\mu I-D)\,y=P^{-1}EP\,y
 \quad\Longrightarrow\quad
 y=(\mu I-D)^{-1}P^{-1}EP\,y.
-$$
+```
 
 Take norms and cancel $\lVert y\rVert$. The norm of the diagonal matrix $(\mu I-D)^{-1}$ is one over the distance from $\mu$ to the nearest $\lambda_i$, so
 
-$$
+```math
 \min_i\lvert\mu-\lambda_i\rvert\;\le\;\lVert P^{-1}\rVert\,\lVert P\rVert\,\lVert E\rVert=\kappa(P)\,\lVert E\rVert.
-$$
+```
 
 This is the *Bauer-Fike theorem*. An error in the matrix can be magnified by up to $\kappa(P)$ on its way to the eigenvalues. For a symmetric matrix the eigenvectors can be chosen orthonormal, $\kappa(P)=1$, and nothing is magnified.
 
 Now compare two matrices, both with eigenvalues $1$ and $2$:
 
-$$
+```math
 S=\begin{bmatrix}1.5&0.5\\0.5&1.5\end{bmatrix},\qquad
 N=\begin{bmatrix}1&100\\0&2\end{bmatrix}.
-$$
+```
 
 The eigenvectors of $N$ are $(1,0)$ and $(100,1)$, less than one degree apart, and $\kappa(P)\approx200$.
 
@@ -170,7 +176,7 @@ $$
 A=QDQ^\top.
 $$
 
-No inverse is needed, and the change of coordinates magnifies no errors. This is the version used for covariance matrices in principal component analysis and for vibration modes. When eigenvalues are very close together their individual eigenvectors can still be sensitive, although the plane they span is not. Complex matrices with $AA^*=A^*A$, called *normal*, enjoy the same benefits with $Q^*$ (conjugate transpose) in place of $Q^\top$.
+No inverse is needed, and the change of coordinates magnifies no errors. This is the version used for covariance matrices in principal component analysis and for vibration modes. When eigenvalues are very close together their individual eigenvectors can still be sensitive, although the plane they span is not. Complex matrices with $AA^\ast=A^\ast A$, called *normal*, enjoy the same benefits with $Q^\ast$ (conjugate transpose) in place of $Q^\top$.
 
 ## In code
 
@@ -192,6 +198,6 @@ The companion `eigen_decomposition_real_full` first checks that the matrix is sy
 
 Use the eigendecomposition when the question involves repeated application of a matrix, a linear differential equation, or independent modes, and especially when the matrix is symmetric.
 
-For a nonsymmetric matrix with a large $\kappa(P)$, prefer the *Schur form* $A=QTQ^*$, where $T$ is triangular and $Q$ is unitary. It exists for every square matrix, and the [QR method](https://github.com/djeada/Numerical-Methods/blob/master/notes/5_matrices/qr_method.md) computes it. The Jordan form, which textbooks use to describe defective matrices, is of little numerical use because an arbitrarily small perturbation changes it completely.
+For a nonsymmetric matrix with a large $\kappa(P)$, prefer the *Schur form* $A=QTQ^\ast$, where $T$ is triangular and $Q$ is unitary. It exists for every square matrix, and the [QR method](https://github.com/djeada/Numerical-Methods/blob/master/notes/5_matrices/qr_method.md) computes it. The Jordan form, which textbooks use to describe defective matrices, is of little numerical use because an arbitrarily small perturbation changes it completely.
 
 For rectangular matrices, or questions about rank and approximation, use the [singular value decomposition](https://github.com/djeada/Numerical-Methods/blob/master/notes/5_matrices/singular_value_decomposition.md). A full dense eigendecomposition takes on the order of $n^3$ operations and $n^2$ memory, so for a large sparse matrix the [power method](https://github.com/djeada/Numerical-Methods/blob/master/notes/5_matrices/power_method.md) and its relatives compute only the eigenpairs you ask for.

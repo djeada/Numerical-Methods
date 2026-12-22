@@ -64,21 +64,21 @@ The dashed violet line is the Armijo threshold. The blue curve crosses it at $\a
 
 ### Why backtracking always stops
 
-Suppose the gradient cannot change faster than a constant $L$ allows, $\|\nabla f(u)-\nabla f(v)\|\le L\|u-v\|$. Then the slope $\varphi'$ changes by at most $L\alpha\|p\|^2$ over a step $\alpha$, and integrating the slope gives
+Suppose the gradient cannot change faster than a constant $L$ allows, $\Vert\nabla f(u)-\nabla f(v)\Vert\le L\Vert u-v\Vert$. Then the slope $\varphi'$ changes by at most $L\alpha\Vert p\Vert^2$ over a step $\alpha$, and integrating the slope gives
 
-$$
+```math
 \varphi(\alpha)\le\varphi(0)+\alpha\varphi'(0)+\frac{L\alpha^2}{2}\|p\|^2 .
-$$
+```
 
 Armijo certainly holds if this upper bound is below the Armijo line. Cancel $\varphi(0)$, divide by $\alpha$ and solve:
 
-$$
+```math
 \alpha\le\frac{2(1-c_1)\,\lvert\varphi'(0)\rvert}{L\|p\|^2}.
-$$
+```
 
 The right side is a positive number, and repeated halving must eventually fall below it. The same formula warns about two failures. If $p$ is not a descent direction there is no such interval and the loop never ends, and if $f$ is noisy the test compares noise with noise. Real code therefore caps the number of trials.
 
-In the example $L=10$, $\|p\|^2=200$ and $c_1=0.3$, so every step up to $0.14$ is guaranteed. The true limit was $0.2545$: the bound assumes the worst curvature in every direction, and this ray does not have it.
+In the example $L=10$, $\Vert p\Vert^2=200$ and $c_1=0.3$, so every step up to $0.14$ is guaranteed. The true limit was $0.2545$: the bound assumes the worst curvature in every direction, and this ray does not have it.
 
 ## The curvature condition
 

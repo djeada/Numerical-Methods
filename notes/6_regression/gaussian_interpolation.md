@@ -14,13 +14,13 @@ $$
 \phi(r)=e^{-(\varepsilon r)^2},
 $$
 
-where $r$ is the distance from the centre and $\varepsilon>0$ is the *shape parameter*. A large $\varepsilon$ gives a narrow spike and a small one a broad hill. Statisticians write the same curve as $e^{-r^2/(2\sigma^2)}$; the two agree when $\varepsilon=1/(\sqrt2\,\sigma)$, so check which convention a program uses.
+where $r$ is the distance from the centre and $\varepsilon>0$ is the *shape parameter*. A large $\varepsilon$ gives a narrow spike and a small one a broad hill. Statisticians write the same curve as $e^{-r^2/(2\sigma^2)}$; the two agree when $\varepsilon=1/(\sqrt2\thinspace\sigma)$, so check which convention a program uses.
 
 With one bump on each of the sites $x_1,\ldots,x_N$, the interpolant is
 
-$$
+```math
 s(x)=\sum_{j=1}^{N}\lambda_j\,e^{-\varepsilon^2(x-x_j)^2}.
-$$
+```
 
 The weights $\lambda_j$ follow from the requirement $s(x_i)=y_i$ at every site. That is a linear system
 
@@ -36,9 +36,9 @@ Take the data $(0,0)$, $(1,0.5)$, $(2,0)$ and $\varepsilon=1$.
 
 **Step 1: fill the matrix.** Neighbours are at distance $1$ and the outer sites at distance $2$, so the entries are $a=e^{-1}=0.367879$ and $b=e^{-4}=0.018316$:
 
-$$
+```math
 A=\begin{bmatrix}1&a&b\\a&1&a\\b&a&1\end{bmatrix}.
-$$
+```
 
 **Step 2: solve.** The data are symmetric, so the outer weights are equal. Call them $u$ and the middle one $v$. The first two equations become
 
@@ -46,13 +46,13 @@ $$
 (1+b)u+av=0,\qquad 2au+v=\tfrac12.
 $$
 
-The first gives $u=-\frac{a}{1+b}v=-0.361263\,v$. Substituting into the second gives $v\,(1-0.265802)=0.5$, hence
+The first gives $u=-\frac{a}{1+b}v=-0.361263\thinspace v$. Substituting into the second gives $v\thinspace(1-0.265802)=0.5$, hence
 
 $$
 v=0.681015,\qquad u=-0.246025.
 $$
 
-**Step 3: evaluate.** At $x=0.5$ the distances are $0.5,\,0.5,\,1.5$:
+**Step 3: evaluate.** At $x=0.5$ the distances are $0.5,\thinspace0.5,\thinspace1.5$:
 
 $$
 s(0.5)=(-0.246025+0.681015)(0.778801)-0.246025(0.105399)=0.312840.
@@ -70,15 +70,15 @@ It does not reproduce constants either. For data equal to $1$ at all three sites
 
 For distinct sites and any $\varepsilon>0$, the matrix $A$ is symmetric and *positive definite*, which means $\mathbf v^\top A\mathbf v>0$ for every nonzero vector $\mathbf v$. The proof uses the fact that a Gaussian is itself a mix of waves with positive amplitudes:
 
-$$
+```math
 e^{-\varepsilon^2r^2}=\int_{-\infty}^{\infty}g(k)\,e^{ikr}\,dk,\qquad g(k)=\frac{1}{2\varepsilon\sqrt\pi}\,e^{-k^2/(4\varepsilon^2)}>0.
-$$
+```
 
 Insert $r=x_i-x_j$ and the double sum turns into a square:
 
-$$
+```math
 \mathbf v^\top A\mathbf v=\sum_{i,j}v_iv_j\,e^{-\varepsilon^2(x_i-x_j)^2}=\int_{-\infty}^{\infty}g(k)\,\Bigl\lvert\sum_jv_je^{ikx_j}\Bigr\rvert^2dk .
-$$
+```
 
 This cannot be negative, and it is zero only if the sum of waves is zero for all $k$, which for distinct $x_j$ requires every $v_j=0$. So there is always exactly one solution, and Cholesky factorization can find it. Do not compute $A^{-1}$ to get the weights; solving the system is cheaper and more accurate.
 

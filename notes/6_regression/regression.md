@@ -59,9 +59,9 @@ $$
 
 then square and average. The first and last parts average to zero and are independent, so the cross terms drop out:
 
-$$
-\text{expected squared error}=\sigma^2+\underbrace{\bigl(f(x)-m\bigr)^2}_{\text{squared bias}}+\underbrace{\operatorname{Var}\hat f(x)}_{\text{variance}} .
-$$
+```math
+\text{expected squared error}=\sigma^2+\underbrace{\bigl(f(x)-m\bigr)^2}_{\text{squared bias}}+\underbrace{\mathrm{Var}\,\hat f(x)}_{\text{variance}} .
+```
 
 *Bias* is what the model gets wrong even on average because it is too rigid. *Variance* is how much the fit jitters with the noise. For least squares with $p$ parameters, the variance averaged over the $N$ data points has a simple value:
 

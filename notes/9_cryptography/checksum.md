@@ -10,7 +10,7 @@ We look at four algorithms in order of growing strength: Luhn, Fletcher-16, Adle
 
 The last digit of a payment card number is not part of the account. It is chosen so that a weighted digit sum is divisible by 10. Starting from the right, leave the check digit alone, double the next digit, leave the next, and so on. If doubling gives more than 9, subtract 9.
 
-For the number $7992739871\,3$, reading from right to left:
+For the number $7992739871\thinspace3$, reading from right to left:
 
 | Digit | $3$ | $1$ | $7$ | $8$ | $9$ | $3$ | $7$ | $2$ | $9$ | $9$ | $7$ |
 | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
@@ -21,14 +21,14 @@ The contributions add up to $70$, a multiple of 10, so the number passes. To *cr
 
 Why the doubling? Without it, the sum would not change when two digits trade places. Write the doubling rule as
 
-$$
+```math
 T(d)=\begin{cases}2d,&d\le4,\\2d-9,&d\ge5,\end{cases}
 \qquad
 \begin{array}{c|cccccccccc}
 d&0&1&2&3&4&5&6&7&8&9\\\hline
 T(d)&0&2&4&6&8&1&3&5&7&9
 \end{array}
-$$
+```
 
 Every digit appears exactly once in the bottom row. Changing one digit therefore always changes its contribution by something between $1$ and $9$, which cannot be a multiple of 10. *Every single-digit mistake is detected.*
 
@@ -46,7 +46,7 @@ $$
 S_1\leftarrow(S_1+b)\bmod255,\qquad S_2\leftarrow(S_2+S_1)\bmod255,
 $$
 
-starting from zero, and the 16-bit result is $256\,S_2+S_1$. Take the bytes $1,2,3$:
+starting from zero, and the 16-bit result is $256\thinspace S_2+S_1$. Take the bytes $1,2,3$:
 
 | Byte | $S_1$ | $S_2$ |
 | --: | --: | --: |
@@ -56,9 +56,9 @@ starting from zero, and the 16-bit result is $256\,S_2+S_1$. Take the bytes $1,2
 
 The checksum is $256\cdot10+6$, or `0x0A06`. In the order $1,3,2$ the first sum still ends at $6$ but the second ends at $11$. To see why order matters, count how often each byte enters $S_2$. The first byte is included in all $n$ partial sums, the last in only one, so
 
-$$
+```math
 S_2=\bigl(n\,b_1+(n-1)\,b_2+\cdots+1\cdot b_n\bigr)\bmod255.
-$$
+```
 
 $S_1$ is a sum and $S_2$ a *weighted* sum. An error escapes only if it fools both. That happens, for example, with the changes $+1,-2,+1$ on three neighbouring bytes. The plain sum changes by $1-2+1=0$, and the weighted sum by $w-2(w-1)+(w-2)=0$ for any weight $w$. This is not an exotic pattern. It turns
 
@@ -68,7 +68,7 @@ $$
 
 and both have the Fletcher-16 value `0xF2CF`. There is a second blind spot: modulo 255 the bytes `0x00` and `0xFF` are the same number, so a block of zeros replaced by ones goes unnoticed.
 
-**Adler-32** keeps the structure and changes the constants. The modulus becomes $65521$, the largest prime below $2^{16}$, and the first sum starts at $A=1$. The result is $65536\,B+A$. Because a byte is always far below the modulus, `0x00` and `0xFF` are now distinct. For "Wikipedia" the sums evolve as follows:
+**Adler-32** keeps the structure and changes the constants. The modulus becomes $65521$, the largest prime below $2^{16}$, and the first sum starts at $A=1$. The result is $65536\thinspace B+A$. Because a byte is always far below the modulus, `0x00` and `0xFF` are now distinct. For "Wikipedia" the sums evolve as follows:
 
 | | W | i | k | i | p | e | d | i | a |
 | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
@@ -88,9 +88,9 @@ A cyclic redundancy check treats the message as one huge number, divides it by a
 
 With a generator $G$ of degree $r$, append $r$ zeros to the message $M$ (multiply it by $x^r$), divide by $G$, and let $R$ be the remainder:
 
-$$
+```math
 M(x)\,x^r=Q(x)\,G(x)+R(x).
-$$
+```
 
 Now transmit $M(x)x^r+R(x)$, that is, put the remainder where the zeros were. Since adding $R$ is the same as subtracting it, the transmitted polynomial is exactly divisible by $G$. The receiver divides, and expects remainder zero.
 
@@ -114,11 +114,11 @@ Let $M=1101$ and $G=1011$, so $r=3$. Work from the left. Wherever the leading bi
 0000 001      remainder 001
 ```
 
-The transmitted word is $1101\,001$. Suppose noise flips the third bit, giving $1111\,001$. Repeating the division leaves the remainder $110$. It is not zero, so the error is found.
+The transmitted word is $1101\thinspace001$. Suppose noise flips the third bit, giving $1111\thinspace001$. Repeating the division leaves the remainder $110$. It is not zero, so the error is found.
 
 ### Which errors are caught?
 
-Describe the damage by a polynomial $E$ with a 1 at every flipped bit. The receiver divides $T+E$, where $T$ is a multiple of $G$. The remainder is that of $E$ alone, which gives a clean criterion: *an error is missed exactly when $E$ is a multiple of $G$.* Several guarantees follow, for any generator with at least two terms whose last bit is 1.
+Describe the damage by a polynomial $E$ with a 1 at every flipped bit. The receiver divides $T+E$, where $T$ is a multiple of $G$. The remainder is that of $E$ alone, which gives a clean criterion: an error is missed exactly when $E$ is a multiple of $G$. Several guarantees follow, for any generator with at least two terms whose last bit is 1.
 
 - One flipped bit is $E=x^i$. A single power of $x$ is not a multiple of such a $G$, so it is always caught.
 - A burst confined to $r$ consecutive bits is $E=x^iB(x)$ with $B$ of degree below $r$. $G$ has no factor $x$ and is of higher degree than $B$, so it cannot divide $E$. Every burst up to 32 bits is caught by a 32-bit CRC.
@@ -130,12 +130,12 @@ The missed errors are easy to construct. Adding $G$ itself to our word gives $11
 
 CRC-32, found in Ethernet, gzip and PNG, uses the generator
 
-$$
+```math
 \begin{aligned}
 G(x)={}&x^{32}+x^{26}+x^{23}+x^{22}+x^{16}+x^{12}+x^{11}+x^{10}\\
 &+x^8+x^7+x^5+x^4+x^2+x+1.
 \end{aligned}
-$$
+```
 
 It adds a few conventions to the plain division. Each byte is processed starting from its least significant bit. The 32-bit register starts as all ones, so that leading zero bytes are not ignored. The final value is inverted. Read in the reversed bit order, and without the leading term, $G$ becomes the constant `0xEDB88320`; the unreversed form is `0x04C11DB7`.
 

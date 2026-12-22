@@ -8,15 +8,15 @@ It needs values only at the ends of the panels, so it works directly on tables o
 
 Between two samples $f(u)$ and $f(v)$ a distance $h=v-u$ apart, the straight line has average height $\frac{f(u)+f(v)}{2}$. The area below it is a trapezoid:
 
-$$
+```math
 \int_u^v f(x)\,dx\approx\frac h2\bigl[f(u)+f(v)\bigr].
-$$
+```
 
 For a whole interval, take $n$ equal panels with $h=(b-a)/n$ and grid points $x_i=a+ih$, and add the trapezoids. Every interior point belongs to two panels, so its two halves combine into a full weight, while $a$ and $b$ keep weight one half:
 
-$$
+```math
 \int_a^b f(x)\,dx\approx T_n=h\left[\frac{f(a)}2+\sum_{i=1}^{n-1}f(x_i)+\frac{f(b)}2\right].
-$$
+```
 
 This takes $n+1$ evaluations. As in the exact integral, parts of the curve below the axis count as negative area.
 
@@ -34,9 +34,9 @@ $$
 
 Halve the first and the last, add everything, and multiply by $h$:
 
-$$
+```math
 T_4=0.25\,\bigl(0.5+0.8+0.666667+0.571429+0.25\bigr)=0.25(2.788095)=0.697024.
-$$
+```
 
 The error is $\ln2-T_4=-0.003877$, about 0.6% too high.
 
@@ -61,18 +61,18 @@ We want to know exactly what is lost by replacing the curve with a chord. Integr
 
 **First integration by parts.** Write the integrand as $1\cdot f$ and integrate the $1$ to get $t$:
 
-$$
+```math
 \int f(m+t)\,dt=\Bigl[t\,f(m+t)\Bigr]_{-h/2}^{h/2}-\int t\,f'(m+t)\,dt.
-$$
+```
 
 The bracket is $\frac h2[f(v)+f(u)]$, which is the trapezoid itself. The remaining integral is the error.
 
 **Second integration by parts.** Integrate $t$ to get $\frac{t^2}{2}-\frac{h^2}{8}$. The constant is our choice, and this one makes the boundary term vanish at $t=\pm h/2$. What remains is
 
-$$
+```math
 \int_u^v f(x)\,dx-\frac h2\bigl[f(u)+f(v)\bigr]
 =-\int_{-h/2}^{h/2}\left(\frac{h^2}{8}-\frac{t^2}{2}\right)f''(m+t)\,dt.
-$$
+```
 
 The factor in parentheses is never negative on the panel, and its integral is $\frac{h^3}{8}-\frac{h^3}{24}=\frac{h^3}{12}$. The mean value theorem for integrals then gives, for some $\xi$ in the panel,
 
@@ -80,17 +80,17 @@ $$
 \text{panel error}=-\frac{h^3}{12}f''(\xi).
 $$
 
-Add the panels. Just as for the [midpoint rule](https://github.com/djeada/Numerical-Methods/blob/master/notes/4_integration/midpoint_rule.md), the sum of $hf''(\xi_i)$ approximates $\int_a^b f''\,dx=f'(b)-f'(a)$, so
+Add the panels. Just as for the [midpoint rule](https://github.com/djeada/Numerical-Methods/blob/master/notes/4_integration/midpoint_rule.md), the sum of $hf''(\xi_i)$ approximates $\int_a^b f''\thinspace dx=f'(b)-f'(a)$, so
 
-$$
+```math
 \int_a^b f(x)\,dx-T_n\approx-\frac{h^2}{12}\bigl[f'(b)-f'(a)\bigr],
-$$
+```
 
 and, as an exact statement for some $\xi$ in $[a,b]$,
 
-$$
+```math
 \int_a^b f(x)\,dx-T_n=-\frac{b-a}{12}h^2f''(\xi).
-$$
+```
 
 The rule is exact for straight lines and second-order accurate, provided $f''$ is continuous. For $1/x$ on $[1,2]$ the slopes give $f'(2)-f'(1)=\frac34$, and the predicted error is $-h^2/16$:
 
@@ -154,7 +154,7 @@ The derivation needed a continuous $f''$. The function $\sqrt x$ on $[0,1]$ viol
 
 All three curves come from the same code. The orange line is the ordinary case: ten times the panels, a hundredth of the error. The red line for $\sqrt x$ is visibly flatter, and at $n=1024$ its error is $6.3\times10^{-6}$ against $6.0\times10^{-8}$ for $1/x$. The periodic function, after a poor start, drops off a cliff.
 
-As with the midpoint rule, a substitution cures the slow case. With $x=u^2$ the integral becomes $\int_0^1 2u^2\,du$, whose integrand is smooth, and at $n=1024$ the error is $3.2\times10^{-7}$. At a corner or jump inside the interval, put a grid point there and treat the two sides separately. If $f$ is infinite at an endpoint, the trapezoidal rule cannot be applied directly at all, because it asks for that value.
+As with the midpoint rule, a substitution cures the slow case. With $x=u^2$ the integral becomes $\int_0^1 2u^2\thinspace du$, whose integrand is smooth, and at $n=1024$ the error is $3.2\times10^{-7}$. At a corner or jump inside the interval, put a grid point there and treat the two sides separately. If $f$ is infinite at an endpoint, the trapezoidal rule cannot be applied directly at all, because it asks for that value.
 
 ## In code
 

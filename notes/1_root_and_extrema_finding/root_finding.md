@@ -47,10 +47,10 @@ The first problem was kind: a nearly straight curve and starting points close to
 
 | method | start | outcome |
 | :-- | :-- | :-- |
-| bisection | $[0,\,1.3]$ | correct after 36 evaluations |
+| bisection | $[0,\thinspace1.3]$ | correct after 36 evaluations |
 | Newton | $0.5$ | jumps to $51.65$, then creeps back; correct after 44 steps, 88 evaluations |
-| secant | $0,\;1.3$ | gets stuck at $0.1818$, which is not a root, and raises an error |
-| Brent | $[0,\,1.3]$ | correct after 10 evaluations |
+| secant | $0,\ 1.3$ | gets stuck at $0.1818$, which is not a root, and raises an error |
+| Brent | $[0,\thinspace1.3]$ | correct after 10 evaluations |
 
 Bisection did not notice that the problem was harder. It needs the same number of steps for any function with the same bracket. Newton, thrown far to the right by a nearly flat tangent, had to work its way back with each step removing only about a tenth of the distance. The secant method drew an almost horizontal line, went astray, and came to a halt at a point where $f\approx-1$. Only an extra check tells that point from a root, because the last step was as short as in a successful run.
 

@@ -28,15 +28,15 @@ If $x$ is an eigenvector, $\rho(x)$ is exactly its eigenvalue.
 
 Take
 
-$$
+```math
 A=\begin{bmatrix}2&1\\1&3\end{bmatrix},\qquad x_0=\begin{bmatrix}1\\0\end{bmatrix}.
-$$
+```
 
 Since rescaling does not affect direction, we can postpone it and work with whole numbers:
 
-$$
+```math
 \begin{bmatrix}1\\0\end{bmatrix}\to\begin{bmatrix}2\\1\end{bmatrix}\to\begin{bmatrix}5\\5\end{bmatrix}\to\begin{bmatrix}15\\20\end{bmatrix}\to\begin{bmatrix}50\\75\end{bmatrix}\to\cdots
-$$
+```
 
 After three steps the direction is $(15,20)$, or $x_3=(0.6,0.8)$ at unit length. Its Rayleigh quotient is
 
@@ -48,13 +48,13 @@ The exact eigenvalues solve $\lambda^2-5\lambda+5=0$, so $\lambda_1=(5+\sqrt5)/2
 
 | $k$ | $x_k$ | angle to $v_1$ | $\rho(x_k)$ | $\lambda_1-\rho(x_k)$ |
 | --: | --- | --: | --: | --: |
-| $0$ | $(1.0000,\,0.0000)$ | $58.283^\circ$ | $2.000000$ | $1.618034$ |
-| $1$ | $(0.8944,\,0.4472)$ | $31.717^\circ$ | $3.000000$ | $0.618034$ |
-| $2$ | $(0.7071,\,0.7071)$ | $13.283^\circ$ | $3.500000$ | $0.118034$ |
-| $3$ | $(0.6000,\,0.8000)$ | $5.152^\circ$ | $3.600000$ | $0.018034$ |
-| $4$ | $(0.5547,\,0.8321)$ | $1.973^\circ$ | $3.615385$ | $0.002649$ |
-| $5$ | $(0.5369,\,0.8437)$ | $0.754^\circ$ | $3.617647$ | $0.000387$ |
-| $6$ | $(0.5300,\,0.8480)$ | $0.288^\circ$ | $3.617978$ | $0.000056$ |
+| $0$ | $(1.0000,\thinspace0.0000)$ | $58.283^\circ$ | $2.000000$ | $1.618034$ |
+| $1$ | $(0.8944,\thinspace0.4472)$ | $31.717^\circ$ | $3.000000$ | $0.618034$ |
+| $2$ | $(0.7071,\thinspace0.7071)$ | $13.283^\circ$ | $3.500000$ | $0.118034$ |
+| $3$ | $(0.6000,\thinspace0.8000)$ | $5.152^\circ$ | $3.600000$ | $0.018034$ |
+| $4$ | $(0.5547,\thinspace0.8321)$ | $1.973^\circ$ | $3.615385$ | $0.002649$ |
+| $5$ | $(0.5369,\thinspace0.8437)$ | $0.754^\circ$ | $3.617647$ | $0.000387$ |
+| $6$ | $(0.5300,\thinspace0.8480)$ | $0.288^\circ$ | $3.617978$ | $0.000056$ |
 
 Toward the end the angle shrinks by a factor of about $0.38$ per step, and the eigenvalue error by about $0.15$. Both numbers can be predicted.
 
@@ -80,13 +80,13 @@ $$
 
 Every ratio in the brackets is smaller than one in absolute value, so its powers go to zero and only $c_1v_1$ survives. The factor in front affects the length, which we discard anyway. The slowest term to disappear is the one with $\lambda_2$, and therefore
 
-$$
+```math
 \text{direction error after }k\text{ steps}\;\approx\;\text{constant}\cdot\left\lvert\frac{\lambda_2}{\lambda_1}\right\rvert^k.
-$$
+```
 
 In the example the ratio is $1.381966/3.618034=0.381966$, which is the factor seen in the angle column.
 
-The eigenvalue does better when $A$ is symmetric. Take the $2\times2$ case and let $\theta$ be the angle between the unit vector $x$ and $v_1$. The unit eigenvectors are perpendicular, so $x=\cos\theta\,v_1+\sin\theta\,v_2$ and
+The eigenvalue does better when $A$ is symmetric. Take the $2\times2$ case and let $\theta$ be the angle between the unit vector $x$ and $v_1$. The unit eigenvectors are perpendicular, so $x=\cos\theta\thinspace v_1+\sin\theta\thinspace v_2$ and
 
 $$
 \rho(x)=\lambda_1\cos^2\theta+\lambda_2\sin^2\theta
@@ -110,9 +110,9 @@ If two eigenvalues tie for the largest absolute value, the unwanted term never f
 
 A more treacherous failure comes from the starting vector. The argument needs $c_1\ne0$. Take
 
-$$
+```math
 B=\begin{bmatrix}2&-1\\-1&2\end{bmatrix},\qquad x_0=\begin{bmatrix}1\\1\end{bmatrix}.
-$$
+```
 
 The eigenvalues are $3$ and $1$. But $Bx_0=(1,1)=x_0$, so the iteration starts on the eigenvector for $1$ and reports $1$, with a perfect residual. This is not contrived: a vector of ones looks like a natural start, and symmetric problems often make it perpendicular to the dominant eigenvector. In long iterations, rounding errors usually plant a small component along $v_1$ that eventually grows, but a program that stops early never sees it.
 
@@ -134,17 +134,17 @@ The power method always finds the largest eigenvalue. To reach the others, chang
 
 If $Av=\lambda v$, then subtracting $\sigma v$ from both sides gives $(A-\sigma I)v=(\lambda-\sigma)v$. Provided $\sigma$ is not itself an eigenvalue, we can invert:
 
-$$
+```math
 (A-\sigma I)^{-1}v=\frac{1}{\lambda-\sigma}\,v.
-$$
+```
 
 The eigenvectors are unchanged, while the eigenvalue closest to the *shift* $\sigma$ becomes the largest, because its denominator is the smallest. Running the power method on this inverse is called shifted inverse iteration. With $\sigma=0$ it finds the eigenvalue of smallest absolute value.
 
 The inverse is never formed. Each step solves a linear system instead:
 
-$$
+```math
 (A-\sigma I)\,y=x_k,\qquad x_{k+1}=\frac{y}{\lVert y\rVert}.
-$$
+```
 
 The convergence factor follows from the earlier result, applied to the new eigenvalues:
 
@@ -154,11 +154,17 @@ $$
 
 where $\lambda_{\text{next}}$ is the second closest to the shift.
 
-**By hand.** Return to $A=\begin{bmatrix}2&1\\1&3\end{bmatrix}$ and choose $\sigma=1$ to look for the smaller eigenvalue. Then
+**By hand.** Return to
 
-$$
+```math
+A=\begin{bmatrix}2&1\\1&3\end{bmatrix}
+```
+
+and choose $\sigma=1$ to look for the smaller eigenvalue. Then
+
+```math
 A-I=\begin{bmatrix}1&1\\1&2\end{bmatrix},\qquad (A-I)^{-1}=\begin{bmatrix}2&-1\\-1&1\end{bmatrix}.
-$$
+```
 
 From $(1,0)$ the iterates, before rescaling, are $(2,-1)$, $(5,-3)$ and $(13,-8)$. Their Rayleigh quotients are
 

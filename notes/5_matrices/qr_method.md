@@ -28,36 +28,36 @@ This is a change of coordinates, so all the $A_k$ share the eigenvalues of $A$. 
 
 Take
 
-$$
+```math
 A_0=\begin{bmatrix}4&1\\2&3\end{bmatrix},
-$$
+```
 
 whose eigenvalues are $5$ and $2$.
 
 **Factor.** The first column of $Q$ is the first column of $A_0$ scaled to length one: $(4,2)/\sqrt{20}=(2,1)/\sqrt5$. The second column is perpendicular to it. Then $R=Q^\top A_0$:
 
-$$
+```math
 Q=\frac1{\sqrt5}\begin{bmatrix}2&-1\\1&2\end{bmatrix},\qquad
 R=\begin{bmatrix}2\sqrt5&\sqrt5\\0&\sqrt5\end{bmatrix}.
-$$
+```
 
 **Multiply in reverse.**
 
-$$
+```math
 A_1=RQ=\begin{bmatrix}5&0\\1&2\end{bmatrix}.
-$$
+```
 
 The trace is still $7$ and the determinant still $10$, as they must be. The entry below the diagonal has dropped from $2$ to $1$. (That the diagonal is already $5$ and $2$ is a coincidence of this example; the matrix is not upper triangular yet, and the next step moves the diagonal away again.) Continuing:
 
 | $k$ | diagonal of $A_k$ | entry below the diagonal | ratio to previous |
 | --: | --- | --: | --: |
-| $0$ | $4,\;3$ | $2$ | |
-| $1$ | $5,\;2$ | $1$ | $0.500$ |
-| $2$ | $5.076923,\;1.923077$ | $0.384615$ | $0.385$ |
-| $3$ | $5.041543,\;1.958457$ | $0.148368$ | $0.386$ |
-| $4$ | $5.018197,\;1.981803$ | $0.058323$ | $0.393$ |
-| $5$ | $5.007521,\;1.992479$ | $0.023157$ | $0.397$ |
-| $6$ | $5.003047,\;1.996953$ | $0.009235$ | $0.399$ |
+| $0$ | $4,\ 3$ | $2$ | |
+| $1$ | $5,\ 2$ | $1$ | $0.500$ |
+| $2$ | $5.076923,\ 1.923077$ | $0.384615$ | $0.385$ |
+| $3$ | $5.041543,\ 1.958457$ | $0.148368$ | $0.386$ |
+| $4$ | $5.018197,\ 1.981803$ | $0.058323$ | $0.393$ |
+| $5$ | $5.007521,\ 1.992479$ | $0.023157$ | $0.397$ |
+| $6$ | $5.003047,\ 1.996953$ | $0.009235$ | $0.399$ |
 
 The ratio settles at $0.4=2/5$, the ratio of the two eigenvalues. The entry *above* the diagonal does not vanish; it tends to $-1$. Only the lower triangle has to disappear.
 
@@ -77,9 +77,9 @@ The other columns are also multiplied by $A$ in every step, but the factorizatio
 
 When the first $j$ columns of $Z_k$ span a space that $A$ maps into itself, all entries of $A_k$ below row $j$ in those columns are zero. How fast this happens depends on how clearly the first $j$ eigenvalues dominate the rest. If $\lvert\lambda_1\rvert>\lvert\lambda_2\rvert>\cdots>\lvert\lambda_n\rvert$, then in the generic case
 
-$$
+```math
 \lvert a^{(k)}_{j+1,j}\rvert\;\approx\;\text{constant}\cdot\left\lvert\frac{\lambda_{j+1}}{\lambda_j}\right\rvert^k .
-$$
+```
 
 ![Heatmaps of a 6 by 6 matrix whose lower triangle fades while eigenvalues appear on the diagonal](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/5_matrices/resources/plots/qr_method_heatmaps.svg)
 
@@ -99,13 +99,13 @@ Substituting $R_k=Q_k^\top(A_k-\mu I)$ shows that $A_{k+1}=Q_k^\top A_kQ_k$ stil
 
 A perfect shift finishes in a single step. In the example, take $A_1$ and $\mu=2$, its last diagonal entry, which happens to be an eigenvalue:
 
-$$
+```math
 A_1-2I=\begin{bmatrix}3&0\\1&0\end{bmatrix}
 =\underbrace{\frac1{\sqrt{10}}\begin{bmatrix}3&-1\\1&3\end{bmatrix}}_{Q}
 \underbrace{\begin{bmatrix}\sqrt{10}&0\\0&0\end{bmatrix}}_{R},
 \qquad
 RQ+2I=\begin{bmatrix}3&-1\\0&0\end{bmatrix}+2I=\begin{bmatrix}5&-1\\0&2\end{bmatrix}.
-$$
+```
 
 Usually we do not know an eigenvalue in advance, but the lower right corner of $A_k$ supplies a guess that improves with every step. The common choice is the *Wilkinson shift*: the eigenvalue of the trailing $2\times2$ block that lies closer to the last diagonal entry.
 
@@ -125,9 +125,9 @@ The number of correct digits roughly doubles each time, which is called quadrati
 
 A real matrix may have complex eigenvalues, but real arithmetic can never place them on the diagonal. Consider
 
-$$
+```math
 C=\begin{bmatrix}1&-2&1\\2&2&0.5\\0.3&0.2&0.5\end{bmatrix},
-$$
+```
 
 with eigenvalues $1.5441\pm1.8558i$ and $0.4118$.
 
@@ -135,17 +135,17 @@ with eigenvalues $1.5441\pm1.8558i$ and $0.4118$.
 
 The third diagonal entry settles at $0.4118$ almost immediately. The first two bounce around forever, because the pair has equal absolute values and neither dominates the other. Yet the eigenvalues of the $2\times2$ block they belong to are perfectly steady, as the dashed line shows.
 
-So the proper target is not a triangle but the *real Schur form*, with $1\times1$ and $2\times2$ blocks along the diagonal. The eigenvalues of a block $\begin{bmatrix}a&b\\c&d\end{bmatrix}$ come from $\lambda^2-(a+d)\lambda+(ad-bc)=0$. When the trailing block has a complex pair, no real shift is close to an eigenvalue. The remedy is to apply both conjugate shifts in one combined step, the *Francis double shift*, whose arithmetic stays real.
+So the proper target is not a triangle but the *real Schur form*, with $1\times1$ and $2\times2$ blocks along the diagonal. The eigenvalues of a block with rows $(a,b)$ and $(c,d)$ come from $\lambda^2-(a+d)\lambda+(ad-bc)=0$. When the trailing block has a complex pair, no real shift is close to an eigenvalue. The remedy is to apply both conjugate shifts in one combined step, the *Francis double shift*, whose arithmetic stays real.
 
 ## A matrix that will not move
 
 Shifts are not magic. The matrix
 
-$$
+```math
 F=\begin{bmatrix}0&0&1\\1&0&0\\0&1&0\end{bmatrix}
-$$
+```
 
-cycles the three coordinates. It is already orthogonal, so its factorization is $Q=F$, $R=I$, and $RQ=F$ again. The method stands still. The trailing block $\begin{bmatrix}0&0\\1&0\end{bmatrix}$ has only the eigenvalue $0$, so the Wilkinson shift is zero and does not help. All three eigenvalues, $1$ and $-0.5\pm0.866i$, have absolute value one, and nothing dominates.
+cycles the three coordinates. It is already orthogonal, so its factorization is $Q=F$, $R=I$, and $RQ=F$ again. The method stands still. The trailing block, with rows $(0,0)$ and $(1,0)$, has only the eigenvalue $0$, so the Wilkinson shift is zero and does not help. All three eigenvalues, $1$ and $-0.5\pm0.866i$, have absolute value one, and nothing dominates.
 
 The escape is almost embarrassingly simple: when progress stalls, use some other shift. Take $\mu=0.75$. The eigenvalues of $F-\mu I$ have absolute values $0.25$ and $1.52$, the tie is broken, and the matrix starts to move. Such an *exceptional shift* need not be a good guess. It only has to disturb the symmetry, after which the Wilkinson shifts take over. `qr_algorithm_with_shifts` inserts one after every ten steps without success, and finds the eigenvalues of $F$ in $13$ steps. LAPACK, the library behind NumPy, does the same kind of thing. Without shifts there is no escape, and `qr_algorithm` raises a `ValueError` for this matrix.
 
@@ -169,7 +169,7 @@ A_k = R @ Q
 
 The code favors clarity over speed. It starts from Hessenberg form but factors with the general `np.linalg.qr`, so a step still costs $n^3$ rather than $n^2$ operations. The double shift is applied by forming $A_k^2$ explicitly, which production codes avoid.
 
-The deflation test deserves a closer look. "Negligible" must mean small compared with something, and here it is the two diagonal entries beside the candidate. A fixed threshold such as $10^{-8}$ would fail for a matrix whose entries are all around $10^{-9}$: every entry would count as zero, and the function would simply return the diagonal. With the relative test, multiplying the matrix by a constant multiplies the eigenvalues by the same constant and changes nothing else. The second threshold, `noise`, is $n\,\varepsilon\lVert A\rVert$ with $\varepsilon\approx2.2\times10^{-16}$. Entries that small are rounding errors, and it would be pointless to iterate on them.
+The deflation test deserves a closer look. "Negligible" must mean small compared with something, and here it is the two diagonal entries beside the candidate. A fixed threshold such as $10^{-8}$ would fail for a matrix whose entries are all around $10^{-9}$: every entry would count as zero, and the function would simply return the diagonal. With the relative test, multiplying the matrix by a constant multiplies the eigenvalues by the same constant and changes nothing else. The second threshold, `noise`, is $n\thinspace\varepsilon\lVert A\rVert$ with $\varepsilon\approx2.2\times10^{-16}$. Entries that small are rounding errors, and it would be pointless to iterate on them.
 
 - [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/5_matrices/qr_method/implementation/qr_method.py)
 - [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/5_matrices/qr_method/examples/example.ipynb)

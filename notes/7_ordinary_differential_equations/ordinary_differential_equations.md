@@ -30,15 +30,15 @@ If conditions are given at two different places, such as the positions of both e
 
 Solvers expect the form $u'=f(t,u)$, but Newton's law involves a second derivative. The fix is to give the velocity its own name. For a damped spring,
 
-$$
+```math
 x''+0.2\,x'+x=0,\qquad x(0)=1,\quad x'(0)=0,
-$$
+```
 
 let $v=x'$. Then
 
-$$
+```math
 x'=v,\qquad v'=-x-0.2\,v,
-$$
+```
 
 which is $\mathbf u'=\mathbf f(t,\mathbf u)$ with $\mathbf u=(x,v)$. An equation of order $n$ becomes $n$ first-order equations in the same way, with $n$ starting values. This works whenever the highest derivative can be isolated.
 
@@ -79,9 +79,9 @@ The right panel shows that the ranking comes from slopes, not from a constant he
 
 The second question leads to **stiffness**. In
 
-$$
+```math
 u'=-1000\,(u-\cos t),\qquad u(0)=0,
-$$
+```
 
 the solution reaches $\cos t$ within a few thousandths of a time unit and then varies slowly. An explicit method must keep $h$ near $0.003$ all the way, just to stay stable. *Implicit* methods put the unknown new value inside $f$ and solve an equation in each step. Backward Euler, for example, has $R(z)=1/(1-z)$, which is less than one in size for every decaying mode. SciPy makes the difference easy to see. For $0\le t\le10$ with a relative tolerance of $10^{-4}$, the explicit `RK45` takes about 3000 steps and 21,000 evaluations. The implicit `Radau` needs only a few dozen steps and one or two hundred evaluations; the exact counts depend on the SciPy version.
 
@@ -91,11 +91,11 @@ If a solver needs tiny steps although the solution looks smooth, suspect stiffne
 
 Solutions often have quiet and busy stretches, and one step size cannot suit both. **Adaptive** solvers compute each step in two ways, treat the difference as an estimate of the local error, and adjust $h$.
 
-The rule follows from the order. If the estimate behaves like $E\approx Ch^q$ and has been scaled so that $E=1$ is just acceptable, then the best new step satisfies $1=E\,(h_{\text{new}}/h)^q$, so
+The rule follows from the order. If the estimate behaves like $E\approx Ch^q$ and has been scaled so that $E=1$ is just acceptable, then the best new step satisfies $1=E\thinspace(h_{\text{new}}/h)^q$, so
 
-$$
+```math
 h_{\text{new}}=0.9\,h\,E^{-1/q},
-$$
+```
 
 with $0.9$ as a safety margin. For a pair of orders four and five, $q=5$. Suppose a trial step has $E=32$. It is rejected and repeated with $h_{\text{new}}=0.9\cdot32^{-1/5}h=0.45h$. A step with $E<1$ is accepted, and the next one may be longer.
 
@@ -109,9 +109,9 @@ The tolerance you set controls the error *per step*, not the error at the end. R
 
 A solver will return numbers whether or not there is anything to compute, so it helps to know the theory. If $f$ is continuous and reacts to $u$ at a limited rate,
 
-$$
+```math
 |f(t,u)-f(t,w)|\le L\,|u-w|,
-$$
+```
 
 then exactly one solution exists *near* the starting point. This is the Picard–Lindelöf theorem, proved in the [note on Picard's method](https://github.com/djeada/Numerical-Methods/blob/master/notes/7_ordinary_differential_equations/picards_method.md) by an iteration that improves a whole curve at a time. Two examples show what the conditions are for.
 

@@ -26,10 +26,10 @@ Minimize $f(x)=(x-3)^2$ on $[-10,10]$ with six individuals. The mutation size is
 
 | step | values | $f$ | mean $f$ |
 | --- | --- | --- | --: |
-| population | $-4,\;-1,\;1,\;5,\;7,\;9$ | $49,\;16,\;4,\;4,\;16,\;36$ | $20.83$ |
-| after selection | $1,\;5,\;-1,\;7,\;1,\;5$ | $4,\;4,\;16,\;16,\;4,\;4$ | $8.00$ |
-| after crossover | $3.8,\;2.2,\;-0.2,\;6.2,\;1,\;5$ | $0.64,\;0.64,\;10.24,\;10.24,\;4,\;4$ | $4.96$ |
-| after mutation | $3.8,\;2.2,\;-0.2,\;6.2,\;1,\;3.2$ | $0.64,\;0.64,\;10.24,\;10.24,\;4,\;0.04$ | $4.30$ |
+| population | $-4,\ -1,\ 1,\ 5,\ 7,\ 9$ | $49,\ 16,\ 4,\ 4,\ 16,\ 36$ | $20.83$ |
+| after selection | $1,\ 5,\ -1,\ 7,\ 1,\ 5$ | $4,\ 4,\ 16,\ 16,\ 4,\ 4$ | $8.00$ |
+| after crossover | $3.8,\ 2.2,\ -0.2,\ 6.2,\ 1,\ 5$ | $0.64,\ 0.64,\ 10.24,\ 10.24,\ 4,\ 4$ | $4.96$ |
+| after mutation | $3.8,\ 2.2,\ -0.2,\ 6.2,\ 1,\ 3.2$ | $0.64,\ 0.64,\ 10.24,\ 10.24,\ 4,\ 0.04$ | $4.30$ |
 
 *Selection.* The tournaments were $(-4,1)$, $(5,9)$, $(-1,-4)$, $(7,9)$, $(1,7)$ and $(5,-1)$. The extremes $-4$ and $9$ lost every time and are gone. Nothing new has appeared.
 
@@ -51,9 +51,9 @@ After three generations the outer regions are abandoned. After ten the populatio
 
 Blending pulls children toward the middle, and that shrinks the population. We can compute how fast. Let two independent parents have variance $V$. The variance of a child, averaged over $\alpha$, is
 
-$$
+```math
 \mathbb E\big[\alpha^2+(1-\alpha)^2\big]\,V=\left(\tfrac13+\tfrac13\right)V=\tfrac23V .
-$$
+```
 
 With crossover probability $p_c=0.7$, one generation multiplies the variance by $1-0.7/3\approx0.77$, even without any selection. Selection shrinks it further.
 
@@ -73,7 +73,7 @@ Since blended children always lie between their parents, a population spread ove
 
 | position $c$ | $0$ | $2$ | $4$ | $5$ |
 | --- | --: | --: | --: | --: |
-| success rate | $91.5\%$ | $87\%$ | $45\%$ | $36.5\%$ |
+| success rate | 91.5% | 87% | 45% | 36.5% |
 
 The function has the same shape in all four cases, and only its position in the box $[-5.12,5.12]^2$ has changed. A benchmark centred at the origin would have shown only the first column. Use a generous box, with the plausible solutions well inside it.
 

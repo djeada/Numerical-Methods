@@ -18,9 +18,9 @@ $$
 
 So every direction of travel $d=r'(t)$ is perpendicular to $\nabla h$. At an extreme point $f(r(t))$ has zero derivative, so $\nabla f^\top d=0$ as well. In the plane, two vectors perpendicular to the same $d$ are parallel. Hence there is a number $\nu$ with
 
-$$
+```math
 \nabla f(x^*)+\nu\,\nabla h(x^*)=0 .
-$$
+```
 
 In higher dimensions the same argument applies to all tangent directions at once: $\nabla f$ is perpendicular to the whole tangent space and must be a combination of the constraint gradients, with one multiplier for each constraint. The argument needs $\nabla h\ne0$, and with several constraints, linearly independent gradients. We return to this below.
 
@@ -49,34 +49,34 @@ How does the minimum change if the constraint is relaxed? Replace $5$ by $c$. By
 
 This is no coincidence. Let $x(c)$ be the solution of the problem with constraint $h_0(x)=c$. Then, using the balance equation $\nabla f=-\nu\nabla h_0$,
 
-$$
+```math
 \frac{dV}{dc}=\nabla f^\top x'(c)=-\nu\,\nabla h_0^\top x'(c)=-\nu,
-$$
+```
 
 where the last step differentiates $h_0(x(c))=c$. So a multiplier predicts the effect of a small change in the constraint without solving again. For $c=5.1$ it predicts $-5-0.05=-5.05$; the exact value is $-\sqrt{25.5}=-5.0498$. In economics this is called the *shadow price*. Its sign depends on how the constraint is written, so derive it rather than memorize it.
 
 ## Inequalities
 
-An inequality $g(x)\le0$ is either **active** at the solution, $g(x^*)=0$, or **inactive**, $g(x^*)<0$. If it is inactive there is room on all sides, the constraint has no influence, and its multiplier must be zero. If it is active it behaves like an equality with one difference: a wall can push but not pull. For $f$ to stop falling at the wall, $-\nabla f$ must press *against* it, in the direction $\nabla g$ in which $g$ increases. So the multiplier $\lambda$ in $\nabla f+\lambda\nabla g=0$ cannot be negative.
+An inequality $g(x)\le0$ is either **active** at the solution, $g(x^\ast)=0$, or **inactive**, $g(x^\ast)<0$. If it is inactive there is room on all sides, the constraint has no influence, and its multiplier must be zero. If it is active it behaves like an equality with one difference: a wall can push but not pull. For $f$ to stop falling at the wall, $-\nabla f$ must press *against* it, in the direction $\nabla g$ in which $g$ increases. So the multiplier $\lambda$ in $\nabla f+\lambda\nabla g=0$ cannot be negative.
 
 These observations are the **Karush-Kuhn-Tucker (KKT) conditions** for minimizing $f$ subject to $g_i(x)\le0$ and $h_j(x)=0$:
 
-$$
+```math
 \begin{aligned}
 &\nabla f(x)+\sum_i\lambda_i\nabla g_i(x)+\sum_j\nu_j\nabla h_j(x)=0 &&\text{(the forces balance)}\\
 &g_i(x)\le0,\quad h_j(x)=0 &&\text{(the point is allowed)}\\
 &\lambda_i\ge0 &&\text{(walls only push)}\\
 &\lambda_i\,g_i(x)=0 &&\text{(only walls we touch can push)}
 \end{aligned}
-$$
+```
 
 The last line, *complementary slackness*, says that for each $i$ at least one of $\lambda_i$ and $g_i$ is zero.
 
 ## A problem solved by cases
 
-$$
+```math
 \min\;(x-3)^2+(y-2)^2\quad\text{subject to}\quad x+y\le3,\qquad x\le1.5 .
-$$
+```
 
 The balance equations are
 
@@ -88,10 +88,10 @@ We do not know which constraints are active, but complementary slackness leaves 
 
 | case | assumed active | point | multipliers | verdict |
 | --- | --- | --- | --- | --- |
-| A | none | $(3,2)$ | $0,\;0$ | $x+y=5$, not allowed |
-| B | $x+y=3$ | $(2,1)$ | $2,\;0$ | $x=2>1.5$, not allowed |
-| C | $x=1.5$ | $(1.5,2)$ | $0,\;3$ | $x+y=3.5$, not allowed |
-| D | both | $(1.5,1.5)$ | $1,\;2$ | all conditions hold |
+| A | none | $(3,2)$ | $0,\ 0$ | $x+y=5$, not allowed |
+| B | $x+y=3$ | $(2,1)$ | $2,\ 0$ | $x=2>1.5$, not allowed |
+| C | $x=1.5$ | $(1.5,2)$ | $0,\ 3$ | $x+y=3.5$, not allowed |
+| D | both | $(1.5,1.5)$ | $1,\ 2$ | all conditions hold |
 
 In case D the point follows from the two constraints alone. The second equation then gives $\lambda_1=2(2-1.5)=1$, and the first gives $\lambda_2=3-1=2$. The minimum value is $2.25+0.25=2.5$.
 
@@ -109,8 +109,8 @@ Relax each constraint in turn by $0.1$ and solve again:
 
 | change | new point | new minimum | predicted from the multiplier |
 | --- | --- | --: | --: |
-| $x+y\le3.1$ | $(1.5,\;1.6)$ | $2.41$ | $2.5-0.1\cdot1=2.40$ |
-| $x\le1.6$ | $(1.6,\;1.4)$ | $2.32$ | $2.5-0.1\cdot2=2.30$ |
+| $x+y\le3.1$ | $(1.5,\ 1.6)$ | $2.41$ | $2.5-0.1\cdot1=2.40$ |
+| $x\le1.6$ | $(1.6,\ 1.4)$ | $2.32$ | $2.5-0.1\cdot2=2.30$ |
 
 If you could buy a little slack in only one constraint, the second gives twice the improvement.
 
@@ -124,11 +124,11 @@ The figure shows the best value for every limit $b_1$ in $x+y\le b_1$. The multi
 
 **A KKT point can fail to be a minimum,** as the maximum on the circle showed. In general one must check that the Lagrangian curves upward along the directions the active constraints leave free.
 
-**For convex problems both worries shrink.** If $f$ and all $g_i$ are convex and the equalities are linear, any KKT point is a global minimum. The proof is one line. The Lagrangian with fixed $\lambda\ge0$ is convex in $x$ and stationary at $x^*$, so $x^*$ minimizes it. For every feasible $x$,
+**For convex problems both worries shrink.** If $f$ and all $g_i$ are convex and the equalities are linear, any KKT point is a global minimum. The proof is one line. The Lagrangian with fixed $\lambda\ge0$ is convex in $x$ and stationary at $x^\ast$, so $x^\ast$ minimizes it. For every feasible $x$,
 
-$$
+```math
 f(x)\ge f(x)+\sum_i\lambda_ig_i(x)+\sum_j\nu_jh_j(x)\ge\mathcal L(x^*,\lambda,\nu)=f(x^*) .
-$$
+```
 
 The first inequality holds because $\lambda_i\ge0$ and $g_i(x)\le0$, and the final equality is complementary slackness. The argument also shows that minimizing the Lagrangian for *any* $\lambda\ge0$ gives a lower bound on the optimum, which is the idea behind duality. See Boyd and Vandenberghe, [Convex Optimization](https://web.stanford.edu/~boyd/cvxbook/), Chapter 5.
 
@@ -142,7 +142,7 @@ KKT = np.block([[H, J.T], [J, np.zeros((p, p))]])
 delta = np.linalg.solve(KKT, -residual)
 ```
 
-Here `H` is the Hessian of the Lagrangian, supplied by the user or estimated by differences, and `J` is the matrix of constraint gradients. The routine returns the point and the multipliers, in the sign convention used above. Before returning, it computes a basis $Z$ of the tangent directions, those with $Jd=0$, and the smallest eigenvalue of $Z^\top\nabla^2_{xx}\mathcal L\,Z$. If that is negative, the point is a constrained maximum or saddle and the routine raises an error. On the circle, a start at $(1.5,1.5)$ is refused in this way at $(1,2)$, where the tangent curvature is $2\nu=-1$. Inequalities are not handled. The [constrained optimization note](https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/constrained_optimization.md) follows its iterations.
+Here `H` is the Hessian of the Lagrangian, supplied by the user or estimated by differences, and `J` is the matrix of constraint gradients. The routine returns the point and the multipliers, in the sign convention used above. Before returning, it computes a basis $Z$ of the tangent directions, those with $Jd=0$, and the smallest eigenvalue of $Z^\top\nabla^2_{xx}\mathcal L\thinspace Z$. If that is negative, the point is a constrained maximum or saddle and the routine raises an error. On the circle, a start at $(1.5,1.5)$ is refused in this way at $(1,2)$, where the tangent curvature is $2\nu=-1$. Inequalities are not handled. The [constrained optimization note](https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/constrained_optimization.md) follows its iterations.
 
 - [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/8_optimization/constrained_optimization/implementation/constrained_optimization.py)
 - [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/8_optimization/constrained_optimization/examples/example.ipynb)

@@ -4,7 +4,8 @@
     python tools/check_docs.py 3_diff 3_deriv  # only paths containing these strings
 
 Notes: repository links resolve, every plot is used, code fences and $$ blocks
-balance, $$ stands on its own line. Notebooks: valid, executed top to bottom,
+balance, $$ stands on its own line, and formulas are written so that GitHub
+renders them. Notebooks: valid, executed top to bottom,
 free of error output, and explained in Markdown.
 """
 
@@ -19,6 +20,11 @@ OWN = re.compile(
     r"https://(?:github\.com/djeada/Numerical-Methods/(?:raw/refs/heads|blob|raw|tree)"
     r"|raw\.githubusercontent\.com/djeada/Numerical-Methods(?:/refs/heads)?)/master/([^)\s\"#]+)"
 )
+# GitHub reads $...$ and $$...$$ as Markdown first: "\\" and "\," lose a backslash there
+# and "*" may start emphasis. Inside ```math fences nothing is touched.
+MANGLED = re.compile(r"\\[!-/:-@\[-`{-~]|\*")
+BREAK_BEFORE_RULE = re.compile(r"\\\\\s*\n\s*\\hline")
+INLINE = re.compile(r"(?<![\\$])\$(?![$`])([^$]+?)(?<!\\)\$")
 RELATIVE = re.compile(r"\]\((?!https?:|#|mailto:)([^)\s]+)\)")
 
 
@@ -27,6 +33,10 @@ def check_note(path):
     for target in OWN.findall(text):
         if not (ROOT / unquote(target)).exists():
             yield f"link to missing file: {target}"
+    if "\\operatorname" in text:
+        yield "GitHub does not allow \\operatorname: use \\mathrm"
+    if BREAK_BEFORE_RULE.search(text):
+        yield "GitHub needs \\hline on the same line as the row break before it"
     prose, in_code, in_math = [], False, False
     for number, line in enumerate(text.splitlines(), 1):
         if line.lstrip().startswith("```"):
@@ -39,8 +49,13 @@ def check_note(path):
                 yield f"line {number}: $$ must stand on its own line"
             in_math = not in_math
             continue
+        if in_math and MANGLED.search(line):
+            yield f"line {number}: GitHub garbles this formula: use a ```math fence"
         if not in_math:
             prose.append(line)
+            for formula in INLINE.findall(re.sub(r"`[^`]*`", "", line)):
+                if MANGLED.search(formula) or "&" in formula:
+                    yield f"line {number}: GitHub garbles ${formula}$: write \\thinspace, \\ast or \\lbrace, and show matrices in a ```math fence"
             if len(re.findall(r"(?<!\\)\$", re.sub(r"`[^`]*`", "", line))) % 2:
                 yield f"line {number}: unbalanced inline $"
     if in_code:

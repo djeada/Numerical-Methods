@@ -54,15 +54,15 @@ $$
 
 Divide by $f'(x_n)$ and move the first two terms to the other side:
 
-$$
+```math
 e_n-\frac{f(x_n)}{f'(x_n)}=\frac{f''(\xi_n)}{2f'(x_n)}\,e_n^2.
-$$
+```
 
 The left side is $x_n-r-f(x_n)/f'(x_n)$, which is precisely $x_{n+1}-r$. So
 
-$$
+```math
 e_{n+1}=\frac{f''(\xi_n)}{2f'(x_n)}\,e_n^2.
-$$
+```
 
 This is **quadratic convergence**. If the factor is near $1$, an error of $10^{-3}$ becomes $10^{-6}$ and then $10^{-12}$. Close to the root the factor approaches $f''(r)/(2f'(r))$. For $x^2-2$ that is $2/(4\sqrt2)=0.3536$, the number the table was heading for.
 
@@ -102,17 +102,17 @@ The usual remedies are to start from a few steps of [bisection](https://github.c
 
 The tangent idea carries over to several unknowns. Let $F(x)=0$ be $n$ equations in $n$ unknowns and let $J(x)$ be the Jacobian, the matrix of partial derivatives $\partial F_i/\partial x_j$. The linear model is $F(x_k+p)\approx F(x_k)+J(x_k)p$. Setting it to zero gives a linear system for the step $p$:
 
-$$
+```math
 J(x_k)\,p=-F(x_k),\qquad x_{k+1}=x_k+p.
-$$
+```
 
-As an example, intersect the circle $x^2+y^2=5$ with the line $x-y=1$, starting at $(1.5,0.5)$. There $F=(-2.5,\,0)$, and the first step solves
+As an example, intersect the circle $x^2+y^2=5$ with the line $x-y=1$, starting at $(1.5,0.5)$. There $F=(-2.5,\thinspace0)$, and the first step solves
 
-$$
+```math
 \begin{bmatrix}3&1\\1&-1\end{bmatrix}
 \begin{bmatrix}p_x\\p_y\end{bmatrix}
 =\begin{bmatrix}2.5\\0\end{bmatrix}.
-$$
+```
 
 The second row says $p_x=p_y$, and the first then gives $4p_x=2.5$, so both are $0.625$. The iterates are $(2.125,1.125)$, $(2.004808,1.004808)$, $(2.000008,1.000008)$, closing in on $(2,1)$. The errors $0.125,\ 0.0048,\ 0.0000077$ show the same squaring as in one dimension.
 

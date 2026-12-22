@@ -4,9 +4,9 @@ Integration adds up a quantity that keeps changing. Speed integrated over time g
 
 Calculus courses find integrals by finding antiderivatives. That works less often than the exercises suggest. The bell curve $e^{-x^2}$ has no antiderivative that can be written with elementary functions, and a table of measurements has no formula to begin with. Numerical integration, also called *quadrature*, needs neither. It needs only values of $f$ at some points, and it returns
 
-$$
+```math
 \int_a^b f(x)\,dx\approx\sum_i w_if(x_i),
-$$
+```
 
 a weighted sum. The methods in this chapter differ only in where they put the points $x_i$ and how they choose the weights $w_i$.
 
@@ -63,7 +63,7 @@ The orders in the table are promises made to smooth functions. The next plot app
 
 Only the smooth function gets the advertised order four. A corner reduces it to two, the infinite slope of $\sqrt x$ at $0$ to three halves, and a jump to one, with an error that also hops about depending on where the jump falls between grid points. A single bad point is enough.
 
-This suggests what to do about trouble. Split the interval at corners and jumps, so that each piece is smooth. Remove an endpoint singularity by a change of variable; for example, $x=u^2$ turns $\int_0^1\sqrt x\,dx$ into $\int_0^12u^2\,du$. Map an infinite interval onto a finite one, or cut it off where the remainder is negligible. Such preparation usually helps far more than a finer grid.
+This suggests what to do about trouble. Split the interval at corners and jumps, so that each piece is smooth. Remove an endpoint singularity by a change of variable; for example, $x=u^2$ turns $\int_0^1\sqrt x\thinspace dx$ into $\int_0^12u^2\thinspace du$. Map an infinite interval onto a finite one, or cut it off where the remainder is negligible. Such preparation usually helps far more than a finer grid.
 
 One integrand does much better than promised: for a smooth periodic function over a full period, the humble trapezoidal rule converges faster than any power of $h$. Its note explains why.
 

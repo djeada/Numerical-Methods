@@ -14,15 +14,15 @@ $$
 
 Integrate both sides from $t_0$ to $t$ and use the initial value:
 
-$$
+```math
 y(t)=y_0+\int_{t_0}^{t}f(s,y(s))\,ds.
-$$
+```
 
 This integral equation says exactly the same as the original problem, with the initial condition built in. It does not solve anything yet, because the unknown $y$ appears on both sides. But it suggests a procedure. Put a guess on the right, and read off a new function on the left:
 
-$$
+```math
 y_{n+1}(t)=y_0+\int_{t_0}^{t}f(s,y_n(s))\,ds.
-$$
+```
 
 The usual first guess is the constant function $y_0(t)=y_0$. Note that the subscript $n$ counts *iterations*, not time steps. Each $y_n$ is a whole function of $t$.
 
@@ -32,11 +32,11 @@ If we write $T$ for the operation on the right, the iteration is $y_{n+1}=Ty_n$ 
 
 Start with the simplest equation, $y'=y$ with $y(0)=1$. From $y_0(t)=1$ we get
 
-$$
+```math
 y_1=1+\int_0^t1\,ds=1+t,\qquad
 y_2=1+\int_0^t(1+s)\,ds=1+t+\frac{t^2}{2},\qquad
 y_3=1+t+\frac{t^2}{2}+\frac{t^3}{6}.
-$$
+```
 
 Every pass adds the next term of the Taylor series of $e^t$. The integral does the work: it raises each power by one and divides by the new exponent.
 
@@ -50,9 +50,9 @@ $$
 
 **First pass.** Insert $y_0=1$:
 
-$$
+```math
 y_1(t)=1+\int_0^t(s+1)\,ds=1+t+\frac{t^2}{2}.
-$$
+```
 
 **Second pass.** Insert $y_1$. The integrand is $s+1+s+\frac{s^2}{2}$, so
 
@@ -87,21 +87,21 @@ In the left panel, look at where each orange curve leaves the blue one. The firs
 
 Suppose $f$ is **Lipschitz** in $y$: there is a constant $L$ with
 
-$$
+```math
 |f(t,y)-f(t,z)|\le L\,|y-z|.
-$$
+```
 
 Take two functions $y$ and $z$ and apply $T$ to both. The initial value cancels, and for $t\ge t_0$
 
-$$
+```math
 |(Ty)(t)-(Tz)(t)|\le\int_{t_0}^{t}L\,|y(s)-z(s)|\,ds.
-$$
+```
 
-Let $\|y-z\|$ be the largest distance between the two curves on $[t_0,t_0+a]$. The integral is at most $La\,\|y-z\|$, so
+Let $\Vert y-z\Vert$ be the largest distance between the two curves on $[t_0,t_0+a]$. The integral is at most $La\thinspace\Vert y-z\Vert$, so
 
-$$
+```math
 \|Ty-Tz\|\le La\,\|y-z\|.
-$$
+```
 
 If $La<1$, each pass brings any two curves closer together by at least that factor. The contraction mapping theorem then gives two conclusions at once. The iterates converge to a curve satisfying $Ty=y$, so a solution **exists**. Two different solutions would both be left in place by $T$ and yet be pulled closer together, which is impossible, so the solution is **unique**.
 
@@ -109,11 +109,11 @@ If $La<1$, each pass brings any two curves closer together by at least that fact
 
 At $t=1$ in the example, $L=1$ and $a=1$. Then $La=1$ and the argument just fails, although the table shows excellent convergence. The estimate wasted information: near $t_0$ the integral is short, so the error there is far smaller than the maximum.
 
-Keep the dependence on $t$. Let $E$ be the largest initial error $|y_0-y|$ on the interval. The first pass gives an error of at most $L(t-t_0)E$. Inserting that into the integral, the second gives at most $L^2E\int_{t_0}^{t}(s-t_0)\,ds=\frac{L^2(t-t_0)^2}{2}E$, and after $n$ passes
+Keep the dependence on $t$. Let $E$ be the largest initial error $|y_0-y|$ on the interval. The first pass gives an error of at most $L(t-t_0)E$. Inserting that into the integral, the second gives at most $L^2E\int_{t_0}^{t}(s-t_0)\thinspace ds=\frac{L^2(t-t_0)^2}{2}E$, and after $n$ passes
 
-$$
+```math
 |y_n(t)-y(t)|\le\frac{\bigl(L(t-t_0)\bigr)^n}{n!}\,E.
-$$
+```
 
 The factorial eventually beats any power, so the iteration converges on *every* finite interval, provided the same $L$ works for all $y$. For the example at $t=1$ this is the bound $2.436564/n!$ in the table. If $L(t-t_0)$ is large, though, the bound first grows before the factorial takes over, as the dashed line for $t=3$ shows. Long intervals need many iterations.
 
@@ -133,11 +133,11 @@ $$
 y'=\sqrt y,\qquad y(0)=0.
 $$
 
-The square root is continuous, but its slope is infinite at $0$, so no Lipschitz constant exists there. Try the usual starting guess $y_0(t)=0$: the integral is zero and every iterate is zero. That is a legitimate solution. Now start from $y_0(t)=t$ instead. If an iterate is $c\,t^p$, the next is
+The square root is continuous, but its slope is infinite at $0$, so no Lipschitz constant exists there. Try the usual starting guess $y_0(t)=0$: the integral is zero and every iterate is zero. That is a legitimate solution. Now start from $y_0(t)=t$ instead. If an iterate is $c\thinspace t^p$, the next is
 
-$$
+```math
 \int_0^t\sqrt c\,s^{p/2}\,ds=\frac{\sqrt c}{\frac p2+1}\,t^{p/2+1}.
-$$
+```
 
 The exponents run $1,\ 1.5,\ 1.75,\ 1.875,\dots$ toward $2$, and the coefficients approach the number satisfying $c=\sqrt c/2$, which is $c=\frac14$. The limit $t^2/4$ is a second solution of the same problem. There are infinitely many more, which stay at zero for a while and then take off. The equation does not determine its own future, and the starting guess silently made the choice.
 
@@ -153,9 +153,9 @@ In the left panel all grids share the same rapid descent, and then each hits its
 
 The function in this repository is **not** the whole-function iteration described so far. It is a time-stepping method that uses Picard-style substitution inside each step. The step itself is the **implicit midpoint rule**,
 
-$$
+```math
 y_{n+1}=y_n+h\,f\!\left(t_n+\frac h2,\;\frac{y_n+y_{n+1}}2\right),
-$$
+```
 
 where now $n$ counts time steps. The unknown $y_{n+1}$ appears on both sides, and the function finds it by repeated substitution:
 
@@ -175,9 +175,9 @@ Here `slope` is $f$ with its result turned into an array. The tolerance is relat
 
 Try one step of $h=0.5$ on $y'=t+y$ with $y(0)=1$. The substitution is $v\leftarrow1+0.5\bigl(0.25+\tfrac{1+v}2\bigr)$, and from $v=1$ it produces
 
-$$
+```math
 1.625,\quad 1.78125,\quad 1.820313,\quad 1.830078,\quad\dots\;\to\;1.833333.
-$$
+```
 
 Each change is a quarter of the one before. In general the substitution contracts by the factor $q=hL/2$, because $v$ enters $f$ halved and is then multiplied by $h$. Once a change is $\Delta$, the remaining error of the inner solve is at most $\frac{q}{1-q}\Delta$. The exact solution at $t=0.5$ is $1.797443$; the remaining difference is the error of the midpoint rule itself, which no amount of inner iteration removes. The rule is second-order accurate.
 

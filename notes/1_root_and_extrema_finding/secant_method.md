@@ -14,9 +14,9 @@ $$
 
 Starting at height $f(x_n)$ and moving with slope $s_n$, the line reaches zero at $x_n-f(x_n)/s_n$. Written out,
 
-$$
+```math
 x_{n+1}=x_n-f(x_n)\,\frac{x_n-x_{n-1}}{f(x_n)-f(x_{n-1})}.
-$$
+```
 
 This is Newton's formula with $f'(x_n)$ replaced by a [backward difference](https://github.com/djeada/Numerical-Methods/blob/master/notes/3_differentiation/backward_difference.md) over the last step. As the guesses close in on the root, the two points move together and the secant slope approaches the true derivative, without anyone having to choose a step size.
 
@@ -52,24 +52,24 @@ The last column counts correct decimals. Each entry is roughly the sum of the tw
 
 Let $r$ be a simple root and $e_n=x_n-r$. Near $r$ we can write
 
-$$
+```math
 f(r+e)\approx f'(r)\,(e+Ce^2),\qquad C=\frac{f''(r)}{2f'(r)}.
-$$
+```
 
 Put this into the update. The common factor $f'(r)$ cancels, and the denominator factors because $e_n^2-e_{n-1}^2=(e_n-e_{n-1})(e_n+e_{n-1})$:
 
-$$
+```math
 e_{n+1}\approx e_n-\frac{e_n(1+Ce_n)(e_n-e_{n-1})}{(e_n-e_{n-1})\bigl(1+C(e_n+e_{n-1})\bigr)}
 =e_n-e_n\,\frac{1+Ce_n}{1+C(e_n+e_{n-1})}.
-$$
+```
 
 For small errors the fraction is approximately $1-Ce_{n-1}$. The two copies of $e_n$ cancel and what remains is a product:
 
-$$
+```math
 e_{n+1}\approx C\,e_n\,e_{n-1}.
-$$
+```
 
-Compare this with Newton's $e_{n+1}\approx C\,e_n^2$. One of the two factors is the older, larger error, and that is the whole difference between the methods. In our example $C=1/(2\sqrt2)=0.3536$, which is the limit of the fourth column, and $-\log_{10}C=0.45$ is the constant we saw in the count of decimals.
+Compare this with Newton's $e_{n+1}\approx C\thinspace e_n^2$. One of the two factors is the older, larger error, and that is the whole difference between the methods. In our example $C=1/(2\sqrt2)=0.3536$, which is the limit of the fourth column, and $-\log_{10}C=0.45$ is the constant we saw in the count of decimals.
 
 To find the order, suppose $\lvert e_{n+1}\rvert\approx K\lvert e_n\rvert^p$ for large $n$. The same relation one step earlier says that $\lvert e_{n-1}\rvert$ behaves like $\lvert e_n\rvert^{1/p}$. The product $e_ne_{n-1}$ therefore behaves like $\lvert e_n\rvert^{1+1/p}$, and matching exponents gives
 

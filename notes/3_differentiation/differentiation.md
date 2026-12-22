@@ -28,9 +28,9 @@ The *order* is the power of $h$ in the error. Halving the step divides a first-o
 
 After a tablet is swallowed, suppose the concentration of a drug in the blood, in mg/l, follows
 
-$$
+```math
 c(t)=10\,t\,e^{-t/2},
-$$
+```
 
 with $t$ in hours. How fast is it rising after one hour? Because this example has a formula, we can compute the exact answer and use it as a referee:
 
@@ -46,13 +46,13 @@ Now pretend that we only have three blood samples taken half an hour apart:
 
 The three formulas with $h=0.5$ give
 
-$$
+```math
 \begin{aligned}
 \text{backward:}\quad&\frac{6.0653-3.8940}{0.5}=4.3426,\\
 \text{forward:}\quad&\frac{7.0855-6.0653}{0.5}=2.0404,\\
 \text{central:}\quad&\frac{7.0855-3.8940}{1.0}=3.1915.
 \end{aligned}
-$$
+```
 
 ![Backward, central and forward secants through the concentration curve at t = 1, compared with the tangent](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/3_differentiation/resources/plots/differentiation_three_secants.svg)
 
@@ -104,9 +104,9 @@ The lesson is that a noisy derivative is not repaired by a shorter step. Widen t
 
 If you own the source code of $f$, consider not using differences at all. Automatic differentiation applies the chain rule to each operation of the program and has no step size. Another trick works for functions that accept complex numbers: from $f(x+ih)=f(x)+ihf'(x)+O(h^2)$ we get
 
-$$
-f'(x)\approx\frac{\operatorname{Im}f(x+ih)}{h}.
-$$
+```math
+f'(x)\approx\frac{\mathrm{Im}\,f(x+ih)}{h}.
+```
 
 Nothing is subtracted, so $h$ can be absurdly small. With $h=10^{-20}$ it reproduces $c'(1)$ with an error of about $4\times10^{-16}$, the limit of double precision. Finite differences remain the tool for tables, for black-box programs, and for checking derivatives obtained some other way.
 

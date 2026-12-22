@@ -18,11 +18,11 @@ All diagonal entries $a_{ii}$ must be nonzero.
 
 Take
 
-$$
+```math
 \begin{aligned}5x-y&=6,\\7x+8y&=20,\end{aligned}
 \qquad\text{so}\qquad
 x\leftarrow\frac{6+y}{5},\quad y\leftarrow\frac{20-7x}{8}.
-$$
+```
 
 Start from $(0,0)$.
 
@@ -53,21 +53,21 @@ The geometry is easy to read. Updating $x$ means sliding horizontally until equa
 
 Split the matrix as $A=D+L+U$, with $D$ its diagonal, $L$ the part strictly below and $U$ the part strictly above. (These are pieces of $A$ itself, not the factors of an LU decomposition.) The update, with all new values collected on the left, reads
 
-$$
+```math
 (D+L)\,\mathbf{x}^{(k+1)}=\mathbf{b}-U\mathbf{x}^{(k)} .
-$$
+```
 
-The exact solution satisfies the same equation with $\mathbf{x}^*$ in both places. Subtracting removes $\mathbf{b}$, and the error $\mathbf{e}^{(k)}=\mathbf{x}^{(k)}-\mathbf{x}^*$ obeys
+The exact solution satisfies the same equation with $\mathbf{x}^\ast$ in both places. Subtracting removes $\mathbf{b}$, and the error $\mathbf{e}^{(k)}=\mathbf{x}^{(k)}-\mathbf{x}^\ast$ obeys
 
-$$
+```math
 \mathbf{e}^{(k+1)}=T_{GS}\,\mathbf{e}^{(k)},\qquad T_{GS}=-(D+L)^{-1}U .
-$$
+```
 
 As for Jacobi, the iteration converges from every start exactly when the spectral radius $\rho(T_{GS})$, the largest eigenvalue magnitude, is below one. The inverse here is only notation; a sweep solves the triangular system by forward substitution without ever forming it. In the example,
 
-$$
+```math
 T_{GS}=\begin{bmatrix}0&\frac15\\0&-\frac{7}{40}\end{bmatrix},\qquad \rho(T_{GS})=\frac{7}{40}=0.175 .
-$$
+```
 
 That is the factor we found in the table. The eigenvalue is negative, which is why the iterates land alternately on either side of the solution.
 
@@ -89,7 +89,7 @@ $$
 \varphi(\mathbf{x})=\tfrac12\mathbf{x}^\top A\mathbf{x}-\mathbf{b}^\top\mathbf{x},
 $$
 
-because the partial derivative of $\varphi$ with respect to $x_i$ is exactly $(A\mathbf{x}-\mathbf{b})_i$. Solving equation $i$ for $x_i$ makes that derivative zero, so each update moves to the lowest point along axis $i$. If the update changes $x_i$ by $\delta$, the height drops by $\frac12a_{ii}\delta^2$, and $a_{ii}>0$.
+because the partial derivative of $\varphi$ with respect to $x_i$ is exactly component $i$ of $A\mathbf{x}-\mathbf{b}$. Solving equation $i$ for $x_i$ makes that derivative zero, so each update moves to the lowest point along axis $i$. If the update changes $x_i$ by $\delta$, the height drops by $\frac12a_{ii}\delta^2$, and $a_{ii}>0$.
 
 The bowl has a bottom, so the total drop is finite and the changes $\delta$ must tend to zero. After a sweep, the only reason equation $i$ is not satisfied exactly is that later unknowns moved after its turn. Those moves tend to zero, hence so does the residual $\mathbf{b}-A\mathbf{x}^{(k)}$, and $\mathbf{x}^{(k)}$ approaches the solution.
 
@@ -107,9 +107,9 @@ The contours belong to $\varphi$ for the matrix with rows $(3,2)$ and $(2,3)$. E
 
 **An odd one (right).** For
 
-$$
+```math
 A=\begin{bmatrix}1&2&-2\\1&1&1\\2&2&1\end{bmatrix}
-$$
+```
 
 the roles are reversed. All eigenvalues of the Jacobi matrix are zero, and Jacobi reaches the exact solution in three sweeps. Gauss-Seidel has $\rho=2$ and diverges. Using newer values is a good habit, not a theorem.
 

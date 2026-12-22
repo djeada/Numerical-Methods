@@ -14,19 +14,19 @@ $$
 
 where $p_k$ is a direction and $\alpha_k>0$ a step length. With $g=\nabla f(x_k)$, Taylor's theorem gives for small $\alpha$
 
-$$
+```math
 f(x_k+\alpha p)=f(x_k)+\alpha\,g^\top p+o(\alpha),
-$$
+```
 
 so $f$ decreases at first whenever $g^\top p<0$. Any such $p$ is a **descent direction**, and the methods differ in which one they pick:
 
 | method | direction | what it assumes about curvature |
 | --- | --- | --- |
 | gradient descent | $p=-g$ | the same in every direction |
-| Newton | solve $\nabla^2f\,p=-g$ | measured exactly |
+| Newton | solve $\nabla^2f\thinspace p=-g$ | measured exactly |
 | BFGS | $p=-Hg$ | learned from past gradients |
 
-For gradient descent $g^\top p=-\|g\|^2<0$ always. For the other two $g^\top p=-g^\top Mg$ with $M$ the inverse Hessian or its approximation, which is negative if $M$ is positive definite. BFGS maintains that property. Newton does not have it when the Hessian is indefinite, a fact that will matter below.
+For gradient descent $g^\top p=-\Vert g\Vert^2<0$ always. For the other two $g^\top p=-g^\top Mg$ with $M$ the inverse Hessian or its approximation, which is negative if $M$ is positive definite. BFGS maintains that property. Newton does not have it when the Hessian is indefinite, a fact that will matter below.
 
 ## A quadratic by hand
 
@@ -36,15 +36,15 @@ $$
 f(x,y)=4x^2+y^2-4x-2y
 $$
 
-from $(0,0)$. The gradient is $(8x-4,\;2y-2)$, so the minimizer is $(0.5,1)$ with $f=-2$. The Hessian is $\operatorname{diag}(8,2)$: the bowl is four times more curved in $x$ than in $y$.
+from $(0,0)$. The gradient is $(8x-4,\ 2y-2)$, so the minimizer is $(0.5,1)$ with $f=-2$. The Hessian is $\mathrm{diag}(8,2)$: the bowl is four times more curved in $x$ than in $y$.
 
 **Newton** solves $8p_1=4$ and $2p_2=2$, steps by $(0.5,1)$, and is finished. The quadratic model is the function itself, so one step is always enough here.
 
 **Gradient descent** must use one step length for both coordinates. Subtracting the minimizer from the update shows that the two errors evolve separately:
 
-$$
+```math
 e_x\leftarrow(1-8\alpha)\,e_x,\qquad e_y\leftarrow(1-2\alpha)\,e_y .
-$$
+```
 
 A larger $\alpha$ helps $y$ but makes $x$ overshoot. The best compromise balances the two factors, $8\alpha-1=1-2\alpha$, which gives $\alpha=0.2$ and a factor of $0.6$ for both:
 
@@ -83,9 +83,9 @@ These runs use the repository's default tolerances: gradient norm below $10^{-6}
 
 The curvature at the minimum explains the number. The Hessian there is
 
-$$
+```math
 \begin{bmatrix}802&-400\\-400&200\end{bmatrix},
-$$
+```
 
 with eigenvalues $1001.6$ and $0.3994$, so $\kappa\approx2508$. Across the valley the step must satisfy $\alpha<2/1001.6=0.001997$ or the iteration bounces off the walls. Indeed, with $\alpha=0.002$ the method fails to converge even in 200,000 steps. Along the floor, a step of $0.001$ shrinks the error by the factor $1-0.001\cdot0.3994=0.9996$. Gaining one decimal digit then takes $\ln10/0.0003994\approx5{,}800$ steps.
 
@@ -93,9 +93,9 @@ with eigenvalues $1001.6$ and $0.3994$, so $\kappa\approx2508$. Across the valle
 
 The shapes of the curves tell the methods apart. Both axes are logarithmic.
 
-- Gradient descent converges **linearly**, $e_{k+1}\approx c\,e_k$: a fixed number of steps per digit.
+- Gradient descent converges **linearly**, $e_{k+1}\approx c\thinspace e_k$: a fixed number of steps per digit.
 - BFGS converges **superlinearly**, $e_{k+1}/e_k\to0$. It spends most of its iterations travelling the valley and learning its shape, then gains almost nine digits in the last seven steps.
-- Newton converges **quadratically**, $e_{k+1}\le C\,e_k^2$. Its last three errors are $5.6\times10^{-2}$, $9.6\times10^{-6}$ and $1.9\times10^{-11}$.
+- Newton converges **quadratically**, $e_{k+1}\le C\thinspace e_k^2$. Its last three errors are $5.6\times10^{-2}$, $9.6\times10^{-6}$ and $1.9\times10^{-11}$.
 
 Note also that Newton and BFGS look no better than gradient descent at the start. These rates describe the end of the journey only.
 

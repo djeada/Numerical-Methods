@@ -12,7 +12,7 @@ It is the mirror image of the [forward difference](https://github.com/djeada/Num
 
 ## A cooling cup of coffee
 
-A cup of coffee starts at $90\,°\mathrm C$ in a room at $20\,°\mathrm C$ and cools according to
+A cup of coffee starts at $90\thinspace°\mathrm C$ in a room at $20\thinspace°\mathrm C$ and cools according to
 
 $$
 T(t)=20+70e^{-t/10},
@@ -73,9 +73,9 @@ For the coffee, the exact rate at $t=4.5$ is $-4.4634$. The estimate $-4.4653$, 
 
 For a sine wave the statement can be made exact. Using $\sin A-\sin B=2\cos\frac{A+B}{2}\sin\frac{A-B}{2}$,
 
-$$
+```math
 \frac{\sin x-\sin(x-h)}{h}=\frac{\sin(h/2)}{h/2}\,\cos\!\left(x-\frac h2\right).
-$$
+```
 
 The true derivative is $\cos x$. The backward difference returns the same wave, delayed by $h/2$ and slightly flattened.
 
@@ -121,13 +121,13 @@ $$
 
 Insert the expansions $f(x-h)=f-hf'+\frac{h^2}{2}f''-\cdots$ and $f(x-2h)=f-2hf'+2h^2f''-\cdots$ and collect terms. Three conditions must hold:
 
-$$
+```math
 \begin{aligned}
 a+b+c&=0 &&\text{(no multiple of } f \text{ remains)},\\
 -b-2c&=1 &&\text{(exactly one } f' \text{)},\\
 \tfrac12b+2c&=0 &&\text{(the curvature cancels)}.
 \end{aligned}
-$$
+```
 
 The last line gives $b=-4c$. The second becomes $4c-2c=1$, so $c=\frac12$, $b=-2$, and $a=\frac32$:
 
@@ -149,9 +149,9 @@ This is also the right repair at the end of a table. The [forward difference not
 
 The backward difference has a second career in differential equations. Take $y'=-50y$ with $y(0)=1$, whose solution decays almost at once, and use a step $h=0.1$. Replacing $y'$ by a forward difference at the *old* time gives [Euler's method](https://github.com/djeada/Numerical-Methods/blob/master/notes/7_ordinary_differential_equations/eulers_method.md):
 
-$$
+```math
 \frac{y_{n+1}-y_n}{h}=-50y_n\quad\Longrightarrow\quad y_{n+1}=(1-5)\,y_n=-4y_n.
-$$
+```
 
 After three steps $y=-64$: the numerical solution explodes. Replacing $y'$ by a backward difference at the *new* time gives
 

@@ -14,9 +14,9 @@ That line is excellent algebra and poor computing. This note explains what the i
 
 Follow the unit square through the matrix
 
-$$
+```math
 A=\begin{bmatrix}4&7\\2&6\end{bmatrix}.
-$$
+```
 
 ![A maps the unit square to a parallelogram of area 10; its inverse maps the square to one of area 0.1](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/inverse_matrix_map_and_undo.svg)
 
@@ -40,29 +40,29 @@ The difference from ordinary [Gaussian elimination](https://github.com/djeada/Nu
 
 Start with
 
-$$
+```math
 \left[\begin{array}{rr|rr}4&7&1&0\\2&6&0&1\end{array}\right].
-$$
+```
 
 Divide row 1 by its pivot $4$, then subtract twice the new row 1 from row 2:
 
-$$
+```math
 \left[\begin{array}{rr|rr}1&1.75&0.25&0\\0&2.5&-0.5&1\end{array}\right].
-$$
+```
 
 Divide row 2 by $2.5$, then subtract $1.75$ times the new row 2 from row 1:
 
-$$
+```math
 \left[\begin{array}{rr|rr}1&0&0.6&-0.7\\0&1&-0.2&0.4\end{array}\right].
-$$
+```
 
 The right half is the inverse. Check it by multiplying:
 
-$$
+```math
 \begin{bmatrix}4&7\\2&6\end{bmatrix}\begin{bmatrix}0.6&-0.7\\-0.2&0.4\end{bmatrix}
 =\begin{bmatrix}2.4-1.4&-2.8+2.8\\1.2-1.2&-1.4+2.4\end{bmatrix}
 =\begin{bmatrix}1&0\\0&1\end{bmatrix}.
-$$
+```
 
 To solve $A\mathbf{x}=\mathbf{b}$ with $\mathbf{b}=(1,3)$, multiply: $x_1=0.6-2.1=-1.5$ and $x_2=-0.2+1.2=1$. Indeed $4(-1.5)+7(1)=1$ and $2(-1.5)+6(1)=3$.
 
@@ -71,16 +71,16 @@ To solve $A\mathbf{x}=\mathbf{b}$ with $\mathbf{b}=(1,3)$, multiply: $x_1=0.6-2.
 There is also a closed formula. The **cofactor** $c_{ij}$ is $(-1)^{i+j}$ times the determinant of what remains of $A$ after deleting row $i$ and column $j$. The transposed matrix of cofactors is the **adjugate**, and
 
 $$
-A^{-1}=\frac{1}{\det A}\operatorname{adj}(A),\qquad \operatorname{adj}(A)_{ij}=c_{ji}.
+A^{-1}=\frac{1}{\det A}\mathrm{adj}(A),\qquad \mathrm{adj}(A)_{ij}=c_{ji}.
 $$
 
-To see why, multiply $A$ by its adjugate. The diagonal entry $\sum_k a_{ik}c_{ik}$ is the expansion of $\det A$ along row $i$. An off-diagonal entry $\sum_k a_{ik}c_{jk}$ with $i\ne j$ is the expansion of a determinant in which row $j$ has been replaced by a copy of row $i$; two equal rows make it zero. Hence $A\operatorname{adj}(A)=(\det A)I$.
+To see why, multiply $A$ by its adjugate. The diagonal entry $\sum_k a_{ik}c_{ik}$ is the expansion of $\det A$ along row $i$. An off-diagonal entry $\sum_k a_{ik}c_{jk}$ with $i\ne j$ is the expansion of a determinant in which row $j$ has been replaced by a copy of row $i$; two equal rows make it zero. Hence $A\mathrm{adj}(A)=(\det A)I$.
 
 For a $2\times2$ matrix this is the familiar rule: swap the diagonal, negate the rest, and divide by the determinant. Our example gives
 
-$$
+```math
 A^{-1}=\frac{1}{10}\begin{bmatrix}6&-7\\-2&4\end{bmatrix}=\begin{bmatrix}0.6&-0.7\\-0.2&0.4\end{bmatrix}.
-$$
+```
 
 Keep the formula for proofs and for very small matrices. Expanding a single $20\times20$ determinant by cofactors generates $20!\approx2.4\times10^{18}$ products, which is $77$ years at a billion per second. Elimination needs a few thousand operations.
 

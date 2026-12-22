@@ -32,9 +32,9 @@ The left panel shows one step of length $1$ on a growing population. The dashed 
 
 The right panel shows why averaging is the natural thing to do. Integrating the differential equation over the step gives
 
-$$
+```math
 u(t_n+h)-u(t_n)=\int_{t_n}^{t_n+h}f(t,u(t))\,dt,
-$$
+```
 
 so the change in $u$ is the *area under the slope curve*. Euler approximates it by a rectangle of height $k_1$. The trapezoidal rule uses both ends:
 
@@ -87,7 +87,7 @@ Each ratio compares an error with the one above it. Euler's settle at $2$ and He
 
 The pictures suggest that averaging helps. To see exactly how much, compare the Taylor series of the true solution with that of the computed step and check how far they agree. Start both from the same value $u$ at time $t$, and write $f$, $f_t$ and $f_u$ for the function and its partial derivatives at that point.
 
-**The true solution.** We know $u'=f$. Differentiating $f(t,u(t))$ by the chain rule gives $u''=f_t+f_u\,u'=f_t+f_uf$. Hence
+**The true solution.** We know $u'=f$. Differentiating $f(t,u(t))$ by the chain rule gives $u''=f_t+f_u\thinspace u'=f_t+f_uf$. Hence
 
 $$
 u(t+h)=u+hf+\frac{h^2}{2}(f_t+f_uf)+O(h^3).
@@ -95,21 +95,21 @@ $$
 
 **The computed step.** To see what freedom there is, allow a general second stage: take a trial step a fraction $c$ of the way and use weights $b_1,b_2$,
 
-$$
+```math
 k_1=f,\qquad k_2=f(t+ch,\;u+chf),\qquad u_{\text{new}}=u+h(b_1k_1+b_2k_2).
-$$
+```
 
 Expanding $k_2$ in both arguments,
 
-$$
+```math
 k_2=f+ch\,(f_t+f_uf)+O(h^2),
-$$
+```
 
 and inserting it,
 
-$$
+```math
 u_{\text{new}}=u+h(b_1+b_2)f+h^2\,b_2c\,(f_t+f_uf)+O(h^3).
-$$
+```
 
 **Matching.** The two series agree through $h^2$ for every smooth $f$ exactly when
 
@@ -141,17 +141,17 @@ Compare the two curves vertically: at equal cost Heun is more accurate, and the 
 
 Heun is still an explicit method, so its step is limited by stability as well as accuracy. On the test equation $u'=\lambda u$, with $z=h\lambda$, the stages are $k_1=\lambda u_n$ and $k_2=\lambda(1+z)u_n$, so
 
-$$
+```math
 u_{n+1}=R(z)\,u_n,\qquad R(z)=1+z+\frac{z^2}{2}.
-$$
+```
 
 For real negative $z$ we need $|R(z)|\le1$. Since $R(z)-1=z\left(1+\frac z2\right)$, this holds exactly for $-2\le z\le0$. The limit $h\le 2/|\lambda|$ is no better than Euler's. The second evaluation buys accuracy, not longer stable steps.
 
 Here is the limit in action on a stiff equation, whose solution jumps quickly from $0$ to the curve $\cos t$ and then follows it lazily:
 
-$$
+```math
 u'=-50\,(u-\cos t),\qquad u(0)=0.
-$$
+```
 
 ![Heun on a stiff equation: with h = 0.036 it reaches the solution, with h = 0.042 it runs away](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/7_ordinary_differential_equations/resources/plots/heun_stiff.svg)
 

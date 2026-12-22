@@ -8,9 +8,9 @@ It needs nothing but function values, so it works where there are no derivatives
 
 From the current point $x$, propose a random nearby point $y$ and compute the change $\Delta f=f(y)-f(x)$. With $T>0$ the current *temperature*,
 
-$$
+```math
 P(\text{accept }y)=\begin{cases}1&\text{if }\Delta f\le0,\\e^{-\Delta f/T}&\text{if }\Delta f>0.\end{cases}
-$$
+```
 
 What counts is the size of the climb relative to the temperature. A climb of $\Delta f=1$ is accepted with probability $0.905$ at $T=10$, $0.368$ at $T=1$ and $0.000045$ at $T=0.1$. So $T$ is measured in the units of $f$: if you multiply $f$ by $100$, multiply the temperatures by $100$ too.
 
@@ -48,9 +48,9 @@ $$
 
 which gives low points more weight. A sufficient condition is **detailed balance**: for every pair of points, traffic from $x$ to $y$ equals traffic from $y$ to $x$. If proposals are symmetric, so that $y$ is proposed from $x$ as often as $x$ from $y$, this requires
 
-$$
+```math
 \pi_T(x)\,P(x\to y)=\pi_T(y)\,P(y\to x).
-$$
+```
 
 Let $y$ be the higher point. The way down is always accepted, $P(y\to x)=1$. Then the way up must have
 

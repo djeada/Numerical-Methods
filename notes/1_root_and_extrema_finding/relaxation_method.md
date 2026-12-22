@@ -38,9 +38,9 @@ Compare the steepness of the curves at the black dots. Where the curve is flatte
 
 Let $e_n=x_n-\alpha$ be the error. Since $\alpha=g(\alpha)$, the mean value theorem gives
 
-$$
+```math
 e_{n+1}=g(x_n)-g(\alpha)=g'(\xi_n)\,e_n
-$$
+```
 
 for some $\xi_n$ between $x_n$ and $\alpha$. Close to the fixed point $g'(\xi_n)\approx g'(\alpha)$, so every step multiplies the error by nearly the same factor. The iteration converges locally if
 
@@ -78,9 +78,9 @@ The ratios climb toward $g_1'(1)=\frac23$, as predicted. That is slower than bis
 
 The method stops when two successive guesses are close. How close is the root then? Suppose the errors shrink with a factor of at most $q$. The remaining distance is a sum of ever smaller steps, a geometric series, which gives
 
-$$
+```math
 \lvert x_{n+1}-\alpha\rvert\le\frac{q}{1-q}\,\lvert x_{n+1}-x_n\rvert.
-$$
+```
 
 For $q=\frac23$ the factor is $2$, so the error may be twice the last step. With `tol=1e-6` the code stops at $0.99999832$, an error of $1.7\times10^{-6}$. As $q$ approaches one the gap becomes serious. The map $g(x)=\sin x$ has its fixed point at $0$, where the slope is exactly $1$. Started at $x=1$, the code makes 9079 iterations and returns $0.0182$. The step was below $10^{-6}$; the error is eighteen thousand times larger.
 
@@ -88,9 +88,9 @@ For $q=\frac23$ the factor is $2$, so the error may be twice the last step. With
 
 Now move only a fraction $\omega$ of the way from $x_n$ to $g(x_n)$:
 
-$$
+```math
 x_{n+1}=(1-\omega)x_n+\omega\,g(x_n).
-$$
+```
 
 For $\omega\neq0$ this has the same fixed points as $g$. But its slope at $\alpha$ is different. Writing $s=g'(\alpha)$, it is
 
@@ -155,7 +155,7 @@ That is smaller than one in size whenever $\lvert g'\rvert>1$, so the steep fixe
 
 It can also change which solution you get. From $1.6$, plain iteration of $g_1$ goes to $1$, but the default goes to $2$. That follows from the rule above: at $1.6$ the slope is $1.07$, so the code treats the nearby steep fixed point as the target and walks toward it, away from $g(x)$. Both numbers solve the equation. If you want the solution that plain iteration would find, say so with `omega=1`.
 
-The stopping test needs some care once $\omega$ is adjustable. The step has length $\lvert\omega\rvert\,\lvert g(x)-x\rvert$, so a small $\omega$ makes it short *anywhere*. With $\omega=10^{-6}$ the first step of $g_1$ from $0$ is only $6.7\times10^{-7}$ long, and a test of the step alone would accept that point as the solution. The code therefore demands that the mismatch $\lvert g(x)-x\rvert$ is below `tol` as well. With such an $\omega$ it keeps going and finally reports that it did not converge.
+The stopping test needs some care once $\omega$ is adjustable. The step has length $\lvert\omega\rvert\thinspace\lvert g(x)-x\rvert$, so a small $\omega$ makes it short *anywhere*. With $\omega=10^{-6}$ the first step of $g_1$ from $0$ is only $6.7\times10^{-7}$ long, and a test of the step alone would accept that point as the solution. The code therefore demands that the mismatch $\lvert g(x)-x\rvert$ is below `tol` as well. With such an $\omega$ it keeps going and finally reports that it did not converge.
 
 Two more errors are worth knowing. When $g'=-1$ the heuristic does nothing: for $g(x)=1-x$ the guesses alternate between $x_0$ and $1-x_0$ until the iteration limit raises an error, while $\omega=\frac12$ solves the problem in one step. And when the guesses grow without bound, as on the red path in the first figure, the code stops as soon as they overflow and says that the method diverges.
 

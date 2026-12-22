@@ -8,9 +8,9 @@ These directions matter because along them a matrix behaves like an ordinary num
 
 We will use one matrix throughout this note:
 
-$$
+```math
 A=\begin{bmatrix}4&1\\2&3\end{bmatrix}.
-$$
+```
 
 ![A unit circle and its image under A, with two directions that stay on their own lines and one that does not](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/5_matrices/resources/plots/eigenvectors_before_after.svg)
 
@@ -52,20 +52,20 @@ The vector has disappeared, leaving one equation for $\lambda$ alone. Expanded, 
 
 **The eigenvalues.** For our matrix,
 
-$$
+```math
 \det\begin{bmatrix}4-\lambda&1\\2&3-\lambda\end{bmatrix}
 =(4-\lambda)(3-\lambda)-2
 =\lambda^2-7\lambda+10
 =(\lambda-5)(\lambda-2).
-$$
+```
 
 The roots are $\lambda_1=5$ and $\lambda_2=2$.
 
 **The eigenvector for $\lambda_1=5$.** Subtract 5 from the diagonal:
 
-$$
+```math
 \begin{bmatrix}-1&1\\2&-2\end{bmatrix}\begin{bmatrix}a\\b\end{bmatrix}=\begin{bmatrix}0\\0\end{bmatrix}.
-$$
+```
 
 Both rows say $a=b$. They must repeat each other, because we chose $\lambda$ to make the matrix singular. Take $v_1=(1,1)$.
 
@@ -73,10 +73,10 @@ Both rows say $a=b$. They must repeat each other, because we chose $\lambda$ to 
 
 **Check.** Multiplying back is easy and catches most slips:
 
-$$
+```math
 A\begin{bmatrix}1\\1\end{bmatrix}=\begin{bmatrix}5\\5\end{bmatrix}=5\begin{bmatrix}1\\1\end{bmatrix},\qquad
 A\begin{bmatrix}1\\-2\end{bmatrix}=\begin{bmatrix}2\\-4\end{bmatrix}=2\begin{bmatrix}1\\-2\end{bmatrix}.
-$$
+```
 
 Two more checks come for free. The eigenvalues always add up to the trace (the sum of the diagonal), and multiply to the determinant. Here $5+2=4+3=7$ and $5\cdot2=4\cdot3-1\cdot2=10$.
 
@@ -88,17 +88,17 @@ An eigenvector is really a direction: $(1,1)$, $(3,3)$ and $(-1,-1)$ all describ
 
 **No real direction survives.** The matrix
 
-$$
+```math
 R=\begin{bmatrix}0&-1\\1&0\end{bmatrix}
-$$
+```
 
 rotates the plane by $90^\circ$, so it turns every real vector. Its characteristic polynomial $\lambda^2+1$ agrees: the roots are $\pm i$. Complex eigenvalues of a real matrix always come in such conjugate pairs, and they are the signature of rotation.
 
 **There are too few directions.** The shear
 
-$$
+```math
 J=\begin{bmatrix}3&1\\0&3\end{bmatrix}
-$$
+```
 
 has the polynomial $(\lambda-3)^2$, so 3 counts twice. But $(J-3I)v=0$ only demands that the second component be zero, which leaves the single direction $(1,0)$. Such a matrix is called *defective*. What this breaks, and why matrices close to defective are delicate as well, is explained in the note on [eigendecomposition](https://github.com/djeada/Numerical-Methods/blob/master/notes/5_matrices/eigen_value_decomposition.md).
 
@@ -140,13 +140,13 @@ def find_eigenvalues(matrix):
 
 The interesting part is getting the coefficients of $\det(\lambda I-A)$ without knowing the eigenvalues. Expanding a full determinant takes $n!$ products, so `characteristic_polynomial` first changes coordinates to make the matrix almost triangular, with nonzeros only on, above and directly below the diagonal. (This *Hessenberg form* also starts the QR method. A change of coordinates leaves the determinant alone.) Then it builds the polynomial from the top left corner outwards. If $p_k$ belongs to the leading $k\times k$ block, expanding the determinant along its last column expresses $p_k$ through the polynomials of the smaller blocks. For a $3\times3$ matrix with entries $h_{ij}$ and $h_{31}=0$:
 
-$$
+```math
 \begin{aligned}
 p_1&=\lambda-h_{11},\\
 p_2&=(\lambda-h_{22})\,p_1-h_{12}h_{21},\\
 p_3&=(\lambda-h_{33})\,p_2-h_{23}h_{32}\,p_1-h_{13}h_{21}h_{32}.
 \end{aligned}
-$$
+```
 
 For our matrix, $p_1=\lambda-4$ and $p_2=(\lambda-3)(\lambda-4)-1\cdot2=\lambda^2-7\lambda+10$, as before. Dividing by `size` first keeps the products of many entries from overflowing or vanishing.
 
