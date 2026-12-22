@@ -2,9 +2,9 @@
 
 A linear program is the problem of making the best use of limited resources when everything is proportional: twice the production means twice the profit and twice the materials. Objective and constraints are all linear,
 
-$$
+```math
 \min_x\;c^\top x\quad\text{subject to}\quad Ax\le b,\quad x\ge0 .
-$$
+```
 
 Such problems can have thousands of variables, and yet they have a very simple geometry. A linear function has no valleys, so the best point is never in the interior. It is pushed against the boundary and slides into a corner. The simplex method takes this literally and walks from corner to corner.
 
@@ -12,9 +12,9 @@ Such problems can have thousands of variables, and yet they have a very simple g
 
 A workshop makes two products with profits $5$ and $4$ per unit. The first needs $2$ hours of machine time and $1$ of labour, the second $1$ and $2$. There are $8$ machine hours and $7$ labour hours:
 
-$$
+```math
 \max\;5x_1+4x_2\quad\text{subject to}\quad2x_1+x_2\le8,\quad x_1+2x_2\le7,\quad x_1,x_2\ge0 .
-$$
+```
 
 ![Feasible polygon, profit lines, and the simplex path along its edges](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/8_optimization/resources/plots/linear_programming_simplex_path.svg)
 
@@ -80,13 +80,13 @@ $$
 
 Without mentioning corners at all, this proves that *no* plan can earn more than $23$. Any nonnegative weights $y_1,y_2$ that reproduce at least the profits on the left give such an upper bound. Finding the best bound is itself a linear program, the **dual**:
 
-$$
+```math
 \min\;8y_1+7y_2\quad\text{subject to}\quad2y_1+y_2\ge5,\quad y_1+2y_2\ge4,\quad y\ge0 .
-$$
+```
 
 Its solution is $(2,1)$, with the same value $23$. Equality of the two optimal values is the strong duality theorem, and it holds whenever either problem has a finite optimum.
 
-The weights are prices. One more machine hour raises the profit by $2$: with $b_1=9$ the solution moves to $(11/3,\,5/3)$ and earns $25$. One more labour hour is worth only $1$. These are the multipliers of the [KKT conditions](https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/lagrange_multipliers_and_kkt.md).
+The weights are prices. One more machine hour raises the profit by $2$: with $b_1=9$ the solution moves to $(11/3,\thinspace5/3)$ and earns $25$. One more labour hour is worth only $1$. These are the multipliers of the [KKT conditions](https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/lagrange_multipliers_and_kkt.md).
 
 ![Best profit as a function of the available machine time, piecewise linear with slopes 4, 2 and 0](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/8_optimization/resources/plots/linear_programming_shadow_price.svg)
 
@@ -96,9 +96,9 @@ A price holds only while the same constraints stay active. The profit curve is m
 
 The walk needs a corner to start from. With $b\ge0$ the origin will do. Otherwise it may not be feasible, as in
 
-$$
+```math
 \min\;2x_1+3x_2\quad\text{subject to}\quad x_1+x_2\ge4,\quad x_1+2x_2\ge6,\quad x\ge0 .
-$$
+```
 
 The two-phase method first adds an **artificial variable** to each violated row, which makes the origin acceptable by cheating: $x_1+x_2-s_1+t_1=4$ with $t_1=4$, and $x_1+2x_2-s_2+t_2=6$ with $t_2=6$. Phase I then runs the simplex method on the objective $t_1+t_2$. If it reaches zero, the cheating is over and we stand at a true corner. If it cannot, no feasible point exists. Phase II continues with the original cost. In this example two pivots bring us to $(2,2)$ with cost $10$, which is also optimal.
 

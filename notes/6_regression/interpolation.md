@@ -40,9 +40,9 @@ With $21$ nodes the largest errors are:
 
 The polynomial is the best method and the worst method in the same table. For the first function its red line plunges to $10^{-12}$ before rounding errors turn it around. For the second, just as smooth to the eye, more points make it steadily worse. The error formula
 
-$$
+```math
 f(x)-p_n(x)=\frac{f^{(n+1)}(\xi)}{(n+1)!}\,(x-x_0)(x-x_1)\cdots(x-x_n)
-$$
+```
 
 explains both. The high derivatives of $e^x\sin3x$ stay modest and the factorial wins. Those of $1/(1+25x^2)$ outgrow the factorial, and the product of distances is large near the ends of an equally spaced grid. With [Chebyshev nodes](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/lagrange_polynomial_interpolation.md) the polynomial converges for both.
 

@@ -67,13 +67,13 @@ No method escapes this in general. In high dimensions, success comes from struct
 
 ## When a guarantee is possible
 
-Sampling can certify a result if we know how fast $f$ can change. Suppose $\lvert f(x)-f(y)\rvert\le L\|x-y\|$ for all points of the box, and a grid with spacing $h$ includes the endpoints. Then every point is within $\delta=\tfrac12h\sqrt n$ of a grid point, so $f$ cannot dip more than $L\delta$ below the best grid value:
+Sampling can certify a result if we know how fast $f$ can change. Suppose $\lvert f(x)-f(y)\rvert\le L\Vert x-y\Vert$ for all points of the box, and a grid with spacing $h$ includes the endpoints. Then every point is within $\delta=\tfrac12h\sqrt n$ of a grid point, so $f$ cannot dip more than $L\delta$ below the best grid value:
 
-$$
+```math
 f_{\text{grid}}-L\delta\;\le\;f^*\;\le\;f_{\text{grid}} .
-$$
+```
 
-Try it on the one-variable function $f(x)=\tfrac14(x-1.7)^2+\tfrac32[1-\cos(2\pi(x-1.7))]$ on $[-5,5]$. Its derivative is at most $L=\tfrac12\cdot6.7+3\pi=12.8$ in size. A grid of 41 points has $h=0.25$, and its best value is $0.074$, at $x=1.75$. The bound says $f^*\ge0.074-12.8\cdot0.125=-1.52$. The answer is nearly right, but the proof is weak. To certify it to within $0.01$, about 6,400 points are needed. For the sum of two such functions on a square it would take about 160 million, because the slopes add up and the grid cells have longer diagonals.
+Try it on the one-variable function $f(x)=\tfrac14(x-1.7)^2+\tfrac32[1-\cos(2\pi(x-1.7))]$ on $[-5,5]$. Its derivative is at most $L=\tfrac12\cdot6.7+3\pi=12.8$ in size. A grid of 41 points has $h=0.25$, and its best value is $0.074$, at $x=1.75$. The bound says $f^\ast\ge0.074-12.8\cdot0.125=-1.52$. The answer is nearly right, but the proof is weak. To certify it to within $0.01$, about 6,400 points are needed. For the sum of two such functions on a square it would take about 160 million, because the slopes add up and the grid cells have longer diagonals.
 
 Branch-and-bound methods improve on this by computing bounds region by region and discarding regions that cannot contain the minimum. The strongest guarantee of all comes from [convexity](https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/convex_optimization.md), where any local minimum is global. If you can reformulate the problem to be convex, you do not need this note.
 

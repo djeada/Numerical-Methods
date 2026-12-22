@@ -14,9 +14,9 @@ $$
 
 At the left end $t=0$, at the right end $t=1$, and halfway $t=\tfrac12$. A straight line covers the same fraction of the height as of the width, so
 
-$$
+```math
 L(x)=y_0+t\,(y_1-y_0)=(1-t)\,y_0+t\,y_1.
-$$
+```
 
 The second form is a weighted average. The weights $1-t$ and $t$ add up to one, and for a query inside the interval both lie between zero and one. Two useful facts follow at once. The result always lies between $y_0$ and $y_1$, so linear interpolation can never overshoot its data. And if each table entry is wrong by at most $\delta$, the result is wrong by at most $(1-t)\delta+t\delta=\delta$ on that account, so errors in the data are not amplified.
 

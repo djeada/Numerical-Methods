@@ -39,12 +39,12 @@ On the left the step is a full unit, to exaggerate the effect. The one-sided cho
 
 Taylor's theorem shows exactly what cancels. Assume $f$ has a continuous third derivative. Then there are points $\xi_1$ in $(x,x+h)$ and $\xi_2$ in $(x-h,x)$ with
 
-$$
+```math
 \begin{aligned}
 f(x+h)&=f(x)+hf'(x)+\frac{h^2}{2}f''(x)+\frac{h^3}{6}f'''(\xi_1),\\
 f(x-h)&=f(x)-hf'(x)+\frac{h^2}{2}f''(x)-\frac{h^3}{6}f'''(\xi_2).
 \end{aligned}
-$$
+```
 
 Even powers of $h$ have the same sign in both lines, odd powers have opposite signs. We want to keep $f'$, which is odd, so we subtract. Both $f(x)$ and the curvature term vanish:
 
@@ -75,9 +75,9 @@ At $h=0.05$ the central difference is about 59 times more accurate than the forw
 
 Rounding limits this method as it limits every difference formula. If each function value is wrong by at most $\delta$, the numerator is wrong by at most $2\delta$ and the quotient by $\delta/h$. With $|f'''|\le M$,
 
-$$
+```math
 \text{total error}\;\le\;\frac{M}{6}h^2+\frac{\delta}{h}.
-$$
+```
 
 The first term falls with $h$ and the second rises. Setting the derivative $\frac{M}{3}h-\frac{\delta}{h^2}$ to zero gives
 

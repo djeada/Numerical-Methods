@@ -47,35 +47,35 @@ The same formula shows the danger. From $x_0=2.5$ the step gives $x_1=5-6.25=-1.
 
 ## Why the error gets squared
 
-The example is special in being exact, but the pattern is general. Let $x^*$ be the minimizer, $e=x-x^*$ the error, and $B(x)$ the Hessian. Because $\nabla f(x^*)=0$, the gradient at $x$ is the accumulated change along the segment from $x^*$ to $x$:
+The example is special in being exact, but the pattern is general. Let $x^\ast$ be the minimizer, $e=x-x^\ast$ the error, and $B(x)$ the Hessian. Because $\nabla f(x^\ast)=0$, the gradient at $x$ is the accumulated change along the segment from $x^\ast$ to $x$:
 
-$$
+```math
 \nabla f(x)=\int_0^1B(x^*+te)\,e\,dt .
-$$
+```
 
 Subtract the Newton step from the error and collect the terms:
 
-$$
+```math
 e_{\text{new}}=e-B(x)^{-1}\nabla f(x)=B(x)^{-1}\int_0^1\left[B(x)-B(x^*+te)\right]e\,dt .
-$$
+```
 
-If the Hessian were constant, the bracket would vanish and one step would be exact. In general the bracket is small because the two points are close. Suppose the Hessian changes at a rate of at most $M$, so that $\|B(x)-B(x^*+te)\|\le M(1-t)\|e\|$, and suppose $\|B(x)^{-1}\|\le K$ nearby. Then
+If the Hessian were constant, the bracket would vanish and one step would be exact. In general the bracket is small because the two points are close. Suppose the Hessian changes at a rate of at most $M$, so that $\Vert B(x)-B(x^\ast+te)\Vert\le M(1-t)\Vert e\Vert$, and suppose $\Vert B(x)^{-1}\Vert\le K$ nearby. Then
 
-$$
+```math
 \|e_{\text{new}}\|\le KM\|e\|^2\int_0^1(1-t)\,dt=\frac{KM}{2}\|e\|^2 .
-$$
+```
 
-One factor $\|e\|$ comes from the gradient and the other from the change in curvature. The conclusion holds only close to a minimizer whose Hessian is invertible. If the Hessian is singular there, the speed is lost: on $f(x)=x^4$ the step is $-x/3$ and the error shrinks merely by a factor $2/3$ per iteration.
+One factor $\Vert e\Vert$ comes from the gradient and the other from the change in curvature. The conclusion holds only close to a minimizer whose Hessian is invertible. If the Hessian is singular there, the speed is lost: on $f(x)=x^4$ the step is $-x/3$ and the error shrinks merely by a factor $2/3$ per iteration.
 
 ## When Newton goes the wrong way
 
 Setting the gradient of the model to zero finds the bottom of a bowl, but also the top of a dome or the centre of a saddle. If $B_k$ is not positive definite, the Newton step may head for one of those.
 
-Take $f(x,y)=\tfrac14x^4-\tfrac12x^2+\tfrac12y^2$, with minima at $(\pm1,0)$ and a saddle at the origin. At $(0.3,0.5)$ the gradient is $(-0.273,\,0.5)$ and the Hessian is $\operatorname{diag}(-0.73,\,1)$. The negative entry flips the first component of the step:
+Take $f(x,y)=\tfrac14x^4-\tfrac12x^2+\tfrac12y^2$, with minima at $(\pm1,0)$ and a saddle at the origin. At $(0.3,0.5)$ the gradient is $(-0.273,\thinspace0.5)$ and the Hessian is $\mathrm{diag}(-0.73,\thinspace1)$. The negative entry flips the first component of the step:
 
-$$
+```math
 p=\left(-\frac{-0.273}{-0.73},\,-\frac{0.5}{1}\right)=(-0.374,\,-0.5).
-$$
+```
 
 The function decreases as $x$ grows toward $1$, yet Newton moves left, to $x=-0.074$, and then converges rapidly to the saddle.
 
@@ -85,7 +85,7 @@ Three standard repairs exist. A [line search](https://github.com/djeada/Numerica
 
 ## Learning curvature from gradients
 
-Second derivatives can be tedious to derive and expensive to evaluate. But every step we take reveals something about them. Moving by $s_k=x_{k+1}-x_k$ changes the gradient by $y_k=g_{k+1}-g_k$, and for small steps $y_k\approx\nabla^2f\,s_k$. So we require the next approximate Hessian to reproduce what was just observed:
+Second derivatives can be tedious to derive and expensive to evaluate. But every step we take reveals something about them. Moving by $s_k=x_{k+1}-x_k$ changes the gradient by $y_k=g_{k+1}-g_k$, and for small steps $y_k\approx\nabla^2f\thinspace s_k$. So we require the next approximate Hessian to reproduce what was just observed:
 
 $$
 B_{k+1}s_k=y_k .
@@ -99,11 +99,11 @@ $$
 
 These are $n$ equations for a symmetric matrix with $n(n+1)/2$ entries, so many matrices qualify. The BFGS method keeps as much of the old $H_k$ as possible:
 
-$$
+```math
 H_{k+1}=V^\top H_kV+\rho\,s_ks_k^\top,\qquad V=I-\rho\,y_ks_k^\top,\qquad \rho=\frac{1}{y_k^\top s_k}.
-$$
+```
 
-Each part has a job. Since $\rho\,s_k^\top y_k=1$, we get $Vy_k=y_k-y_k=0$: the first term erases what $H_k$ believed about the direction $y_k$. The second term writes in the new fact, because $\rho\,s_ks_k^\top y_k=s_k$. Together $H_{k+1}y_k=s_k$, exactly as required.
+Each part has a job. Since $\rho\thinspace s_k^\top y_k=1$, we get $Vy_k=y_k-y_k=0$: the first term erases what $H_k$ believed about the direction $y_k$. The second term writes in the new fact, because $\rho\thinspace s_ks_k^\top y_k=s_k$. Together $H_{k+1}y_k=s_k$, exactly as required.
 
 The update also stays positive definite. For any vector $z\ne0$,
 
@@ -111,29 +111,29 @@ $$
 z^\top H_{k+1}z=(Vz)^\top H_k(Vz)+\rho(s_k^\top z)^2 .
 $$
 
-If $y_k^\top s_k>0$, neither term is negative. Both can vanish only if $Vz=0$ and $s_k^\top z=0$, and then $z=Vz+\rho\,y_k(s_k^\top z)=0$. So $p=-Hg$ is always a descent direction, provided the line search delivers $y_k^\top s_k>0$. The Wolfe conditions do.
+If $y_k^\top s_k>0$, neither term is negative. Both can vanish only if $Vz=0$ and $s_k^\top z=0$, and then $z=Vz+\rho\thinspace y_k(s_k^\top z)=0$. So $p=-Hg$ is always a descent direction, provided the line search delivers $y_k^\top s_k>0$. The Wolfe conditions do.
 
 ## One BFGS update by hand
 
-Let $f(x,y)=\tfrac12(x^2+10y^2)$, whose true inverse Hessian is $\operatorname{diag}(1,\,0.1)$. BFGS starts knowing nothing, with $H_0=I$, so its first step is steepest descent. From $x_0=(10,1)$ the gradient is $(10,10)$ and the line search accepts $\alpha=\tfrac14$, which leads to $x_1=(7.5,-1.5)$ with gradient $(7.5,-15)$. Hence
+Let $f(x,y)=\tfrac12(x^2+10y^2)$, whose true inverse Hessian is $\mathrm{diag}(1,\thinspace0.1)$. BFGS starts knowing nothing, with $H_0=I$, so its first step is steepest descent. From $x_0=(10,1)$ the gradient is $(10,10)$ and the line search accepts $\alpha=\tfrac14$, which leads to $x_1=(7.5,-1.5)$ with gradient $(7.5,-15)$. Hence
 
-$$
+```math
 s=\begin{bmatrix}-2.5\\-2.5\end{bmatrix},\quad
 y=\begin{bmatrix}-2.5\\-25\end{bmatrix},\quad
 y^\top s=6.25+62.5=68.75,\quad \rho=0.014545 .
-$$
+```
 
 Already $y$ says that the gradient reacts ten times more strongly to a move in the second coordinate. The projection matrix is
 
-$$
+```math
 V=I-\rho\,ys^\top=\begin{bmatrix}0.9091&-0.0909\\-0.9091&0.0909\end{bmatrix},
-$$
+```
 
 and the update, with $H_0=I$, gives
 
-$$
+```math
 H_1=V^\top V+\rho\,ss^\top=\begin{bmatrix}1.7438&-0.0744\\-0.0744&0.1074\end{bmatrix}.
-$$
+```
 
 Check the secant equation in the first row: $1.7438(-2.5)-0.0744(-25)=-4.360+1.860=-2.50$, as it should be. The entry for the second coordinate has jumped from $1$ to $0.1074$, close to the true $0.1$, after a single observation.
 

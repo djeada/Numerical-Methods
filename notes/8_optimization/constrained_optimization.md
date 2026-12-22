@@ -12,9 +12,9 @@ At its solution the gradient of $f$ is usually not zero, because a constraint is
 
 We will use the same small problem for the first strategy:
 
-$$
+```math
 \min\;x^2+2y^2\quad\text{subject to}\quad x+y=3 .
-$$
+```
 
 With a multiplier $\nu$, the conditions are $2x+\nu=0$, $4y+\nu=0$ and $x+y=3$. The first two give $x=2y$, so $x=2$, $y=1$, $\nu=-4$, and the minimum value is $6$. Every number below can be compared with this.
 
@@ -45,17 +45,17 @@ Two things stand out. The violation shrinks like $1/\mu$ but never vanishes: at 
 
 The orange path shows the penalty solutions. They start near the unconstrained minimum at the origin and approach the line from the forbidden side.
 
-The last column shows the cost. The Hessian of $P_\mu$ is $\operatorname{diag}(2,4)$ plus $\mu$ times a matrix that acts only across the line. Its condition number grows in proportion to $\mu$, so more accurate penalty problems are also harder ones: a steep, narrow valley, exactly the shape gradient descent dislikes. For this reason one solves a sequence with increasing $\mu$, starting each from the previous answer.
+The last column shows the cost. The Hessian of $P_\mu$ is $\mathrm{diag}(2,4)$ plus $\mu$ times a matrix that acts only across the line. Its condition number grows in proportion to $\mu$, so more accurate penalty problems are also harder ones: a steep, narrow valley, exactly the shape gradient descent dislikes. For this reason one solves a sequence with increasing $\mu$, starting each from the previous answer.
 
 ## Augmented Lagrangian: learn the multiplier
 
 If $\mu r$ estimates the multiplier, why not use the estimate? Add a multiplier term to the penalty function,
 
-$$
+```math
 f(x)+\nu\,h(x)+\frac\mu2h(x)^2,
-$$
+```
 
-minimize it for the current $\nu$, and then update $\nu\leftarrow\nu+\mu\,h(x)$. Once $\nu$ is right, the multiplier term supplies the entire force and no violation is needed. In our example the minimizer is $y=(3\mu-\nu)/(4+3\mu)$, $x=2y$. With $\mu=10$ kept fixed:
+minimize it for the current $\nu$, and then update $\nu\leftarrow\nu+\mu\thinspace h(x)$. Once $\nu$ is right, the multiplier term supplies the entire force and no violation is needed. In our example the minimizer is $y=(3\mu-\nu)/(4+3\mu)$, $x=2y$. With $\mu=10$ kept fixed:
 
 | update | $x$ | $y$ | violation | new $\nu$ |
 | --: | --: | --: | --: | --: |
@@ -92,25 +92,25 @@ Interior-point methods follow this *central path*. They reduce $t$ steadily and 
 
 The second strategy does not go through a sequence of modified problems. For equality constraints, the conditions
 
-$$
+```math
 F(x,\nu)=\begin{bmatrix}\nabla f(x)+J(x)^\top\nu\\h(x)\end{bmatrix}=0
-$$
+```
 
 are as many equations as unknowns, where the rows of $J$ are the constraint gradients. Newton's method linearizes $F$ and solves for a step $(p,\Delta\nu)$:
 
-$$
+```math
 \begin{bmatrix}\nabla^2_{xx}\mathcal L&J^\top\\J&0\end{bmatrix}\begin{bmatrix}p\\\Delta\nu\end{bmatrix}=-\begin{bmatrix}\nabla f+J^\top\nu\\h\end{bmatrix},\qquad\nabla^2_{xx}\mathcal L=\nabla^2f+\sum_j\nu_j\nabla^2h_j .
-$$
+```
 
 The upper row asks for balanced forces, and the lower row makes the step land on the linearized constraint. The upper left block must be the Hessian of the *Lagrangian*. Using $\nabla^2f$ alone ignores the curvature of the constraint, and the fast convergence is lost.
 
 ### A step by hand
 
-Minimize $x+y$ on the circle $x^2+y^2=2$. The solution is $(-1,-1)$ with $\nu=\tfrac12$. Start at $(-1.5,-0.5)$, where $h=0.5$ and $J=(-3,-1)$. The routine first chooses the $\nu$ that makes $\|\nabla f+J^\top\nu\|$ smallest, which is $\nu=(3+1)/(9+1)=0.4$. The Lagrangian Hessian is $2\nu I=0.8I$, and the system is
+Minimize $x+y$ on the circle $x^2+y^2=2$. The solution is $(-1,-1)$ with $\nu=\tfrac12$. Start at $(-1.5,-0.5)$, where $h=0.5$ and $J=(-3,-1)$. The routine first chooses the $\nu$ that makes $\Vert\nabla f+J^\top\nu\Vert$ smallest, which is $\nu=(3+1)/(9+1)=0.4$. The Lagrangian Hessian is $2\nu I=0.8I$, and the system is
 
-$$
+```math
 \begin{bmatrix}0.8&0&-3\\0&0.8&-1\\-3&-1&0\end{bmatrix}\begin{bmatrix}p_1\\p_2\\\Delta\nu\end{bmatrix}=\begin{bmatrix}0.2\\-0.6\\-0.5\end{bmatrix}.
-$$
+```
 
 Its solution is $p=(0.4,-0.7)$ and $\Delta\nu=0.04$. The iteration continues as follows:
 
@@ -136,7 +136,7 @@ What separates the two ends is the curvature of the Lagrangian along the constra
 
 ## In code
 
-`lagrange_multiplier_minimize` implements this Newton iteration with a safeguard: it halves the step until the residual $\|F\|$ decreases. Without the error handling, one step is:
+`lagrange_multiplier_minimize` implements this Newton iteration with a safeguard: it halves the step until the residual $\Vert F\Vert$ decreases. Without the error handling, one step is:
 
 ```python
 delta = np.linalg.solve(KKT, -residual)
@@ -151,7 +151,7 @@ while True:
     alpha *= 0.5
 ```
 
-You may supply the Hessian of the Lagrangian through `hess_lagrangian`; otherwise the code estimates it with central differences of the gradients. The function `grad_h` returns a $p\times n$ matrix, one row for each constraint. The safeguard can get stuck: $\|F\|$ may have a local minimum that is not zero, at a point where the matrix is singular, and then no shorter step helps. The routine recognizes this and raises an error with the point where it stalled. Try another start, as the notebook shows. The system is also singular if the constraint gradients are dependent, for example when a constraint is given twice, and nearly dependent gradients make it ill-conditioned.
+You may supply the Hessian of the Lagrangian through `hess_lagrangian`; otherwise the code estimates it with central differences of the gradients. The function `grad_h` returns a $p\times n$ matrix, one row for each constraint. The safeguard can get stuck: $\Vert F\Vert$ may have a local minimum that is not zero, at a point where the matrix is singular, and then no shorter step helps. The routine recognizes this and raises an error with the point where it stalled. Try another start, as the notebook shows. The system is also singular if the constraint gradients are dependent, for example when a constraint is given twice, and nearly dependent gradients make it ill-conditioned.
 
 - [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/8_optimization/constrained_optimization/implementation/constrained_optimization.py)
 - [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/8_optimization/constrained_optimization/examples/example.ipynb)

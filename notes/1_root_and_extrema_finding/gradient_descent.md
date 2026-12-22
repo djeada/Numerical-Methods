@@ -14,9 +14,9 @@ $$
 
 with equality exactly when $d$ points opposite to the gradient. No direction goes down faster than $-\nabla f(x)$, which leads to the update
 
-$$
+```math
 x_{k+1}=x_k-\alpha\,\nabla f(x_k).
-$$
+```
 
 The number $\alpha>0$ is the **step size**, or learning rate. The distance moved is $\alpha\lVert\nabla f(x_k)\rVert$, so steps become shorter by themselves as the ground levels out.
 
@@ -30,9 +30,9 @@ $$
 
 Each value is $0.8$ times the previous one. That is no coincidence, since the update simplifies to
 
-$$
+```math
 x_{k+1}=x_k-2\alpha x_k=(1-2\alpha)\,x_k .
-$$
+```
 
 The entire behaviour is in the factor $1-2\alpha$. The iteration converges if it is smaller than one in size, that is for $0<\alpha<1$.
 
@@ -52,9 +52,9 @@ Compare the first and third panels. They approach at the same speed, one creepin
 
 For a general function, assume the gradient does not change too abruptly: there is a constant $L$ with
 
-$$
+```math
 \lVert\nabla f(x)-\nabla f(y)\rVert\le L\,\lVert x-y\rVert .
-$$
+```
 
 If $f$ has second derivatives, $L$ is the largest curvature. So on a step $p$ the slope can grow by at most $L$ per unit of distance. Adding up this growth along the step shows that $f$ lies below a parabola of curvature $L$:
 
@@ -82,9 +82,9 @@ The assumption matters. For $f(x)=x^4$ the curvature grows without bound, so no 
 
 In several dimensions there is more than one curvature, and a single $\alpha$ has to suit them all. The simplest example is
 
-$$
+```math
 f(x,y)=\tfrac12\bigl(x^2+10y^2\bigr),\qquad\nabla f=(x,\;10y).
-$$
+```
 
 Its curvature is $\mu=1$ along $x$ and $L=10$ along $y$. The two coordinates evolve independently, with factors $1-\alpha$ and $1-10\alpha$. The steep direction forces $\alpha<0.2$, and with such a step the shallow direction makes slow progress.
 
@@ -116,7 +116,7 @@ Directions of steepest descent are perpendicular to the contour lines. In a roun
 
 For large $\kappa$ the factor is about $1-2/\kappa$, so the number of iterations grows in proportion to $\kappa$. The repository code, started at $(10,1)$ with its default tolerance, needs 83 steps for $\kappa=10$, 922 for $\kappa=100$ and 10362 for $\kappa=1000$, each time with the best fixed step. With $\alpha=1/L$ the counts are 153, 1604 and 16111.
 
-A change of variables can remove the problem. With $v=\sqrt{10}\,y$ the function becomes $\frac12(x^2+v^2)$, a round bowl with $\kappa=1$, which is solved in a single step. This is why data are standardized before a model is fitted by gradient descent, and it is the idea behind *preconditioning*.
+A change of variables can remove the problem. With $v=\sqrt{10}\thinspace y$ the function becomes $\frac12(x^2+v^2)$, a round bowl with $\kappa=1$, which is solved in a single step. This is why data are standardized before a model is fitted by gradient descent, and it is the idea behind *preconditioning*.
 
 ## Where it stops
 

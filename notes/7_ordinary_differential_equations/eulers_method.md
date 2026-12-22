@@ -14,17 +14,17 @@ Here $f$ is a known function that returns the slope of the solution at time $t$ 
 
 Choose a step $h>0$, let $t_n=t_0+nh$, and write $u_n$ for the computed approximation to $u(t_n)$. If the slope stayed constant during the step, the solution would move along a straight line, so
 
-$$
+```math
 u_{n+1}=u_n+h\,f(t_n,u_n).
-$$
+```
 
 Everything on the right is already known when the step is taken. For that reason the method is called *explicit* Euler, or *forward* Euler.
 
-We will follow a cup of coffee through the whole note. It starts at $90^\circ$C in a room at $20^\circ$C and cools at a rate proportional to the difference:
+We will follow a cup of coffee through the whole note. It starts at $90^\circ\mathrm{C}$ in a room at $20^\circ\mathrm{C}$ and cools at a rate proportional to the difference:
 
-$$
+```math
 u'=-0.1\,(u-20),\qquad u(0)=90,
-$$
+```
 
 with $t$ in minutes. The exact solution is $u(t)=20+70e^{-0.1t}$, so we can check every step.
 
@@ -62,9 +62,9 @@ The error does not simply pile up. It grows during the first two steps and then 
 
 Suppose a step starts from the exact value $u(t_n)$. Taylor's theorem says that, if $u''$ is continuous,
 
-$$
+```math
 u(t_n+h)=u(t_n)+h\,u'(t_n)+\frac{h^2}{2}u''(\xi_n)
-$$
+```
 
 for some $\xi_n$ between $t_n$ and $t_n+h$. The equation tells us that $u'(t_n)=f(t_n,u(t_n))$, so the first two terms are exactly the Euler step. What is left over,
 
@@ -82,7 +82,7 @@ The second step does not start on the exact curve. It starts at $55^\circ$, on a
 
 ![Euler points at t = 5, 10, 15 with the exact solution curves passing through them and the local error of each step marked](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/7_ordinary_differential_equations/resources/plots/euler_error_accumulation.svg)
 
-Look at the second red bar. It runs from the dashed curve, $41.23^\circ$, down to Euler's $37.5^\circ$, a local error of $-3.73$. Meanwhile the first error of $-7.46$ has been carried forward by the equation itself, which pulls all curves toward room temperature, and has shrunk to $-7.46\,e^{-0.5}=-4.52$. The sum is $-8.25$, the error in the table.
+Look at the second red bar. It runs from the dashed curve, $41.23^\circ$, down to Euler's $37.5^\circ$, a local error of $-3.73$. Meanwhile the first error of $-7.46$ has been carried forward by the equation itself, which pulls all curves toward room temperature, and has shrunk to $-7.46\thinspace e^{-0.5}=-4.52$. The sum is $-8.25$, the error in the table.
 
 So the global error is a sum of local errors, each stretched or shrunk by the differential equation after it was made. In general we can bound it in three moves.
 
@@ -94,9 +94,9 @@ $$
 
 **Move 2: limit the slope error.** Suppose $f$ is *Lipschitz* in $u$, meaning $|f(t,u)-f(t,v)|\le L|u-v|$ for a constant $L$, and suppose $|u''|\le M$. Taking absolute values,
 
-$$
+```math
 e_{n+1}\le(1+hL)\,e_n+\frac{M}{2}h^2.
-$$
+```
 
 **Move 3: unroll the recurrence.** Starting from $e_0=0$ and summing the geometric series,
 
@@ -108,17 +108,17 @@ $$
 
 One power of $h$ has gone. Each local error is $O(h^2)$, but it takes $1/h$ steps to cross each unit of time, and $\frac1h\cdot h^2=h$. On a fixed time interval the **global error is $O(h)$**: Euler's method is first-order accurate.
 
-The bound proves convergence, but it is usually pessimistic. For the coffee at $t=20$ with $h=5$ it allows an error of $112^\circ$, against an actual $5.1^\circ$. The Lipschitz constant $L$ knows how strongly $f$ reacts to $u$ but ignores the direction, so the bound assumes that errors grow. Here they decay: each step multiplies the old error by $1-0.1h$, which lies between $0$ and $1$. Replacing $1+hL$ by $1$ in the recurrence gives the smaller bound $\frac{M}{2}h\,t=35^\circ$.
+The bound proves convergence, but it is usually pessimistic. For the coffee at $t=20$ with $h=5$ it allows an error of $112^\circ$, against an actual $5.1^\circ$. The Lipschitz constant $L$ knows how strongly $f$ reacts to $u$ but ignores the direction, so the bound assumes that errors grow. Here they decay: each step multiplies the old error by $1-0.1h$, which lies between $0$ and $1$. Replacing $1+hL$ by $1$ in the recurrence gives the smaller bound $\frac{M}{2}h\thinspace t=35^\circ$.
 
 ### A sharper prediction
 
 For this equation we can do better than a bound. Euler multiplies $u-20$ by $1-0.1h$ at every step, so after $n=t/h$ steps the factor is
 
-$$
+```math
 (1-0.1h)^{t/h}=\exp\!\Bigl[\tfrac th\ln(1-0.1h)\Bigr]\approx\exp\!\Bigl[-0.1t-\tfrac{h}{2}(0.1)^2t\Bigr],
-$$
+```
 
-using $\ln(1-x)\approx-x-\frac{x^2}{2}$. Expanding the small second part of the exponent, the error should be close to $-\frac h2(0.1)^2\,t\,(70e^{-0.1t})$. At $t=20$:
+using $\ln(1-x)\approx-x-\frac{x^2}{2}$. Expanding the small second part of the exponent, the error should be close to $-\frac h2(0.1)^2\thinspace t\thinspace(70e^{-0.1t})$. At $t=20$:
 
 | $h$ | steps | Euler $u(20)$ | error | predicted error |
 | --: | --: | --: | --: | --: |
@@ -135,7 +135,7 @@ Accuracy is only half of the story. Watch what happens to the coffee when $h$ gr
 
 ![Euler solutions of the cooling equation with h = 5, 15, 20 and 25, showing smooth decay, damped oscillation, endless oscillation and growth](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/7_ordinary_differential_equations/resources/plots/euler_stability.svg)
 
-With $h=15$ the first step lands at $-15^\circ$. The coffee has frozen, and it then bounces around room temperature before settling. With $h=20$ it alternates between $90^\circ$ and $-50^\circ$ for ever. With $h=25$ the values run $90,\,-85,\,177.5,\,-216.25,\,374.375$ and keep growing (note the different vertical scale).
+With $h=15$ the first step lands at $-15^\circ$. The coffee has frozen, and it then bounces around room temperature before settling. With $h=20$ it alternates between $90^\circ$ and $-50^\circ$ for ever. With $h=25$ the values run $90,\thinspace-85,\thinspace177.5,\thinspace-216.25,\thinspace374.375$ and keep growing (note the different vertical scale).
 
 The reason is the factor in the panel titles. For the test equation
 

@@ -8,9 +8,9 @@ Picture a thin sheet of metal, flat at first. Push it at each station to the mea
 
 For a curve we measured bending by $\int (s'')^2dx$. A surface $s(x,y)$ can bend along $x$, along $y$, and can twist, and the corresponding *bending energy* is
 
-$$
+```math
 J[s]=\iint_{\mathbb R^2}\left(s_{xx}^2+2s_{xy}^2+s_{yy}^2\right)dx\,dy .
-$$
+```
 
 The factor $2$ makes the value independent of how the axes are rotated. Among all surfaces with $s(x_i,y_i)=z_i$ at the sites, we want the one with the smallest $J$.
 
@@ -28,9 +28,9 @@ Apply the Laplacian again. For $\ln r$ we have $r(\ln r)'=1$, whose derivative i
 
 The spline adds up one such shape per site, plus a plane that costs nothing:
 
-$$
+```math
 s(\mathbf x)=a_0+a_1x+a_2y+\sum_{j=1}^{N}w_j\,\phi(\lVert\mathbf x-\mathbf x_j\rVert),\qquad \phi(r)=r^2\ln r,\quad\phi(0)=0.
-$$
+```
 
 ![The kernel r squared ln r, and the surface held at four corners](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/thin_plate_spline_kernel_and_saddle.svg)
 
@@ -48,17 +48,17 @@ In mechanical terms, the forces on the plate add up to zero and produce no net t
 
 Together with the $N$ interpolation conditions we have $N+3$ equations for $N$ weights and three plane coefficients. With $K_{ij}=\phi(\lVert\mathbf x_i-\mathbf x_j\rVert)$ and a matrix $P$ whose $i$-th row is $(1,x_i,y_i)$, they read
 
-$$
+```math
 \begin{bmatrix}K&P\\P^\top&0\end{bmatrix}
 \begin{bmatrix}\mathbf w\\\mathbf a\end{bmatrix}
 =\begin{bmatrix}\mathbf z\\\mathbf 0\end{bmatrix}.
-$$
+```
 
 There is exactly one solution if the sites are distinct and do not all lie on one straight line. The key fact is that for balanced weights the bending energy equals
 
-$$
+```math
 J[s]=8\pi\,\mathbf w^\top K\mathbf w,
-$$
+```
 
 which is positive unless $\mathbf w=0$. Suppose now that $\mathbf z=0$. Multiply the first block row by $\mathbf w^\top$ and use $\mathbf w^\top P=0$. What remains is $\mathbf w^\top K\mathbf w=0$, so $\mathbf w=0$ and then $P\mathbf a=0$. If the sites are not collinear, the columns of $P$ are independent and $\mathbf a=0$. Zero data have only the zero solution, so the matrix is nonsingular.
 
@@ -82,12 +82,12 @@ so $w_2=w_3=-w_4$ and $w_1=w_4$. All the weights are $\pm w$, in the pattern $(w
 
 **Step 3: use the data.** Each corner feels only the corner diagonally opposite, because $\phi(1)=0$:
 
-$$
+```math
 \begin{aligned}
 (0,0):&\quad a_0+w\ln2=1, & (1,0):&\quad a_0+a_1-w\ln2=0,\\
 (0,1):&\quad a_0+a_2-w\ln2=0, & (1,1):&\quad a_0+a_1+a_2+w\ln2=1.
 \end{aligned}
-$$
+```
 
 Subtracting the first from the last gives $a_1+a_2=0$, and the middle two give $a_1=a_2$, so both are zero. Then $a_0=w\ln2=\tfrac12$, and
 
@@ -95,7 +95,7 @@ $$
 w=\frac{1}{2\ln2}=0.721348.
 $$
 
-**Step 4: evaluate.** At the centre all four distances are equal, the weighted sum cancels, and $s=a_0=0.5$. At $(0.25,0.25)$ it gives $0.665939$. For comparison, the simplest saddle through the same corners, $1-x-y+2xy$, gives $0.625$ there. That saddle is a fine fit inside the square but continues to steepen outside it, and over the whole plane its bending energy is infinite. The thin-plate spline has $J=8\pi\,\mathbf w^\top K\mathbf w=8\pi/\ln2=36.26$, and integrating the squared second derivatives numerically over the plane gives the same number.
+**Step 4: evaluate.** At the centre all four distances are equal, the weighted sum cancels, and $s=a_0=0.5$. At $(0.25,0.25)$ it gives $0.665939$. For comparison, the simplest saddle through the same corners, $1-x-y+2xy$, gives $0.625$ there. That saddle is a fine fit inside the square but continues to steepen outside it, and over the whole plane its bending energy is infinite. The thin-plate spline has $J=8\pi\thinspace\mathbf w^\top K\mathbf w=8\pi/\ln2=36.26$, and integrating the squared second derivatives numerically over the plane gives the same number.
 
 If the four values had been $0,1,1,2$, which lie on the plane $x+y$, the same steps would give $w=0$. A thin-plate spline reproduces planes exactly, something Gaussian bells cannot do.
 
@@ -127,9 +127,9 @@ Both maps pass exactly through the same fifty measurements. On the right the spl
 
 If the measurements contain errors, forcing the plate through every one of them makes it lumpy. Replace the pins by springs: minimize
 
-$$
+```math
 \sum_{i=1}^{N}\bigl(z_i-s(\mathbf x_i)\bigr)^2+\lambda\,\mathbf w^\top K\mathbf w,
-$$
+```
 
 which trades misfit against bending energy (up to the constant $8\pi$). The solution has the same form as before. The only change in the linear system is that $K$ becomes $K+\lambda I$.
 

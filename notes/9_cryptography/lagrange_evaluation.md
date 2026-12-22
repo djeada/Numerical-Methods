@@ -24,17 +24,17 @@ $$
 
 Multiply each $L_i$ by the height $y_i$ and add. At node $x_i$ only one term survives, and it equals $y_i$, so
 
-$$
+```math
 P(x)=\sum_{i=1}^{t}y_i\,L_i(x)
-$$
+```
 
 passes through all the points. It is the only polynomial of degree at most $t-1$ that does. If there were two, their difference would have $t$ roots but degree at most $t-1$, and only the zero polynomial can do that.
 
 The secret is $P(0)$. We never need the coefficients of $P$, only the weights
 
-$$
+```math
 L_i(0)=\prod_{j\ne i}\frac{-x_j}{x_i-x_j},\qquad s=\sum_{i=1}^{t}y_i\,L_i(0).
-$$
+```
 
 The weights depend only on *which* directors have come together, not on their shares. Computing them directly takes about $t^2$ multiplications.
 
@@ -56,7 +56,7 @@ $$
 
 The secret is a multiple of 3. Since $a_1$ must lie between $0$ and $96$, only $a_2=9,\dots,26$ are possible, and just 18 candidates are left out of 97.
 
-The cure is to calculate modulo a prime $p$, where "large" and "small" lose their meaning. All numbers are taken from $0,\dots,p-1$. Sums and products are reduced modulo $p$, and division by $d$ becomes multiplication by the inverse $d^{-1}$, the number for which $d\,d^{-1}\equiv1\pmod p$. The argument for Lagrange's formula used only addition, multiplication, division by nonzero numbers, and the fact that a nonzero polynomial has no more roots than its degree. All of that remains true modulo a prime.
+The cure is to calculate modulo a prime $p$, where "large" and "small" lose their meaning. All numbers are taken from $0,\dots,p-1$. Sums and products are reduced modulo $p$, and division by $d$ becomes multiplication by the inverse $d^{-1}$, the number for which $d\thinspace d^{-1}\equiv1\pmod p$. The argument for Lagrange's formula used only addition, multiplication, division by nonzero numbers, and the fact that a nonzero polynomial has no more roots than its degree. All of that remains true modulo a prime.
 
 ![Number of polynomials compatible with one share, for every candidate secret: decreasing in ordinary integers, flat modulo 97](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/9_cryptography/resources/plots/lagrange_evaluation_leak.svg)
 
@@ -84,13 +84,13 @@ This is still a parabola as far as algebra is concerned, but the eye cannot cont
 
 **Recovering the secret.** Shares 1, 3 and 5 meet. Their weights are
 
-$$
+```math
 \begin{aligned}
 L_1(0)&=\frac{(-3)(-5)}{(1-3)(1-5)}=\frac{15}{8}\equiv15\cdot85\equiv14,\\
 L_3(0)&=\frac{(-1)(-5)}{(3-1)(3-5)}=\frac{5}{-4}\equiv5\cdot24\equiv23,\\
 L_5(0)&=\frac{(-1)(-3)}{(5-1)(5-3)}=\frac{3}{8}\equiv3\cdot85\equiv61\pmod{97}.
 \end{aligned}
-$$
+```
 
 The inverses are easy to check: $8\cdot85=680=7\cdot97+1$, and $-4\cdot24=-96\equiv1$. As a second check, the weights must add up to 1, because the constant polynomial $1$ is reproduced exactly: $14+23+61=98\equiv1$. Now combine them with the shares:
 
@@ -104,7 +104,7 @@ Every division is exact, so there is no rounding error, unlike [interpolation in
 
 Suppose two people collude, holding the shares at $x=1$ and $x=3$. Pick any candidate secret $s'$. The three points $(0,s')$, $(1,80)$ and $(3,3)$ determine exactly one polynomial of degree at most two. So each of the 97 candidates is explained by exactly one choice of coefficients, and all choices were equally likely. The colluders are no wiser than before.
 
-The same count works for any threshold. With $k<t$ shares, each candidate secret is compatible with exactly $p^{\,t-1-k}$ polynomials, the same number for all. This is *information-theoretic* secrecy. It does not depend on some problem being hard, and no computer, quantum or otherwise, can get around it.
+The same count works for any threshold. With $k<t$ shares, each candidate secret is compatible with exactly $p^{\thinspace t-1-k}$ polynomials, the same number for all. This is *information-theoretic* secrecy. It does not depend on some problem being hard, and no computer, quantum or otherwise, can get around it.
 
 The argument needs the coefficients to be uniform over *all* residues, including zero. It is tempting to insist that the leading coefficient be nonzero, so that the polynomial "really" has degree $t-1$. That would leak. With $t=2$ and $f(x)=s+a_1x$, a nonzero $a_1$ means that $f(1)\ne s$, so each shareholder could strike one candidate from the list.
 

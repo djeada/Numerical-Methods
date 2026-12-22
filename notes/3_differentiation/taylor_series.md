@@ -12,7 +12,7 @@ $$
 P_n(x)=c_0+c_1(x-a)+c_2(x-a)^2+\cdots+c_n(x-a)^n.
 $$
 
-Setting $x=a$ kills every term but the first, so matching the value requires $c_0=f(a)$. Differentiate once and set $x=a$ again: $c_1=f'(a)$. After $k$ derivatives, the term $c_k(x-a)^k$ has become the constant $k(k-1)\cdots1\cdot c_k=k!\,c_k$, lower powers have vanished, and higher powers are zero at $a$. Matching the $k$-th derivative therefore forces $c_k=f^{(k)}(a)/k!$, and
+Setting $x=a$ kills every term but the first, so matching the value requires $c_0=f(a)$. Differentiate once and set $x=a$ again: $c_1=f'(a)$. After $k$ derivatives, the term $c_k(x-a)^k$ has become the constant $k(k-1)\cdots1\cdot c_k=k!\thinspace c_k$, lower powers have vanished, and higher powers are zero at $a$. Matching the $k$-th derivative therefore forces $c_k=f^{(k)}(a)/k!$, and
 
 $$
 P_n(x)=\sum_{k=0}^{n}\frac{f^{(k)}(a)}{k!}(x-a)^k.
@@ -34,21 +34,21 @@ All the information comes from the black dot at the origin. Each polynomial foll
 
 Call the error $R_n(x)=f(x)-P_n(x)$. The fundamental theorem of calculus gives the simplest case, $n=0$:
 
-$$
+```math
 f(x)=f(a)+\int_a^x f'(t)\,dt.
-$$
+```
 
 To bring out the next term, integrate by parts, choosing $-(x-t)$ as the antiderivative of $1$ so that the boundary term vanishes at $t=x$:
 
-$$
+```math
 \int_a^x f'(t)\,dt=\Bigl[-(x-t)f'(t)\Bigr]_a^x+\int_a^x(x-t)f''(t)\,dt=f'(a)(x-a)+\int_a^x(x-t)f''(t)\,dt.
-$$
+```
 
 The linear Taylor term has appeared, with a new integral as its error. Each further integration by parts peels off one more term. After $n$ of them,
 
-$$
+```math
 R_n(x)=\int_a^x\frac{(x-t)^n}{n!}f^{(n+1)}(t)\,dt.
-$$
+```
 
 The factor $(x-t)^n$ does not change sign between $a$ and $x$. If $f^{(n+1)}$ is continuous, the mean value theorem for integrals lets us take it outside, evaluated at some point $\xi$ between $a$ and $x$. The integral that remains is $(x-a)^{n+1}/(n+1)!$, so
 
@@ -58,9 +58,9 @@ $$
 
 This is the **Lagrange form** of the remainder. It looks like the next term of the series, except that the derivative is taken at an unknown point $\xi$ instead of at $a$. We rarely know $\xi$, but we seldom need it. If $\lvert f^{(n+1)}\rvert\le M$ between $a$ and $x$, then
 
-$$
+```math
 \lvert R_n(x)\rvert\le\frac{M\,\lvert x-a\rvert^{n+1}}{(n+1)!}.
-$$
+```
 
 ## Worked example: the square root of e
 
@@ -128,9 +128,9 @@ The remedy is to choose a better centre, or to rewrite the problem. For example 
 
 Convergence is not even enough. The function
 
-$$
+```math
 f(x)=\begin{cases}e^{-1/x^2},&x\neq0,\\0,&x=0,\end{cases}
-$$
+```
 
 is so flat at the origin that all of its derivatives there are zero. Its Taylor series is $0+0+0+\cdots$. It converges everywhere, to the wrong function. A series represents $f$ at $x$ exactly when $R_n(x)\to0$. Functions for which this holds near every point are called *analytic*.
 

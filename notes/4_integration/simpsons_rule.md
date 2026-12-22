@@ -8,9 +8,9 @@ There is a second way to describe the same rule: pass a parabola through three n
 
 Take one panel of width $2h$, from $m-h$ to $m+h$, with its centre at $m$. The two simple rules give
 
-$$
+```math
 M=2h\,f(m),\qquad T=h\bigl[f(m-h)+f(m+h)\bigr].
-$$
+```
 
 For a smooth function on a narrow panel, their leading errors are in the ratio $1:-2$, as derived in the [trapezoidal rule note](https://github.com/djeada/Numerical-Methods/blob/master/notes/4_integration/trapezoidal_rule.md). Two parts of $M$ and one part of $T$ therefore cancel them. Divide by three so that the weights still add up to one:
 
@@ -32,17 +32,17 @@ The two ingredients are wrong by $0.0265$ and $-0.0569$. The mixture is wrong by
 
 Now forget the errors and fit a parabola through the three samples. With $x=m+ht$, so that the samples sit at $t=-1,0,1$, the parabola is
 
-$$
+```math
 p(t)=f(m-h)\frac{t(t-1)}{2}+f(m)\,(1-t^2)+f(m+h)\frac{t(t+1)}{2}.
-$$
+```
 
-Each of the three polynomials equals $1$ at its own sample and $0$ at the other two, so $p$ passes through all three points. Their integrals from $-1$ to $1$ are $\frac13,\frac43,\frac13$. Since $dx=h\,dt$, the area under the parabola is $\frac h3[f(m-h)+4f(m)+f(m+h)]$, the same formula as before.
+Each of the three polynomials equals $1$ at its own sample and $0$ at the other two, so $p$ passes through all three points. Their integrals from $-1$ to $1$ are $\frac13,\frac43,\frac13$. Since $dx=h\thinspace dt$, the area under the parabola is $\frac h3[f(m-h)+4f(m)+f(m+h)]$, the same formula as before.
 
 To cover a long interval, divide $[a,b]$ into an **even** number $n$ of subintervals of width $h=(b-a)/n$, with grid points $x_i=a+ih$, and fit one parabola to each pair. Points where two parabolas meet are counted twice, which produces the weights $1,4,2,4,\dots,2,4,1$:
 
-$$
+```math
 S_n=\frac h3\left[f(x_0)+4\sum_{i\text{ odd}}f(x_i)+2\sum_{\substack{i\text{ even}\\0<i<n}}f(x_i)+f(x_n)\right].
-$$
+```
 
 ![One parabola and then two parabolas fitted to x sin x between 0 and pi](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/4_integration/resources/plots/simpsons_rule_parabolas.svg)
 
@@ -82,12 +82,12 @@ The first power to escape is the fourth. Over $[-h,h]$ the integral of $t^4$ is 
 
 The missing cubic term means that the error starts with the fourth derivative. To find the constant, expand both the integral and the rule about $m$ for one panel of width $2h$. Odd powers cancel by symmetry:
 
-$$
+```math
 \begin{aligned}
 \int_{m-h}^{m+h}f\,dx&=2hf+\frac{h^3}{3}f''+\frac{h^5}{60}f^{(4)}+\cdots,\\
 \frac h3\bigl[f(m-h)+4f(m)+f(m+h)\bigr]&=2hf+\frac{h^3}{3}f''+\frac{h^5}{36}f^{(4)}+\cdots,
 \end{aligned}
-$$
+```
 
 with every derivative taken at $m$. The first two terms agree. Subtract the third ones:
 
@@ -97,13 +97,13 @@ $$
 
 A more careful argument shows that this is exact, not just approximate, if $f^{(4)}$ is continuous and evaluated at a suitable point $\xi$ of the panel instead of at $m$.
 
-There are $n/2$ such panels, each of width $2h$. Summing them turns $2h\,f^{(4)}$ into an integral, as in the previous notes:
+There are $n/2$ such panels, each of width $2h$. Summing them turns $2h\thinspace f^{(4)}$ into an integral, as in the previous notes:
 
-$$
+```math
 \int_a^b f\,dx-S_n\approx-\frac{h^4}{180}\bigl[f'''(b)-f'''(a)\bigr],
 \qquad
 \left|\int_a^b f\,dx-S_n\right|\le\frac{b-a}{180}h^4\max_{[a,b]}\lvert f^{(4)}\rvert.
-$$
+```
 
 The rule is *fourth-order accurate*: halving $h$ divides the error by about sixteen. For $1/x$ we have $f'''(x)=-6/x^4$, so $f'''(2)-f'''(1)=5.625$ and the prediction is $-h^4/32$:
 
@@ -123,15 +123,15 @@ Midpoint and trapezoid run side by side, a factor of two apart. Simpson's line i
 
 In practice the exact integral is unknown, but the factor sixteen can be used against itself. Compute $S_n$ and $S_{2n}$. If the error of $S_{2n}$ is $E$, then the error of $S_n$ is about $16E$, and the difference between the two results is about $15E$. Hence
 
-$$
+```math
 \int_a^b f\,dx-S_{2n}\approx\frac{S_{2n}-S_n}{15}.
-$$
+```
 
 For $\ln2$ with $n=4$ this gives $(0.69315453-0.69325397)/15=-6.63\times10^{-6}$. The true error of $S_8$ is $-7.35\times10^{-6}$, so the estimate is right to about 10%. Adding it as a correction improves the result once more, to an error of $-7.2\times10^{-7}$.
 
 ### Adaptive Simpson
 
-The same estimate can be made panel by panel. Adaptive Simpson keeps a panel if its estimated error is small enough and otherwise cuts it in two, so samples collect where the function is difficult. On $\int_0^1\sqrt x\,dx$ with tolerance $10^{-6}$, a basic version uses $105$ samples, $77$ of them in the first tenth of the interval, and ends with an error of $2.7\times10^{-7}$. The uniform rule needs more than $4000$ subintervals to do as well.
+The same estimate can be made panel by panel. Adaptive Simpson keeps a panel if its estimated error is small enough and otherwise cuts it in two, so samples collect where the function is difficult. On $\int_0^1\sqrt x\thinspace dx$ with tolerance $10^{-6}$, a basic version uses $105$ samples, $77$ of them in the first tenth of the interval, and ends with an error of $2.7\times10^{-7}$. The uniform rule needs more than $4000$ subintervals to do as well.
 
 The repository does not include an adaptive version. For real work use `scipy.integrate.quad`, which is adaptive and is built on more accurate rules. Be aware that every such estimate looks only at the samples: if all of them miss a narrow spike, the two results agree and both are wrong.
 

@@ -24,18 +24,18 @@ $$
 
 A cubic has a straight line as its second derivative, so once we know $M_i$ and $M_{i+1}$ we know $S''$ on the whole interval by linear interpolation:
 
-$$
+```math
 S_i''(x)=M_i\,\frac{x_{i+1}-x}{h_i}+M_{i+1}\,\frac{x-x_i}{h_i}.
-$$
+```
 
 This already makes the second derivatives agree at the knots. Integrate twice. The two integration constants are fixed by the two end values $y_i$ and $y_{i+1}$, and the result is
 
-$$
+```math
 \begin{aligned}
 S_i(x)={}&\frac{M_i}{6h_i}(x_{i+1}-x)^3+\frac{M_{i+1}}{6h_i}(x-x_i)^3\\
 &+\Bigl(y_i-\frac{M_ih_i^2}{6}\Bigr)\frac{x_{i+1}-x}{h_i}+\Bigl(y_{i+1}-\frac{M_{i+1}h_i^2}{6}\Bigr)\frac{x-x_i}{h_i}.
 \end{aligned}
-$$
+```
 
 To check the value at $x=x_i$, note that the first cubic term equals $M_ih_i^2/6$, which cancels the correction next to $y_i$ and leaves $y_i$.
 
@@ -48,9 +48,9 @@ $$
 
 At knot $x_i$ the piece on the left ends with slope $S_{i-1}'(x_i)$ and the piece on the right starts with $S_i'(x_i)$. Set them equal, collect the $M$ terms and multiply by six:
 
-$$
+```math
 h_{i-1}M_{i-1}+2(h_{i-1}+h_i)M_i+h_iM_{i+1}=6\,(d_i-d_{i-1}),\qquad i=1,\ldots,n-1.
-$$
+```
 
 The right-hand side is the change in chord slope at the knot. Where the data run straight it is zero and nothing forces the curve to bend.
 
@@ -68,12 +68,12 @@ Fit a natural spline to
 
 **Step 2: set up the system.** With $M_0=M_4=0$, the three interior equations are
 
-$$
+```math
 \begin{bmatrix}4&1&0\\1&6&2\\0&2&6\end{bmatrix}
 \begin{bmatrix}M_1\\M_2\\M_3\end{bmatrix}
 =6\begin{bmatrix}-1-2\\1-(-1)\\-1-1\end{bmatrix}
 =\begin{bmatrix}-18\\12\\-12\end{bmatrix}.
-$$
+```
 
 **Step 3: eliminate downward.** Subtract $\tfrac14$ of row 1 from row 2, which becomes $5.75M_2+2M_3=16.5$. Subtract $2/5.75$ of this from row 3, which becomes $5.304348M_3=-17.739130$.
 
@@ -97,7 +97,7 @@ The colours alternate between the four cubics. In the top two panels the joins c
 
 ## The least bent curve
 
-The claim about the wooden strip can be proved. Among all twice-differentiable curves through the data, the natural spline has the smallest value of $\int (g'')^2\,dx$, a measure of total bending.
+The claim about the wooden strip can be proved. Among all twice-differentiable curves through the data, the natural spline has the smallest value of $\int (g'')^2\thinspace dx$, a measure of total bending.
 
 Let $g$ be any other such curve and write $g=S+e$, where $e$ is zero at every knot. Then
 

@@ -14,9 +14,9 @@ $$
 
 Panel number $i$ (counting from zero) has its centre at $m_i=a+\left(i+\tfrac12\right)h$. The rectangle over it has area $hf(m_i)$, and the rule adds these areas:
 
-$$
+```math
 \int_a^b f(x)\,dx\approx M_n=h\sum_{i=0}^{n-1}f(m_i).
-$$
+```
 
 Areas are signed: where $f$ is negative, the rectangle hangs below the axis and counts as negative, just as in the exact integral.
 
@@ -57,11 +57,11 @@ $$
 
 where $\xi_t$ is some point between $m$ and $m+t$. Integrate the three terms over the panel. The first gives $hf(m)$, which is the rectangle. The second gives zero, because $t$ is as often negative as positive. The third is therefore the entire error. Since the weight $t^2/2$ is never negative, the mean value theorem for integrals lets us replace $f''(\xi_t)$ with its value at a single point $\xi$ of the panel:
 
-$$
+```math
 \int_{m-h/2}^{m+h/2}f(x)\,dx-hf(m)
 =f''(\xi)\int_{-h/2}^{h/2}\frac{t^2}{2}\,dt
 =\frac{h^3}{24}f''(\xi).
-$$
+```
 
 On the first panel of the example, $f''(x)=2/x^3$ gives $\frac{0.25^3}{24}\cdot\frac{2}{1.125^3}=0.000914$, close to the actual $0.000921$.
 
@@ -69,17 +69,17 @@ On the first panel of the example, $f''(x)=2/x^3$ gives $\frac{0.25^3}{24}\cdot\
 
 The total error is the sum of the panel errors, and that sum is itself a midpoint-like sum for the integral of $f''$:
 
-$$
+```math
 \int_a^b f(x)\,dx-M_n=\frac{h^2}{24}\sum_{i=0}^{n-1}hf''(\xi_i)
 \approx\frac{h^2}{24}\int_a^b f''(x)\,dx
 =\frac{h^2}{24}\bigl[f'(b)-f'(a)\bigr].
-$$
+```
 
 This version is excellent for predicting errors. For a guaranteed bound, average the values $f''(\xi_i)$ instead: by the intermediate value theorem their mean equals $f''(\xi)$ for some $\xi$ in $[a,b]$, so
 
-$$
+```math
 \int_a^b f(x)\,dx-M_n=\frac{b-a}{24}h^2f''(\xi).
-$$
+```
 
 One panel has an error proportional to $h^3$, but there are $(b-a)/h$ panels, so the total is proportional to $h^2$. The rule is *second-order accurate*: halving $h$ divides the error by about four.
 
@@ -109,7 +109,7 @@ where the integrand is infinite at $x=0$ and any rule that samples the endpoint 
 
 Compare the slopes. For the smooth function, a panel ten times narrower makes the error a hundred times smaller, and the measurements sit on the theoretical line. For the singular one, the same effort gains a factor of about three. With $n=1024$ panels the estimate is $1.9811$, still wrong by $0.019$.
 
-More panels are the wrong cure. Substituting $x=u^2$, $dx=2u\,du$ turns the integral into $\int_0^1 2\,du$, which a single midpoint panel gets exactly right. When the order of convergence is poor, look for a change of variable before buying more samples.
+More panels are the wrong cure. Substituting $x=u^2$, $dx=2u\thinspace du$ turns the integral into $\int_0^1 2\thinspace du$, which a single midpoint panel gets exactly right. When the order of convergence is poor, look for a change of variable before buying more samples.
 
 ## When the grid cannot see the function
 

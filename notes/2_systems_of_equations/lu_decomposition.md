@@ -14,15 +14,15 @@ This situation is common. A bridge is one stiffness matrix tested under many loa
 
 Recall one step of [Gaussian elimination](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/gaussian_elimination.md): to clear an entry below pivot $k$, subtract $m_{ik}$ times row $k$ from row $i$. When row $k$ is used as a pivot row it is already finished, so it is row $k$ of $U$. Following row $i$ through the whole process therefore gives
 
-$$
+```math
 (\text{row } i\text{ of }U)=(\text{row } i\text{ of }A)-\sum_{k<i}m_{ik}\,(\text{row } k\text{ of }U).
-$$
+```
 
 Now move the sum to the other side:
 
-$$
+```math
 (\text{row } i\text{ of }A)=\sum_{k<i}m_{ik}\,(\text{row } k\text{ of }U)+1\cdot(\text{row } i\text{ of }U).
-$$
+```
 
 The right-hand side is a combination of the rows of $U$, and that is precisely what a matrix product does. The weights form row $i$ of a matrix $L$ with the multipliers below the diagonal, ones on it, and zeros above it. So $A=LU$, and $L$ needed no extra computation: it is simply the list of multipliers we would otherwise have thrown away.
 
@@ -54,22 +54,22 @@ $$
 
 Factor
 
-$$
+```math
 A=\begin{bmatrix}2&3&-4\\3&-3&2\\-2&6&-1\end{bmatrix}.
-$$
+```
 
 **First column.** The pivot is $2$, so $l_{21}=3/2=1.5$ and $l_{31}=-2/2=-1$. Subtract $1.5$ times row 1 from row 2, and add row 1 to row 3:
 
-$$
+```math
 \begin{bmatrix}2&3&-4\\0&-7.5&8\\0&9&-5\end{bmatrix}.
-$$
+```
 
 **Second column.** The pivot is $-7.5$, so $l_{32}=9/(-7.5)=-1.2$. The last entry becomes $-5-(-1.2)(8)=4.6$. The multipliers go into $L$ and the final triangle is $U$:
 
-$$
+```math
 L=\begin{bmatrix}1&0&0\\1.5&1&0\\-1&-1.2&1\end{bmatrix},\qquad
 U=\begin{bmatrix}2&3&-4\\0&-7.5&8\\0&0&4.6\end{bmatrix}.
-$$
+```
 
 A quick check of the last entry of $LU$: $(-1)(-4)+(-1.2)(8)+4.6=-1$, as it should be.
 
@@ -89,7 +89,7 @@ $$
 
 The exact fractions are $\left(-\frac{5}{23},\frac{29}{69},-\frac{1}{23}\right)$.
 
-**Now a second right-hand side,** $\mathbf{b}=(1,2,3)$. The factors are ready, so we go straight to $\mathbf{c}=(1,\;0.5,\;4.6)$ and then $\mathbf{x}=(1,1,1)$. No elimination was needed.
+**Now a second right-hand side,** $\mathbf{b}=(1,2,3)$. The factors are ready, so we go straight to $\mathbf{c}=(1,\ 0.5,\ 4.6)$ and then $\mathbf{x}=(1,1,1)$. No elimination was needed.
 
 ## Row swaps: PA = LU
 
@@ -99,7 +99,11 @@ $$
 PA=LU .
 $$
 
-With partial pivoting this exists for every nonsingular $A$. Without it even an innocent matrix such as $\begin{bmatrix}0&1\\1&1\end{bmatrix}$ has no LU factorization.
+With partial pivoting this exists for every nonsingular $A$. Without it even an innocent matrix has no LU factorization, for example
+
+```math
+\begin{bmatrix}0&1\\1&1\end{bmatrix}.
+```
 
 ![The matrix, its reordered form, and the two triangular factors with their entries](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/lu_decomposition_factors.svg)
 
@@ -126,9 +130,9 @@ The green curve shows a tempting alternative: compute $A^{-1}$ once and multiply
 
 The determinant of a product is the product of the determinants, a triangular matrix has the product of its diagonal as its determinant, and each row swap flips the sign. With $s$ swaps,
 
-$$
+```math
 \det A=(-1)^s\,u_{11}u_{22}\cdots u_{nn}.
-$$
+```
 
 By hand, with no swaps, $2\cdot(-7.5)\cdot4.6=-69$. From the pivoted factors, with one swap, $-(3\cdot5\cdot4.6)=-69$ again. For large matrices this product easily overflows or underflows, so add the logarithms of $\lvert u_{ii}\rvert$ instead.
 

@@ -48,9 +48,9 @@ $$
 
 Dropping the remainders and solving for the new value gives the **FTCS scheme** (forward in time, centred in space):
 
-$$
+```math
 u_j^{n+1}=u_j^n+r\,\bigl(u_{j-1}^n-2u_j^n+u_{j+1}^n\bigr),\qquad r=\frac{\alpha\,\Delta t}{\Delta x^2}.
-$$
+```
 
 All the physical and numerical parameters have collapsed into the single number $r$.
 
@@ -66,16 +66,16 @@ Now do the same with $r=1$. The middle point becomes $100+1(0-200+0)=-100$.
 
 | step | $r=\frac14$ | $r=1$ |
 | --: | --- | --- |
-| $0$ | $(0,\;0,\;100,\;0,\;0)$ | $(0,\;0,\;100,\;0,\;0)$ |
-| $1$ | $(0,\;25,\;50,\;25,\;0)$ | $(0,\;100,\;-100,\;100,\;0)$ |
-| $2$ | $(0,\;25,\;37.5,\;25,\;0)$ | $(0,\;-200,\;300,\;-200,\;0)$ |
-| $3$ | $(0,\;21.875,\;31.25,\;21.875,\;0)$ | $(0,\;500,\;-700,\;500,\;0)$ |
+| $0$ | $(0,\ 0,\ 100,\ 0,\ 0)$ | $(0,\ 0,\ 100,\ 0,\ 0)$ |
+| $1$ | $(0,\ 25,\ 50,\ 25,\ 0)$ | $(0,\ 100,\ -100,\ 100,\ 0)$ |
+| $2$ | $(0,\ 25,\ 37.5,\ 25,\ 0)$ | $(0,\ -200,\ 300,\ -200,\ 0)$ |
+| $3$ | $(0,\ 21.875,\ 31.25,\ 21.875,\ 0)$ | $(0,\ 500,\ -700,\ 500,\ 0)$ |
 
 The left column looks like cooling. The right column contains temperatures far below anything physically present, and they grow. Rewriting the scheme shows what separates the two:
 
-$$
+```math
 u_j^{n+1}=(1-2r)\,u_j^n+r\,u_{j-1}^n+r\,u_{j+1}^n .
-$$
+```
 
 The weights add up to one. If $r\le\frac12$, none of them is negative, so the new value is an *average* of old ones and can never leave their range. If $r>\frac12$, the point's own weight is negative: a hot point tells itself to become cold, and the scheme overreacts.
 
@@ -109,10 +109,10 @@ The condition is expensive. Halving $\Delta x$ requires $\Delta t$ to be four ti
 
 Put both Taylor remainders together. For a solution of the heat equation, $u_{tt}=\alpha^2u_{xxxx}$, so the two error terms involve the same derivative, and the defect of the scheme is
 
-$$
+```math
 \frac{\Delta t}2u_{tt}-\frac{\alpha\Delta x^2}{12}u_{xxxx}
 =\frac{\alpha\,\Delta x^2}{2}\Bigl(r-\frac16\Bigr)u_{xxxx}+\cdots
-$$
+```
 
 In general the scheme is first order in $\Delta t$ and second order in $\Delta x$. With $r$ held fixed, halving $\Delta x$ should divide the error by four. For the single arch at $t=0.1$, the largest errors are:
 
@@ -146,21 +146,21 @@ Stable does not mean accurate. On a grid of 40 cells, the arch should have heigh
 
 For $u_{tt}=c^2u_{xx}$, use a centred difference in both variables:
 
-$$
+```math
 u_j^{n+1}=2u_j^n-u_j^{n-1}+\nu^2\bigl(u_{j-1}^n-2u_j^n+u_{j+1}^n\bigr),\qquad \nu=\frac{c\,\Delta t}{\Delta x}.
-$$
+```
 
 This **leapfrog scheme** needs two old time levels, so the first step is special. Taylor's theorem supplies it from the initial shape $u^0$ and velocity $v$, with $u_{tt}$ replaced by $c^2u_{xx}$:
 
-$$
+```math
 u_j^1=u_j^0+\Delta t\,v_j+\frac{\nu^2}2\bigl(u_{j-1}^0-2u_j^0+u_{j+1}^0\bigr).
-$$
+```
 
 The **Courant number** $\nu$ is the number of cells a wave crosses in one time step. In each step the scheme passes information to the neighbouring grid point and no further. If $\nu>1$, the true wave outruns the information available to the scheme, which then cannot possibly get the right answer. Hence the **CFL condition**
 
-$$
+```math
 \nu=\frac{c\,\Delta t}{\Delta x}\le1 .
-$$
+```
 
 Wave analysis confirms it. Inserting $G^ne^{ikj\Delta x}$ gives $G^2-2bG+1=0$ with $b=1-2\nu^2\sin^2(k\Delta x/2)$. The two roots multiply to one. If $|b|\le1$ they are complex conjugates of size exactly one, so waves neither grow nor decay. If $|b|>1$, which happens for the zigzag wave as soon as $\nu>1$, one root is larger than one in size.
 
@@ -199,11 +199,11 @@ The module contains four solvers, all with fixed boundary values:
 
 The equations themselves offer tests that need no exact solution. With the ends held at zero, multiplying the heat equation by $u$ and integrating by parts gives
 
-$$
+```math
 \frac{d}{dt}\,\frac12\int_0^Lu^2\,dx=-\alpha\int_0^Lu_x^2\,dx\le0,
-$$
+```
 
-so a computed $\sum u_j^2$ that ever increases is a sign of trouble. For the wave equation with fixed ends, the same technique shows that the energy $\frac12\int_0^L(u_t^2+c^2u_x^2)\,dx$ is constant. Then refine the grid and see whether the answer settles at the expected rate.
+so a computed $\sum u_j^2$ that ever increases is a sign of trouble. For the wave equation with fixed ends, the same technique shows that the energy $\frac12\int_0^L(u_t^2+c^2u_x^2)\thinspace dx$ is constant. Then refine the grid and see whether the answer settles at the expected rate.
 
 Finite differences are the right start on rectangular regions. For irregular shapes, **finite elements** use flexible meshes. When a conserved quantity such as mass must balance exactly, **finite volumes** track the flux through each cell face. For smooth solutions on simple domains, **spectral methods** expand in sines or polynomials and converge extremely fast.
 

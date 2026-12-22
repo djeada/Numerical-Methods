@@ -6,7 +6,7 @@ Golden ratio search, also called golden-section search, places those two inner p
 
 ## Which end can go?
 
-Assume $f$ is **unimodal** on $[a,b]$: it falls strictly until its minimizer $x^*$ and rises strictly afterwards. Take two inner points $x_1<x_2$.
+Assume $f$ is **unimodal** on $[a,b]$: it falls strictly until its minimizer $x^\ast$ and rises strictly afterwards. Take two inner points $x_1<x_2$.
 
 - If $f(x_1)<f(x_2)$, the minimizer cannot lie to the right of $x_2$, for then $f$ would still be falling from $x_1$ to $x_2$. Keep $[a,x_2]$.
 - If $f(x_1)>f(x_2)$, the mirrored argument rules out everything left of $x_1$. Keep $[x_1,b]$.
@@ -43,27 +43,27 @@ $$
 
 A narrow can is all wall, a wide one is all lid, and the best lies somewhere between. Search on $[2,7]$.
 
-**Step 1.** The interval has length $5$, and $5\rho=3.0902$. The inner points are $x_1=7-3.0902=3.9098$ and $x_2=2+3.0902=5.0902$, with $A(x_1)=264.85$ and $A(x_2)=292.46$. The left point is lower, so the right end goes and $[2,\,5.0902]$ remains.
+**Step 1.** The interval has length $5$, and $5\rho=3.0902$. The inner points are $x_1=7-3.0902=3.9098$ and $x_2=2+3.0902=5.0902$, with $A(x_1)=264.85$ and $A(x_2)=292.46$. The left point is lower, so the right end goes and $[2,\thinspace5.0902]$ remains.
 
-**Step 2.** The new length is $3.0902$. The new $x_2$ should be at $2+0.618\cdot3.0902=3.9098$, which is the point we already have. Only $x_1=3.1803$ is new, with $A=271.08$. This time the right point is lower, so $[3.1803,\,5.0902]$ remains.
+**Step 2.** The new length is $3.0902$. The new $x_2$ should be at $2+0.618\cdot3.0902=3.9098$, which is the point we already have. Only $x_1=3.1803$ is new, with $A=271.08$. This time the right point is lower, so $[3.1803,\thinspace5.0902]$ remains.
 
 | step | interval | $x_1$ | $x_2$ | $A(x_1)$ | $A(x_2)$ | length |
 | --: | :-- | --: | --: | --: | --: | --: |
-| 1 | $[2.0000,\,7.0000]$ | $3.9098$ | $5.0902$ | $264.85$ | $292.46$ | $5.0000$ |
-| 2 | $[2.0000,\,5.0902]$ | $3.1803$ | $3.9098$ | $271.08$ | $264.85$ | $3.0902$ |
-| 3 | $[3.1803,\,5.0902]$ | $3.9098$ | $4.3607$ | $264.85$ | $270.83$ | $1.9098$ |
-| 4 | $[3.1803,\,4.3607]$ | $3.6312$ | $3.9098$ | $264.61$ | $264.85$ | $1.1803$ |
-| 5 | $[3.1803,\,3.9098]$ | $3.4590$ | $3.6312$ | $265.98$ | $264.61$ | $0.7295$ |
+| 1 | $[2.0000,\thinspace7.0000]$ | $3.9098$ | $5.0902$ | $264.85$ | $292.46$ | $5.0000$ |
+| 2 | $[2.0000,\thinspace5.0902]$ | $3.1803$ | $3.9098$ | $271.08$ | $264.85$ | $3.0902$ |
+| 3 | $[3.1803,\thinspace5.0902]$ | $3.9098$ | $4.3607$ | $264.85$ | $270.83$ | $1.9098$ |
+| 4 | $[3.1803,\thinspace4.3607]$ | $3.6312$ | $3.9098$ | $264.61$ | $264.85$ | $1.1803$ |
+| 5 | $[3.1803,\thinspace3.9098]$ | $3.4590$ | $3.6312$ | $265.98$ | $264.61$ | $0.7295$ |
 
 ![The area curve with numbered evaluations, and below it the shrinking intervals with one reused and one new point in each](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/1_root_and_extrema_finding/resources/plots/golden_brackets.svg)
 
 In the lower panel each interval has one filled dot, just evaluated, and one open dot inherited from the row above. The dashed line marks the exact answer.
 
-That answer can be found by calculus here. Setting $A'(r)=4\pi r-660/r^2$ to zero gives $r^3=330/(2\pi)$, so $r^*=3.7449$ cm and $A(r^*)=264.36\ \text{cm}^2$. The height is then $7.49$ cm, exactly twice the radius: the thriftiest can is as tall as it is wide.
+That answer can be found by calculus here. Setting $A'(r)=4\pi r-660/r^2$ to zero gives $r^3=330/(2\pi)$, so $r^\ast=3.7449$ cm and $A(r^\ast)=264.36\ \text{cm}^2$. The height is then $7.49$ cm, exactly twice the radius: the thriftiest can is as tall as it is wide.
 
 ## How many steps?
 
-After $n$ reductions the interval has length $\rho^nL$, where $L=b-a$, and its midpoint is within half of that from $x^*$. The repository code stops when the length is below `tol`, so it needs
+After $n$ reductions the interval has length $\rho^nL$, where $L=b-a$, and its midpoint is within half of that from $x^\ast$. The repository code stops when the length is below `tol`, so it needs
 
 $$
 n>\frac{\ln(L/\text{tol})}{\ln\varphi}.
@@ -75,19 +75,19 @@ For the can with `tol=1e-4` this is $\ln(50000)/\ln 1.618=22.5$, so 23 reduction
 
 Ask for `tol=1e-8` and the answer is off by about $10^{-8}$. Ask for `tol=1e-10`, a hundred times more, and it is still off by about $10^{-8}$. The method has hit a wall that no amount of iteration removes.
 
-Near the minimum the curve is flat. Taylor's theorem, with $A'(r^*)=0$, says that a displacement $\delta$ changes the height by only
+Near the minimum the curve is flat. Taylor's theorem, with $A'(r^\ast)=0$, says that a displacement $\delta$ changes the height by only
 
-$$
+```math
 A(r^*+\delta)-A(r^*)\approx\tfrac12A''(r^*)\,\delta^2.
-$$
+```
 
-A computer cannot see this change once it is smaller than the spacing of floating-point numbers near $A(r^*)$, which is about $\epsilon\lvert A(r^*)\rvert$ with $\epsilon=2.2\times10^{-16}$. Setting the two equal gives the smallest visible displacement:
+A computer cannot see this change once it is smaller than the spacing of floating-point numbers near $A(r^\ast)$, which is about $\epsilon\lvert A(r^\ast)\rvert$ with $\epsilon=2.2\times10^{-16}$. Setting the two equal gives the smallest visible displacement:
 
-$$
+```math
 \delta\approx\sqrt{\frac{2\epsilon\,\lvert A(r^*)\rvert}{A''(r^*)}}.
-$$
+```
 
-Here $A''(r^*)=12\pi=37.7$, and $\delta\approx5.6\times10^{-8}$. Halving the number of digits is the price of comparing heights at the bottom of a bowl.
+Here $A''(r^\ast)=12\pi=37.7$, and $\delta\approx5.6\times10^{-8}$. Halving the number of digits is the price of comparing heights at the bottom of a bowl.
 
 ![Left: computed areas near the minimum form a staircase around the smooth parabola. Right: the interval keeps shrinking while the error levels off near 1e-8](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/1_root_and_extrema_finding/resources/plots/golden_accuracy_floor.svg)
 
@@ -125,7 +125,7 @@ elif fc == fd:
 
 Here `c` and `d` are our $x_1$ and $x_2$, and `gr` is $\varphi$. The value `None` marks a point that has to be evaluated, so the line `b, d, fd, c = d, c, fc, None` is the reuse we designed for: the old $x_1$ becomes the new $x_2$ together with its value, and only $x_1$ is new. To find a maximum, pass $-f$.
 
-The last branch deserves attention. For a strictly unimodal function, two equal heights mean that the minimizer lies *between* the two points, and both ends can go. Neither inner point survives inside the new interval, so this step costs two evaluations. Exact ties are rare for smooth functions until the rounding floor is reached, but common when the values are coarse. If the can's area is rounded to whole square centimetres, the fourth comparison is a tie at $265$. The search goes on inside $[3.6312,\,3.9098]$ and ends at $3.77$. That is not $3.7449$, but it cannot be blamed on the method: every radius between $3.66$ and $3.83$ has the rounded area $264$, and all of them are equally good.
+The last branch deserves attention. For a strictly unimodal function, two equal heights mean that the minimizer lies *between* the two points, and both ends can go. Neither inner point survives inside the new interval, so this step costs two evaluations. Exact ties are rare for smooth functions until the rounding floor is reached, but common when the values are coarse. If the can's area is rounded to whole square centimetres, the fourth comparison is a tie at $265$. The search goes on inside $[3.6312,\thinspace3.9098]$ and ends at $3.77$. That is not $3.7449$, but it cannot be blamed on the method: every radius between $3.66$ and $3.83$ has the rounded area $264$, and all of them are equally good.
 
 A tie on a flat *shelf*, with the valley off to one side, is a different matter. There the function is not strictly unimodal, the comparison carries no information, and the search may settle on the shelf.
 

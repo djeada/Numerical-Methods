@@ -16,10 +16,10 @@ $$
 
 If $f(c)=0$ we are finished. Otherwise $f(c)$ has the sign of either $f(a)$ or $f(b)$, and it replaces the endpoint whose sign it shares:
 
-$$
+```math
 f(a)f(c)<0\;\Rightarrow\;[a,b]\leftarrow[a,c],\qquad
 f(a)f(c)>0\;\Rightarrow\;[a,b]\leftarrow[c,b].
-$$
+```
 
 In both cases the new interval is again a bracket, and it is half as long. Everything else about the method follows from this one sentence.
 
@@ -59,13 +59,13 @@ Continuing in the same way:
 
 | $k$ | bracket | midpoint $c_k$ | $f(c_k)$ | actual error | bound $2/2^k$ |
 | --: | :-- | --: | --: | --: | --: |
-| 1 | $[0,\,2]$ | $1$ | $0.4000$ | $0.1341$ | $1.0000$ |
-| 2 | $[1,\,2]$ | $1.5$ | $-0.9750$ | $0.3659$ | $0.5000$ |
-| 3 | $[1,\,1.5]$ | $1.25$ | $-0.3344$ | $0.1159$ | $0.2500$ |
-| 4 | $[1,\,1.25]$ | $1.125$ | $0.0270$ | $0.0091$ | $0.1250$ |
-| 5 | $[1.125,\,1.25]$ | $1.1875$ | $-0.1559$ | $0.0534$ | $0.0625$ |
-| 6 | $[1.125,\,1.1875]$ | $1.15625$ | $-0.0649$ | $0.0221$ | $0.0313$ |
-| 7 | $[1.125,\,1.15625]$ | $1.140625$ | $-0.0191$ | $0.0065$ | $0.0156$ |
+| 1 | $[0,\thinspace2]$ | $1$ | $0.4000$ | $0.1341$ | $1.0000$ |
+| 2 | $[1,\thinspace2]$ | $1.5$ | $-0.9750$ | $0.3659$ | $0.5000$ |
+| 3 | $[1,\thinspace1.5]$ | $1.25$ | $-0.3344$ | $0.1159$ | $0.2500$ |
+| 4 | $[1,\thinspace1.25]$ | $1.125$ | $0.0270$ | $0.0091$ | $0.1250$ |
+| 5 | $[1.125,\thinspace1.25]$ | $1.1875$ | $-0.1559$ | $0.0534$ | $0.0625$ |
+| 6 | $[1.125,\thinspace1.1875]$ | $1.15625$ | $-0.0649$ | $0.0221$ | $0.0313$ |
+| 7 | $[1.125,\thinspace1.15625]$ | $1.140625$ | $-0.0191$ | $0.0065$ | $0.0156$ |
 
 The errors are measured against the root $\alpha=1.134138$. The ball sits a little more than $1.13$ decimetres deep.
 

@@ -83,9 +83,9 @@ The table suggests making $h$ as small as possible. On a computer this fails, be
 
 Suppose each function value carries an absolute error of at most $\delta$, and $|f''|\le M$ near $x$. The two function values contribute at most $2\delta$ to the numerator, so
 
-$$
+```math
 \text{total error}\;\le\;\underbrace{\frac{M}{2}h}_{\text{truncation}}+\underbrace{\frac{2\delta}{h}}_{\text{noise}}.
-$$
+```
 
 One term shrinks with $h$ and the other grows. Setting the derivative of the right-hand side to zero finds the balance point:
 
@@ -125,12 +125,12 @@ At the last sample the formula cannot be used at all, because $s(2.5)$ is missin
 
 If two samples ahead are available, their errors can be made to cancel. Expand both:
 
-$$
+```math
 \begin{aligned}
 f(x+h) &= f+hf'+\tfrac{h^2}{2}f''+\tfrac{h^3}{6}f'''+O(h^4),\\
 f(x+2h) &= f+2hf'+2h^2f''+\tfrac{4h^3}{3}f'''+O(h^4).
 \end{aligned}
-$$
+```
 
 Four times the first line minus the second removes $f''$:
 

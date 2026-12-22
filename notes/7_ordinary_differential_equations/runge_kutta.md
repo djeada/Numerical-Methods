@@ -8,26 +8,26 @@ The most widely used member of the family takes four samples and is called **RK4
 
 The problem is $u'=f(t,u)$ with a known current value $u_n$ at time $t_n$. RK4 computes four slopes, called *stages*:
 
-$$
+```math
 \begin{aligned}
 k_1&=f(t_n,\;u_n),\\
 k_2&=f\!\left(t_n+\tfrac h2,\;u_n+\tfrac h2k_1\right),\\
 k_3&=f\!\left(t_n+\tfrac h2,\;u_n+\tfrac h2k_2\right),\\
 k_4&=f(t_n+h,\;u_n+hk_3),
 \end{aligned}
-$$
+```
 
 and moves along their weighted average:
 
-$$
+```math
 u_{n+1}=u_n+\frac h6\,(k_1+2k_2+2k_3+k_4).
-$$
+```
 
 Let us do one deliberately huge step, $h=1$, on
 
-$$
+```math
 u'=t\,u,\qquad u(0)=1,\qquad\text{with exact solution } u(t)=e^{t^2/2}.
-$$
+```
 
 ![The four RK4 stages for u' = tu with h = 1, each drawn as a short slope segment where it is evaluated, and the final step](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/7_ordinary_differential_equations/resources/plots/rk4_stages.svg)
 
@@ -70,23 +70,22 @@ which is Simpson's rule. RK4 extends Simpson's rule to slopes that depend on the
 
 To justify the claim of fourth order, compare Taylor series, as in the [Heun note](https://github.com/djeada/Numerical-Methods/blob/master/notes/7_ordinary_differential_equations/heuns_method.md). Any explicit Runge–Kutta method with $s$ stages has the form
 
-$$
+```math
 k_i=f\Bigl(t_n+c_ih,\;u_n+h\sum_{j<i}a_{ij}k_j\Bigr),\qquad
 u_{n+1}=u_n+h\sum_{i=1}^sb_ik_i,\qquad c_i=\sum_ja_{ij}.
-$$
+```
 
 The numbers are usually collected in a **Butcher tableau**, with $c$ on the left, the matrix $A=(a_{ij})$ in the middle and the weights $b$ at the bottom. For RK4:
 
-$$
+```math
 \begin{array}{c|cccc}
 0 & & & & \\
 \frac12 & \frac12 & & & \\
 \frac12 & 0 & \frac12 & & \\
-1 & 0 & 0 & 1 & \\
-\hline
+1 & 0 & 0 & 1 & \\ \hline
  & \frac16 & \frac13 & \frac13 & \frac16
 \end{array}
-$$
+```
 
 Expand the stages. To first order, $k_i=f+hc_i(f_t+f_uf)+O(h^2)$, where everything on the right is evaluated at the start of the step. Inserting this in the update gives
 

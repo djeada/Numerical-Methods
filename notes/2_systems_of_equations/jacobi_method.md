@@ -26,9 +26,9 @@ The diagonal entries must be nonzero; reorder the equations if one is not.
 
 Take
 
-$$
+```math
 \begin{aligned}2x-y&=5,\\x+3y&=7.\end{aligned}
-$$
+```
 
 The first equation is in charge of $x$ and the second of $y$:
 
@@ -60,30 +60,30 @@ The left panel shows the sweeps as points in the plane, spiralling into the cros
 
 Write $A=D+R$, where $D$ holds the diagonal of $A$ and $R$ everything else. The sweep is
 
-$$
+```math
 \mathbf{x}^{(k+1)}=D^{-1}\bigl(\mathbf{b}-R\,\mathbf{x}^{(k)}\bigr).
-$$
+```
 
-The exact solution $\mathbf{x}^*$ satisfies the same relation with $\mathbf{x}^*$ on both sides, since that is just $A\mathbf{x}^*=\mathbf{b}$ rearranged. Subtract the two. The vector $\mathbf{b}$ cancels, and the error $\mathbf{e}^{(k)}=\mathbf{x}^{(k)}-\mathbf{x}^*$ obeys
+The exact solution $\mathbf{x}^\ast$ satisfies the same relation with $\mathbf{x}^\ast$ on both sides, since that is just $A\mathbf{x}^\ast=\mathbf{b}$ rearranged. Subtract the two. The vector $\mathbf{b}$ cancels, and the error $\mathbf{e}^{(k)}=\mathbf{x}^{(k)}-\mathbf{x}^\ast$ obeys
 
-$$
+```math
 \mathbf{e}^{(k+1)}=T\,\mathbf{e}^{(k)},\qquad T=-D^{-1}R .
-$$
+```
 
 Every sweep multiplies the error by the same matrix $T$, so $\mathbf{e}^{(k)}=T^k\mathbf{e}^{(0)}$. In the example,
 
-$$
+```math
 T=\begin{bmatrix}0&\frac12\\-\frac13&0\end{bmatrix},\qquad
 T^2=\begin{bmatrix}-\frac16&0\\0&-\frac16\end{bmatrix}.
-$$
+```
 
 Two sweeps multiply the error by $-\frac16$. It shrinks sixfold and changes sign, which is half a turn of the spiral.
 
 For a general matrix, look at the eigenvectors of $T$. Along an eigenvector with eigenvalue $\lambda$, each sweep multiplies the error by $\lambda$. Assume first that the eigenvectors $\mathbf{v}_1,\ldots,\mathbf{v}_n$ form a basis and expand the initial error in it:
 
-$$
+```math
 \mathbf{e}^{(0)}=\sum_i c_i\mathbf{v}_i\quad\Longrightarrow\quad \mathbf{e}^{(k)}=\sum_i c_i\lambda_i^k\,\mathbf{v}_i.
-$$
+```
 
 After many sweeps the largest $\lvert\lambda_i\rvert$ dominates. It is called the **spectral radius** $\rho(T)$. The iteration converges from every starting vector exactly when
 
@@ -107,14 +107,14 @@ $$
 
 Then Jacobi converges. To prove it, let $E$ be the largest component of the error in magnitude, $E=\max_j\lvert e_j^{(k)}\rvert$. Component $i$ of the next error is
 
-$$
+```math
 \lvert e_i^{(k+1)}\rvert
 =\Bigl\lvert\sum_{j\ne i}\frac{a_{ij}}{a_{ii}}\,e_j^{(k)}\Bigr\rvert
 \le\frac{\sum_{j\ne i}\lvert a_{ij}\rvert}{\lvert a_{ii}\rvert}\,E
 \le q\,E,
 \qquad
 q=\max_i\frac{\sum_{j\ne i}\lvert a_{ij}\rvert}{\lvert a_{ii}\rvert}<1.
-$$
+```
 
 This holds for every $i$, so the largest error shrinks at least by the factor $q$ in each sweep, whatever the starting point. The example has row ratios $\frac12$ and $\frac13$, hence $q=\frac12$. The table respects this bound and usually beats it.
 
@@ -134,9 +134,9 @@ For the example $q/(1-q)=1$: the remaining error is never larger than the last s
 
 A program can still find out how slow the progress is, by watching the steps. Let $s_k$ be the size of step $k$, and suppose that two sweeps multiply it by about $q_2=s_k/s_{k-2}$. The steps still to come then come in pairs, each pair $q_2$ times the one before, and together they add up to
 
-$$
+```math
 (s_{k-1}+s_k)\,(q_2+q_2^2+\cdots)=(s_{k-1}+s_k)\,\frac{q_2}{1-q_2}.
-$$
+```
 
 This is an estimate of the remaining error, and the implementation stops when it falls below the tolerance. Two sweeps are compared rather than one because, as in our table, single factors often alternate. The estimate is not a guarantee. It can be fooled if a slowly fading part of the error is still hidden behind a quickly fading one.
 
@@ -158,9 +158,9 @@ The exact answer is a straight line. Starting from zero, information from the ho
 
 The spectral radius can be found by hand. Here $T$ averages neighbours, and applied to the vector with entries $\sin(i\theta)$ it gives
 
-$$
+```math
 \tfrac12\bigl(\sin((i-1)\theta)+\sin((i+1)\theta)\bigr)=\cos\theta\,\sin(i\theta).
-$$
+```
 
 So these vectors are eigenvectors with eigenvalue $\cos\theta$, provided they vanish at both ends, which requires $\theta=m\pi/(n+1)$ for $m=1,\ldots,n$. The largest magnitude is
 
@@ -176,9 +176,9 @@ This is also where a naive stopping test goes wrong. For $n=100$ the steps drop 
 
 Symmetric positive definite matrices are usually the friendly ones, but they do not guarantee convergence here. Take
 
-$$
+```math
 A=\begin{bmatrix}1&0.9&0.9\\0.9&1&0.9\\0.9&0.9&1\end{bmatrix}.
-$$
+```
 
 Its eigenvalues are $2.8$, $0.1$ and $0.1$, all positive. Since $D=I$, the iteration matrix is $T=I-A$, with eigenvalues $-1.8$, $0.9$ and $0.9$. The spectral radius is $1.8$, and the red dots in the error plot grow by that factor in every sweep. [Gauss-Seidel](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/gauss_seidel.md) converges for this matrix, and for every symmetric positive definite one.
 

@@ -38,9 +38,9 @@ With two arguments this is the slope of a secant. With three it is a change of s
 
 To see why, call $p$ the interpolant through $x_0,\ldots,x_{k-1}$ and $q$ the one through $x_1,\ldots,x_k$. The combination
 
-$$
+```math
 \frac{(x-x_0)\,q(x)+(x_k-x)\,p(x)}{x_k-x_0}
-$$
+```
 
 matches all $k+1$ points. At $x_0$ only $p$ survives, at $x_k$ only $q$ survives, and at any node in between both agree and the weights add up to one. By uniqueness it is $P_k$. Compare the coefficients of $x^k$: on the left-hand side we have the difference of the leading coefficients of $q$ and $p$ divided by $x_k-x_0$, and the leading coefficient of $P_k$ is $a_k$. That is exactly the recursion.
 
@@ -63,9 +63,9 @@ $$
 
 and the third is $\frac{0.8333-(-1.5)}{4-0}=0.5833$. The coefficients are the bold entries on the diagonal, so
 
-$$
+```math
 P_3(x)=1+2x-1.5\,x(x-1)+0.5833\,x(x-1)(x-2).
-$$
+```
 
 At $x=1.5$ the terms are
 
@@ -79,9 +79,9 @@ Stop after three terms and you have $2.875$, the value found from the first thre
 
 Treat the query $x$ itself as one more node with the true value $f(x)$. The Newton form through all $n+2$ points passes through $f(x)$, so
 
-$$
+```math
 f(x)-P_n(x)=f[x_0,\ldots,x_n,x]\;(x-x_0)\cdots(x-x_n).
-$$
+```
 
 This is exact, with no assumption on smoothness. If $f$ has $n+1$ continuous derivatives, comparison with the error formula in the Lagrange note shows that
 
@@ -125,25 +125,25 @@ Ordering does not cure bad *positions*. With equally spaced nodes and high degre
 
 When $x_i=x_0+ih$, all the denominators are multiples of $h$. With forward differences $\Delta y_i=y_{i+1}-y_i$, applied repeatedly, the recursion collapses to
 
-$$
+```math
 f[x_i,\ldots,x_{i+k}]=\frac{\Delta^ky_i}{k!\,h^k},
-$$
+```
 
 and in the variable $s=(x-x_0)/h$ the powers of $h$ cancel:
 
-$$
+```math
 P_n(x)=y_0+s\,\Delta y_0+\frac{s(s-1)}{2!}\Delta^2y_0+\frac{s(s-1)(s-2)}{3!}\Delta^3y_0+\cdots.
-$$
+```
 
 For $(0,1),(1,3),(2,2)$ this reads $1+2s-\tfrac32s(s-1)$, as in the table.
 
 Gauss preferred to start from the middle of the table and work outward, for the same reason that Leja order works: terms that use nearby data first are small sooner. If $m$ is the central index and $t=(x-x_m)/h$, his backward formula takes the nodes in the order $m,m-1,m+1,m-2,m+2,\ldots$:
 
-$$
+```math
 P(x)=y_m+t\,\Delta y_{m-1}+\frac{(t+1)t}{2!}\Delta^2y_{m-1}+\frac{(t+1)t(t-1)}{3!}\Delta^3y_{m-2}+\cdots.
-$$
+```
 
-For the values $2,\,3.5,\,5,\,5.8,\,6$ at $x=0,1,2,3,4$ and the query $1.5$ we have $m=2$, $t=-0.5$, and the terms
+For the values $2,\thinspace3.5,\thinspace5,\thinspace5.8,\thinspace6$ at $x=0,1,2,3,4$ and the query $1.5$ we have $m=2$, $t=-0.5$, and the terms
 
 $$
 5-0.75+0.0875-0.04375+0.01875=4.3125.

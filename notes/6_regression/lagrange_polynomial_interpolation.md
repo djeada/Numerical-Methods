@@ -14,15 +14,15 @@ $$
 
 To force zeros at the other nodes, multiply the factors $(x-x_m)$ for every $m\ne j$. At $x=x_j$ this product has some nonzero value, so divide by that value:
 
-$$
+```math
 L_j(x)=\prod_{\substack{m=0\\m\ne j}}^{n}\frac{x-x_m}{x_j-x_m}.
-$$
+```
 
 The interpolating polynomial is then
 
-$$
+```math
 p_n(x)=\sum_{j=0}^{n}y_j\,L_j(x).
-$$
+```
 
 It is also the only one. If two polynomials of degree at most $n$ both match the data, their difference has degree at most $n$ and is zero at $n+1$ points. A nonzero polynomial cannot have more roots than its degree, so the difference is zero everywhere.
 
@@ -75,9 +75,9 @@ Fix a query $x$ that is not a node, and pick the constant $K$ so that $g(s)=f(s)
 
 Differentiate $n+1$ times. The polynomial $p_n$ disappears because its degree is at most $n$, and $\omega$, which starts with $s^{n+1}$, becomes the constant $(n+1)!$. So $0=f^{(n+1)}(\xi)-K(n+1)!$, which gives $K$. Setting $s=x$ yields
 
-$$
+```math
 f(x)-p_n(x)=\frac{f^{(n+1)}(\xi)}{(n+1)!}\;\omega(x).
-$$
+```
 
 Two separate things control the error: how wild the function is, through its high derivatives, and where the nodes are, through $\omega$.
 
@@ -120,9 +120,9 @@ The left panel shows $\omega$ for eleven nodes. Equal spacing makes it tiny in t
 
 If each $y_j$ is off by at most $\delta$, the interpolant moves by at most
 
-$$
+```math
 \delta\;\sum_{j=0}^{n}\lvert L_j(x)\rvert .
-$$
+```
 
 The maximum of that sum is the *Lebesgue constant*. For degree $10$ it is $29.9$ with equal spacing and $2.49$ with Chebyshev nodes. For degree $20$ it is $10987$ against $2.90$. So with 21 equally spaced samples, an error of $0.01$ in a single middle reading can shift the curve near the ends by $18$. This has nothing to do with rounding in the computer. It is a property of the nodes, and no clever formula removes it.
 
@@ -132,15 +132,15 @@ Each $L_j$ is a product of $n$ fractions and there are $n+1$ of them, so the dir
 
 All the products in $L_j$ are $\omega(x)$ with one factor missing. Collect the parts that do not depend on $x$ into the *barycentric weights*
 
-$$
+```math
 w_j=\prod_{\substack{m=0\\m\ne j}}^{n}\frac{1}{x_j-x_m},\qquad\text{so that}\qquad L_j(x)=\omega(x)\,\frac{w_j}{x-x_j}.
-$$
+```
 
 The basis polynomials always add up to one, because the constant $1$ interpolates the data $1,1,\ldots,1$ and the interpolant is unique. Dividing $p_n(x)=\sum_j y_jL_j(x)$ by $1=\sum_jL_j(x)$ cancels $\omega(x)$:
 
-$$
+```math
 p_n(x)=\frac{\displaystyle\sum_{j=0}^{n}\frac{w_j}{x-x_j}\,y_j}{\displaystyle\sum_{j=0}^{n}\frac{w_j}{x-x_j}}.
-$$
+```
 
 In the worked example the weights are $\tfrac12,-1,\tfrac12$. At $x=1.5$ the quotients $w_j/(x-x_j)$ are $\tfrac13,-2,-1$, and
 

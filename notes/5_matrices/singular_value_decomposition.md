@@ -26,7 +26,13 @@ This is the sentence to remember. It resembles $Av=\lambda v$, but the output di
 
 ![Two perpendicular inputs become the perpendicular axes of an ellipse, while the eigenvectors lie elsewhere](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/5_matrices/resources/plots/svd_circle_to_ellipse.svg)
 
-The matrix in the picture is $\begin{bmatrix}3&0\\4&5\end{bmatrix}$, which we will soon decompose by hand. The orange and green inputs on the left land on the long and the short axis of the ellipse on the right. The dotted lines are the eigenvectors. They keep their directions, but they are neither perpendicular nor aligned with the axes. Eigenvectors tell you what survives repeated application of a matrix; singular vectors tell you what a single application does.
+The matrix in the picture is
+
+```math
+\begin{bmatrix}3&0\\4&5\end{bmatrix},
+```
+
+which we will soon decompose by hand. The orange and green inputs on the left land on the long and the short axis of the ellipse on the right. The dotted lines are the eigenvectors. They keep their directions, but they are neither perpendicular nor aligned with the axes. Eigenvectors tell you what survives repeated application of a matrix; singular vectors tell you what a single application does.
 
 ## Where it comes from
 
@@ -44,9 +50,9 @@ $$
 
 Now look at where these inputs go. For $\sigma_i>0$, let $u_i=Av_i/\sigma_i$, which has length one. For two different indices,
 
-$$
+```math
 u_i^\top u_j=\frac{v_i^\top A^\top Av_j}{\sigma_i\sigma_j}=\frac{\lambda_j\,v_i^\top v_j}{\sigma_i\sigma_j}=0.
-$$
+```
 
 The outputs are perpendicular as well. This is the small miracle of the SVD, and it happens because we chose the eigenvectors of $A^\top A$ as inputs. If $\sigma_i=0$ then $Av_i=0$, and there is no direction to define; we fill the missing columns of $U$ with any perpendicular unit vectors. Collecting the equations $Av_i=\sigma_iu_i$ into matrices gives $AV=U\Sigma$, and since $V^{-1}=V^\top$, we arrive at $A=U\Sigma V^\top$. For complex matrices, replace each transpose by a conjugate transpose.
 
@@ -54,10 +60,10 @@ The outputs are perpendicular as well. This is the small miracle of the SVD, and
 
 Let
 
-$$
+```math
 A=\begin{bmatrix}3&0\\4&5\end{bmatrix},\qquad
 A^\top A=\begin{bmatrix}25&20\\20&25\end{bmatrix}.
-$$
+```
 
 **Singular values.** The eigenvalues of $A^\top A$ solve $(25-\lambda)^2-400=0$, so $25-\lambda=\pm20$ and $\lambda=45$ or $5$. Hence
 
@@ -69,22 +75,22 @@ $$
 
 **Left singular vectors.** Send these through $A$ and divide by the length:
 
-$$
+```math
 Av_1=\frac1{\sqrt2}\begin{bmatrix}3\\9\end{bmatrix},\quad
 u_1=\frac1{\sqrt{10}}\begin{bmatrix}1\\3\end{bmatrix};\qquad
 Av_2=\frac1{\sqrt2}\begin{bmatrix}3\\-1\end{bmatrix},\quad
 u_2=\frac1{\sqrt{10}}\begin{bmatrix}3\\-1\end{bmatrix}.
-$$
+```
 
 They are perpendicular, since $1\cdot3+3\cdot(-1)=0$.
 
 **Check.** Multiplying out column times row shows $A$ as a sum of two simple layers:
 
-$$
+```math
 \sigma_1u_1v_1^\top+\sigma_2u_2v_2^\top
 =\begin{bmatrix}1.5&1.5\\4.5&4.5\end{bmatrix}+\begin{bmatrix}1.5&-1.5\\-0.5&0.5\end{bmatrix}
 =\begin{bmatrix}3&0\\4&5\end{bmatrix}.
-$$
+```
 
 The matrix is triangular, so its eigenvalues are $3$ and $5$. They lie between the singular values $2.24$ and $6.71$, as they must: no vector is stretched by more than $\sigma_1$ or by less than $\sigma_2$. The products agree up to sign, $3\cdot5=\sigma_1\sigma_2=\lvert\det A\rvert=15$.
 
@@ -96,7 +102,11 @@ $$
 A=\sigma_1u_1v_1^\top+\sigma_2u_2v_2^\top+\cdots+\sigma_ru_rv_r^\top.
 $$
 
-The layers are sorted by importance, which suggests an approximation: keep the first $k$ and call the result $A_k$. In the worked example, $A_1=\begin{bmatrix}1.5&1.5\\4.5&4.5\end{bmatrix}$.
+The layers are sorted by importance, which suggests an approximation: keep the first $k$ and call the result $A_k$. In the worked example,
+
+```math
+A_1=\begin{bmatrix}1.5&1.5\\4.5&4.5\end{bmatrix}.
+```
 
 The error needs no estimate, because it can be read off. What we dropped is
 
@@ -129,28 +139,28 @@ Low-rank approximation is not a cure for noise in itself. It removes small layer
 
 To solve $Ax\approx b$, undo the three factors one at a time. The *pseudoinverse* does so while skipping the directions that $A$ maps to zero:
 
-$$
+```math
 x=A^+b=\sum_{\sigma_i>0}\frac{u_i^\top b}{\sigma_i}\,v_i.
-$$
+```
 
 Among all vectors that minimize $\lVert Ax-b\rVert$, this is the shortest. For example, the equations $x_1+x_2=2$ and $x_1+x_2=0$ contradict each other. The matrix of ones has $\sigma_1=2$ with $u_1=v_1=(1,1)/\sqrt2$, and $\sigma_2=0$. With $b=(2,0)$ we get $x=\frac{\sqrt2}{2}v_1=(0.5,0.5)$. It satisfies $x_1+x_2=1$, the best compromise.
 
 The division by $\sigma_i$ is a warning. If a singular value is tiny but not zero, any error in $b$ along $u_i$ is blown up. Consider
 
-$$
+```math
 A=\begin{bmatrix}1&1\\1&1.0001\end{bmatrix}.
-$$
+```
 
-With $b=(2,\,2.0001)$ the solution is $(1,1)$. Change the last digit to get $b=(2,\,2.0002)$, and the solution jumps to $(0,2)$. The singular values explain it: $\sigma_1=2.00005$, $\sigma_2=0.00005$, and the *condition number* $\sigma_1/\sigma_2$ is about $40000$. Dropping the second layer gives $(0.99998,1.00003)$ and $(1.00000,1.00005)$ for the two right-hand sides. We have given up exactness to obtain an answer that does not depend on the last digit.
+With $b=(2,\thinspace2.0001)$ the solution is $(1,1)$. Change the last digit to get $b=(2,\thinspace2.0002)$, and the solution jumps to $(0,2)$. The singular values explain it: $\sigma_1=2.00005$, $\sigma_2=0.00005$, and the *condition number* $\sigma_1/\sigma_2$ is about $40000$. Dropping the second layer gives $(0.99998,1.00003)$ and $(1.00000,1.00005)$ for the two right-hand sides. We have given up exactness to obtain an answer that does not depend on the last digit.
 
 ## Do not compute it the way we derived it
 
 Working through $A^\top A$ is fine by hand and bad on a computer. Take
 
-$$
+```math
 A=\begin{bmatrix}1&1\\\delta&0\\0&\delta\end{bmatrix},\qquad
 A^\top A=\begin{bmatrix}1+\delta^2&1\\1&1+\delta^2\end{bmatrix}.
-$$
+```
 
 The smaller singular value is exactly $\delta$. But for $\delta=10^{-9}$ we need $1+10^{-18}$, which rounds to $1$ in double precision. The stored matrix is all ones, its smaller eigenvalue is zero, and $\delta$ is gone before any eigenvalue algorithm begins.
 
@@ -171,7 +181,7 @@ def singular_value_decomposition(A):
     return U, S_matrix, Vt
 ```
 
-The third result is already $V^\top$, not $V$: the right singular vectors are its *rows*. The truncation sets a singular value to zero when it is below $\max(m,n)\,\varepsilon\,\sigma_1$, with $\varepsilon\approx2.2\times10^{-16}$. Such values cannot be told apart from rounding errors, and with exact zeros the rank can be counted directly.
+The third result is already $V^\top$, not $V$: the right singular vectors are its *rows*. The truncation sets a singular value to zero when it is below $\max(m,n)\thinspace\varepsilon\thinspace\sigma_1$, with $\varepsilon\approx2.2\times10^{-16}$. Such values cannot be told apart from rounding errors, and with exact zeros the rank can be counted directly.
 
 `singular_value_decomposition_reduced` leaves out the columns of $U$ or rows of $V^\top$ that would only meet zeros. For a $1000\times3$ matrix, $U$ is then $1000\times3$ instead of $1000\times1000$.
 
@@ -184,4 +194,4 @@ Use the SVD when the matrix is rectangular, when rank or conditioning is in doub
 
 For a least-squares problem with a comfortably full-rank matrix, a QR factorization gives an equally good answer for less work. For a well-conditioned square system, use an LU factorization. For a huge matrix of which you need only a few layers, use `scipy.sparse.linalg.svds`.
 
-Do not use singular values in place of eigenvalues. For a symmetric matrix they are the absolute values of the eigenvalues, so even then the signs are lost: $\operatorname{diag}(2,1)$ and $\operatorname{diag}(-2,1)$ have identical singular values. For a general matrix the two can be very different, and long-term behavior is governed by the eigenvalues. $\begin{bmatrix}0&100\\0&0\end{bmatrix}$ has a singular value of $100$, yet applying it twice gives zero.
+Do not use singular values in place of eigenvalues. For a symmetric matrix they are the absolute values of the eigenvalues, so even then the signs are lost: $\mathrm{diag}(2,1)$ and $\mathrm{diag}(-2,1)$ have identical singular values. For a general matrix the two can be very different, and long-term behavior is governed by the eigenvalues. The matrix with rows $(0,100)$ and $(0,0)$ has a singular value of $100$, yet applying it twice gives zero.

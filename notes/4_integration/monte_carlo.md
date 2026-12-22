@@ -8,9 +8,9 @@ For a smooth function of one variable this is a slow way to work, and any rule o
 
 Let $D$ be the domain and $V$ its size: a length in one dimension, an area in two, a volume in three. The average value of $f$ over $D$ is its integral divided by $V$, so
 
-$$
+```math
 I=\int_D f(x)\,dx=V\times(\text{average of }f\text{ over }D).
-$$
+```
 
 Replace the true average by the average over $N$ points $X_1,\dots,X_N$, drawn independently and uniformly from $D$:
 
@@ -52,7 +52,7 @@ Two facts about random variables are enough.
 **The scatter averages out.** Let $\sigma^2$ be the variance of $f(X)$ for one random point. Variances of independent quantities add, and pulling out a constant factor squares it. Therefore
 
 $$
-\operatorname{Var}(\widehat I_N)=\frac{V^2}{N^2}\bigl(\underbrace{\sigma^2+\cdots+\sigma^2}_{N\text{ terms}}\bigr)=\frac{V^2\sigma^2}{N}.
+\mathrm{Var}(\widehat I_N)=\frac{V^2}{N^2}\bigl(\underbrace{\sigma^2+\cdots+\sigma^2}_{N\text{ terms}}\bigr)=\frac{V^2\sigma^2}{N}.
 $$
 
 The typical size of the error is the square root of this, called the **standard error**:
@@ -84,9 +84,9 @@ To see how slow this is, compare with the [trapezoidal rule](https://github.com/
 
 For large $N$ the central limit theorem says that the error is approximately normally distributed, and a normal variable lies within $1.96$ standard deviations of its mean 95% of the time. Replacing the unknown $\sigma$ by the sample value $s$ gives an approximate 95% confidence interval:
 
-$$
+```math
 \widehat I_N\pm1.96\,\frac{Vs}{\sqrt N}.
-$$
+```
 
 This is a claim about how often the procedure succeeds, and we can test it by running it many times.
 
@@ -108,7 +108,7 @@ Nothing in the formula $V\sigma/\sqrt N$ mentions $d$.
 
 ![In two dimensions the grid is far better than Monte Carlo; in eight dimensions Monte Carlo overtakes it](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/4_integration/resources/plots/monte_carlo_dimension.svg)
 
-The integrand is $e^{-(x_1^2+\cdots+x_d^2)}$ on the unit cube. In two dimensions, 256 evaluations give the grid a relative error of 0.03%, against a typical 2.4% for Monte Carlo. In eight dimensions the lines cross. With $65\,536$ evaluations the grid has only four panels per axis and an error of 2.1%, while Monte Carlo typically reaches 0.34%. Look at the slopes: the orange line is equally steep in both plots, and the green one has gone from steep to nearly flat.
+The integrand is $e^{-(x_1^2+\cdots+x_d^2)}$ on the unit cube. In two dimensions, 256 evaluations give the grid a relative error of 0.03%, against a typical 2.4% for Monte Carlo. In eight dimensions the lines cross. With $65\thinspace536$ evaluations the grid has only four panels per axis and an error of 2.1%, while Monte Carlo typically reaches 0.34%. Look at the slopes: the orange line is equally steep in both plots, and the green one has gone from steep to nearly flat.
 
 The dimension can still enter through the back door, because $\sigma$ often grows with it. In this example the standard deviation relative to the integral rises from $0.39$ at $d=2$ to $0.87$ at $d=8$. The *rate* is independent of dimension; the constant is not.
 
@@ -132,7 +132,7 @@ $$
 \widehat I_N=\frac1N\sum_{i=1}^N\frac{f(X_i)}{p(X_i)}.
 $$
 
-The estimate is still unbiased, because $\int\frac{f(x)}{p(x)}\,p(x)\,dx=\int f(x)\,dx$. Uniform sampling is the special case $p=1/V$. The error now depends on the variance of the ratio $f/p$, which is small when $p$ has roughly the shape of $f$.
+The estimate is still unbiased, because $\int\frac{f(x)}{p(x)}\thinspace p(x)\thinspace dx=\int f(x)\thinspace dx$. Uniform sampling is the special case $p=1/V$. The error now depends on the variance of the ratio $f/p$, which is small when $p$ has roughly the shape of $f$.
 
 For the example, take $p(x)=e^{-x}$, the exponential distribution. (It extends beyond $1000$, but nothing noticeable happens out there.) With 100 samples and seed 0 the estimate is $0.810\pm0.049$, and the theoretical standard error is $0.044$, compared with $2.50$ for uniform sampling. Uniform sampling would need about $3200$ times as many points to do as well. A badly chosen $p$ works in the other direction: where $p$ is much smaller than $f$, the ratio explodes and the variance can become infinite.
 

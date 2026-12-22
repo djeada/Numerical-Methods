@@ -37,13 +37,13 @@ This is the central trade of the subject. Information about the slope and curvat
 
 ## Recognizing a minimum
 
-If $x^*$ is a minimum inside the feasible set and $f$ is differentiable, the function must be level there:
+If $x^\ast$ is a minimum inside the feasible set and $f$ is differentiable, the function must be level there:
 
-$$
+```math
 \nabla f(x^*)=0 .
-$$
+```
 
-Otherwise a small step along $-\nabla f$ would improve it. A point with zero gradient is called **stationary**. It could also be a maximum or a saddle, and the Hessian $H=\nabla^2f(x^*)$, the matrix of second derivatives, usually decides. If all its eigenvalues are positive, the function curves upward in every direction and $x^*$ is a strict local minimum. If all are negative it is a maximum, and with mixed signs it is a saddle. In our example the Hessian at the deeper minimum has eigenvalues $3.38$ and $10.49$.
+Otherwise a small step along $-\nabla f$ would improve it. A point with zero gradient is called **stationary**. It could also be a maximum or a saddle, and the Hessian $H=\nabla^2f(x^\ast)$, the matrix of second derivatives, usually decides. If all its eigenvalues are positive, the function curves upward in every direction and $x^\ast$ is a strict local minimum. If all are negative it is a maximum, and with mixed signs it is a saddle. In our example the Hessian at the deeper minimum has eigenvalues $3.38$ and $10.49$.
 
 If some eigenvalue is zero, the second derivatives cannot tell:
 
@@ -55,7 +55,7 @@ A minimum need not exist at all. The function $e^x$ comes as close to zero as yo
 
 ## What constraints change
 
-Now forbid everything to the left of $x=-0.9$, as in the right panel. The deeper valley's bottom is cut off, and the best allowed point is on the border, at $(-0.9,-0.45)$ with $f=-0.234$. The gradient there is $(0.984,\,0)$, not zero. The function would like to continue left, and only the wall prevents it.
+Now forbid everything to the left of $x=-0.9$, as in the right panel. The deeper valley's bottom is cut off, and the best allowed point is on the border, at $(-0.9,-0.45)$ with $f=-0.234$. The gradient there is $(0.984,\thinspace0)$, not zero. The function would like to continue left, and only the wall prevents it.
 
 The conditions for an optimum must therefore include the walls. They say that the objective's pull is balanced by the push of the active constraints, and the strength of the push, here $0.984$, measures how much we would gain by moving the wall. This is the subject of [Lagrange multipliers and KKT conditions](https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/lagrange_multipliers_and_kkt.md).
 
@@ -81,21 +81,21 @@ It pays to spend time on this step. Reformulating a problem so that it becomes l
 
 Iterative methods need a rule for stopping. Three are common, with small tolerances $\varepsilon$:
 
-$$
+```math
 \begin{aligned}
 \|\nabla f(x_k)\|&\le\varepsilon_g &&\text{(the ground is level)}\\
 \|x_{k+1}-x_k\|&\le\varepsilon_x(1+\|x_k\|) &&\text{(we have stopped moving)}\\
 \lvert f(x_{k+1})-f(x_k)\rvert&\le\varepsilon_f(1+\lvert f(x_k)\rvert) &&\text{(we have stopped improving)}
 \end{aligned}
-$$
+```
 
 Each can be fooled. A tiny step length makes the second and third succeed anywhere. The first depends on the scale of $f$. At a constrained optimum the gradient is not zero, and the residual of the KKT conditions must be used instead.
 
-A small gradient does not mean a small error either. Near a minimum $\nabla f\approx H(x-x^*)$, so
+A small gradient does not mean a small error either. Near a minimum $\nabla f\approx H(x-x^\ast)$, so
 
-$$
+```math
 \|x-x^*\|\lesssim\frac{\|\nabla f(x)\|}{\lambda_{\min}(H)},
-$$
+```
 
 where $\lambda_{\min}(H)$ is the smallest eigenvalue. If the valley floor is nearly flat, with $\lambda_{\min}=10^{-4}$, a gradient of $10^{-6}$ still allows an error of $0.01$ in $x$.
 

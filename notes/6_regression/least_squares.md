@@ -8,12 +8,12 @@ The same idea fits any model whose unknowns enter linearly, whether a parabola, 
 
 Suppose we model $y\approx\beta_0+\beta_1x$ and have $N$ observations $(x_i,y_i)$. Each observation asks for one equation $\beta_0+\beta_1x_i=y_i$. Written together,
 
-$$
+```math
 \underbrace{\begin{bmatrix}1&x_1\\1&x_2\\\vdots&\vdots\\1&x_N\end{bmatrix}}_{X}
 \underbrace{\begin{bmatrix}\beta_0\\\beta_1\end{bmatrix}}_{\boldsymbol\beta}
 \approx
 \underbrace{\begin{bmatrix}y_1\\y_2\\\vdots\\y_N\end{bmatrix}}_{\mathbf y}.
-$$
+```
 
 There are more equations than unknowns, so in general they cannot all hold. The *design matrix* $X$ has one row per observation and one column per unknown. For a parabola add a column of $x_i^2$. The model is then curved in $x$ but still linear in $\boldsymbol\beta$, which is all that matters here. Let $p$ be the number of columns.
 
@@ -37,9 +37,9 @@ $$
 
 At the bottom of the bowl all partial derivatives vanish. The gradient is $-2X^\top\mathbf y+2X^\top X\boldsymbol\beta$, so the minimizer $\hat{\boldsymbol\beta}$ satisfies the **normal equations**
 
-$$
+```math
 X^\top X\,\hat{\boldsymbol\beta}=X^\top\mathbf y .
-$$
+```
 
 However many observations there are, this is a system of only $p$ equations in $p$ unknowns.
 
@@ -73,11 +73,11 @@ Fit a line to $(0,1)$, $(1,2)$, $(2,2)$, $(3,4)$.
 
 **Step 1: collect the sums.** For a line, the entries of $X^\top X$ and $X^\top\mathbf y$ are familiar sums:
 
-$$
+```math
 \begin{bmatrix}N&\sum x_i\\\sum x_i&\sum x_i^2\end{bmatrix}
 =\begin{bmatrix}4&6\\6&14\end{bmatrix},\qquad
 \begin{bmatrix}\sum y_i\\\sum x_iy_i\end{bmatrix}=\begin{bmatrix}9\\18\end{bmatrix}.
-$$
+```
 
 **Step 2: solve.** The determinant is $4\cdot14-6\cdot6=20$, so
 
@@ -119,15 +119,15 @@ If $\kappa(X)=10^6$, solving with $X$ can lose about six of sixteen digits. Solv
 
 The alternative is to factor $X=QR$, where $Q$ has orthonormal columns and $R$ is square and upper triangular. Since $Q^\top Q=I$, the normal equations $R^\top R\hat{\boldsymbol\beta}=R^\top Q^\top\mathbf y$ simplify to
 
-$$
+```math
 R\,\hat{\boldsymbol\beta}=Q^\top\mathbf y ,
-$$
+```
 
 and $X^\top X$ is never formed. For the worked example,
 
-$$
+```math
 R=\begin{bmatrix}2&3\\0&\sqrt5\end{bmatrix},\qquad Q^\top\mathbf y=\begin{bmatrix}4.5\\4.5/\sqrt5\end{bmatrix},
-$$
+```
 
 so $\hat\beta_1=4.5/5=0.9$ and $\hat\beta_0=(4.5-2.7)/2=0.9$, as before.
 
@@ -145,9 +145,9 @@ Squaring makes large residuals very influential. In the worked example, suppose 
 
 The effect can be computed directly. Raising $y_i$ by $\delta$ changes the slope by
 
-$$
+```math
 \delta\,\frac{x_i-\bar x}{\sum_j(x_j-\bar x)^2},
-$$
+```
 
 where $\bar x$ is the mean of the $x_j$. For $\delta=10$ at $x=3$ this is $10\cdot1.5/5=3$. The same mistake at $x=1$ would have changed the slope by only $-1$. Points far from the centre have *leverage*.
 
@@ -180,9 +180,9 @@ Here `A` is the design matrix $X$. It must have at least as many rows as columns
 
 The test in the middle guards against the loss of digits described above. An extreme case shows why it is needed:
 
-$$
+```math
 X=\begin{bmatrix}1&1\\1&1+10^{-8}\\1&1-10^{-8}\end{bmatrix},\qquad \mathbf y=X\begin{bmatrix}1\\2\end{bmatrix}.
-$$
+```
 
 The columns are independent, and $\kappa(X)=2.4\times10^8$ is still within reach of an SVD: `numpy.linalg.lstsq` returns $(1,2)$ to about seven digits. But the squares of $10^{-8}$ disappear in the rounding of $X^\top X$, whose four entries all equal $3$ to the last digit or two. That matrix is singular to working precision. It fits $(1,2)$, $(1.5,1.5)$ and $(3,0)$ equally well, so no method that starts from $X^\top X$ can find the right answer. The function therefore raises a `ValueError` when the condition number of the scaled $X^\top X$ exceeds $10^{12}$, which leaves about four correct digits in the worst accepted case. The message recommends a QR or SVD solver. For real work, start with one.
 

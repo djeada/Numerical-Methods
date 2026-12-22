@@ -48,7 +48,7 @@ $$
 y_R=\lambda(x_P-x_R)-y_P.
 $$
 
-For doubling, the slope is that of the tangent. Differentiating $y^2=x^3+ax+b$ gives $2y\,y'=3x^2+a$, hence
+For doubling, the slope is that of the tangent. Differentiating $y^2=x^3+ax+b$ gives $2y\thinspace y'=3x^2+a$, hence
 
 $$
 \lambda=\frac{3x_P^2+a}{2y_P},
@@ -64,7 +64,7 @@ The tangent must exist at every point, so the curve may not have a corner or a s
 
 Real numbers are unsuitable for cryptography: coordinates would need rounding, and their size would betray how many additions had been made. So we keep the formulas and change the numbers. All arithmetic is done modulo a prime $p$, on the integers $0,1,\dots,p-1$.
 
-Addition and multiplication need only a reduction at the end. Division by $d$ means multiplication by the *inverse* $d^{-1}$, the number with $d\,d^{-1}\equiv1\pmod p$. It exists for every nonzero $d$ because $p$ is prime. For example $2\cdot16=32\equiv1\pmod{31}$, so dividing by 2 modulo 31 means multiplying by 16.
+Addition and multiplication need only a reduction at the end. Division by $d$ means multiplication by the *inverse* $d^{-1}$, the number with $d\thinspace d^{-1}\equiv1\pmod p$. It exists for every nonzero $d$ because $p$ is prime. For example $2\cdot16=32\equiv1\pmod{31}$, so dividing by 2 modulo 31 means multiplying by 16.
 
 The derivation above used only the four arithmetic operations, so it survives unchanged. With $p=31$ our curve is
 
