@@ -1,85 +1,48 @@
+"""Newton's method for the square root of 2 from starts near and far.
+
+Far from the root a step only halves the error. Once the guess is of the right
+size, the error is squared in every step and the curve plunges.
+
+Run: python plot.py
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
 
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent), str(HERE.parents[3] / "tools")]
 
-def f(x):
-    """Example function: f(x) = x^2 - 4"""
-    return x ** 2 - 4
+from implementation.newton_raphson import newton_raphson
+from numviz import C, use_style
+
+def errors(start):
+    """Error of every guess that newton_raphson evaluates for x^2 = 2."""
+    guesses = []
+
+    def f(x):
+        guesses.append(x)
+        return x**2 - 2
+
+    newton_raphson(f, lambda x: 2 * x, start)
+    return np.abs(np.array(guesses) - np.sqrt(2))
 
 
-def df(x):
-    """Derivative of the example function: f'(x) = 2x"""
-    return 2 * x
-
-
-def newton_method_visualize(func, dfunc, x0, tol=1e-6, max_iterations=20):
-    """
-    Visualizes the progress of Newton's Method for root-finding on a single plot.
-
-    Parameters:
-        func (function): The function whose root is to be found.
-        dfunc (function): The derivative of the function.
-        x0 (float): Initial starting point.
-        tol (float): Tolerance for stopping condition.
-        max_iterations (int): Maximum number of iterations allowed.
-    """
-    # Store values for plotting
-    x_values = [x0]
-    y_values = [func(x0)]
-    iteration = 0
-
-    while iteration < max_iterations:
-        f_x = func(x0)
-        df_x = dfunc(x0)
-
-        # Avoid division by zero
-        if df_x == 0:
-            print("Derivative is zero. Stopping iteration.")
-            break
-
-        # Newton's update
-        x_new = x0 - f_x / df_x
-        x_values.append(x_new)
-        y_values.append(func(x_new))
-
-        # Check convergence
-        if abs(x_new - x0) < tol:
-            break
-
-        x0 = x_new
-        iteration += 1
-
-    # Generate x values for smooth curve plotting
-    x = np.linspace(min(x_values) - 1, max(x_values) + 1, 400)
-    y = func(x)
-
-    # Plot the function and Newton's method steps
-    plt.figure(figsize=(8, 6))
-    plt.plot(x, y, label="$f(x) = x^2 - 4$", color="blue")
-    plt.scatter(x_values, y_values, color="red", label="Newton's Method Steps")
-    plt.axhline(0, color="black", linewidth=0.5)
-
-    # Highlight the starting and final points
-    plt.scatter(x_values[0], y_values[0], color="green", label="Starting Point")
-    plt.scatter(x_values[-1], y_values[-1], color="purple", label="Final Point")
-
-    plt.title("Newton's Method: Progress of Steps")
-    plt.xlabel("x")
-    plt.ylabel("f(x)")
-    plt.legend()
-    plt.grid(True)
+def main():
+    use_style()
+    fig, ax = plt.subplots()
+    for start, colour in ((2, C.orange), (100, C.aqua), (10_000, C.violet)):
+        e = errors(start)
+        ax.semilogy(np.maximum(e, 1e-16), "o-", ms=5, color=colour, label=f"start {start}")
+        print(f"start {start:6d}: {len(e)} steps, error of the last guess {e[-1]:.1e}")
+    k = np.arange(14)
+    ax.semilogy(k, 10_000 / 2.0**k, "--", color=C.gray, label="halving")
+    ax.set(xlabel="step", ylabel="error", ylim=(1e-16, 1e5), xticks=range(0, 19, 2), title="First the error halves, then it is squared")
+    ax.legend(loc="lower left")
     plt.show()
 
 
-# Example function and derivative
-def f(x):
-    return x ** 2 - 4
-
-
-def df(x):
-    return 2 * x
-
-
-# Initial conditions for Newton's Method
-x0 = 3  # Starting point
-newton_method_visualize(f, df, x0)
+if __name__ == "__main__":
+    main()

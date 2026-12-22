@@ -146,3 +146,19 @@ def test_gaussian_interpolation_accepts_tiny_and_offset_equal_spacing():
     assert np.isclose(gaussian_interpolation(x, y, 2.5e-9), 6.25, atol=1e-9)
     x = 1e6 + 0.1 * np.arange(5)
     assert np.isclose(gaussian_interpolation(x, y, 1e6 + 0.25), 6.25, atol=1e-6)
+
+
+@pytest.mark.filterwarnings("error")
+def test_gaussian_interpolation_other_input_types():
+    assert np.isclose(gaussian_interpolation([0, 1, 2], [0, 1, 4], 1.5), 2.25)
+    # Unsigned nodes in decreasing order, and an int8 step of 100 + 100.
+    x = np.array([3, 2, 1], dtype=np.uint8)
+    assert np.isclose(gaussian_interpolation(x, [9, 4, 1], 1.5), 2.25)
+    x = np.array([-100, 0, 100], dtype=np.int8)
+    assert np.isclose(gaussian_interpolation(x, [100, 0, 100], 50), 25)
+    assert np.isclose(gaussian_interpolation([0, 1], [0, 2j], 0.5), 1j)
+
+
+def test_gaussian_interpolation_accepts_float32_grid():
+    x = np.linspace(0, 1, 11, dtype=np.float32)
+    assert np.isclose(gaussian_interpolation(x, x.astype(float) ** 2, 0.55), 0.3025)

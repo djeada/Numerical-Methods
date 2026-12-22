@@ -169,3 +169,10 @@ def test_svd_reduced_square():
     U, S, Vt = singular_value_decomposition_reduced(A)
     reconstructed = U @ S @ Vt
     assert np.allclose(reconstructed, A, atol=1e-10)
+
+
+def test_svd_complex_and_list_input():
+    A = [[1, 2j], [3, 4], [0, 1]]
+    for decompose in (singular_value_decomposition, singular_value_decomposition_reduced):
+        U, S, Vt = decompose(A)
+        assert np.allclose(U @ S @ Vt, A)

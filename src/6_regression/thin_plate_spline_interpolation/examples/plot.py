@@ -1,66 +1,48 @@
-import numpy as np
-import matplotlib.pyplot as plt
-from scipy.interpolate import RBFInterpolator
+"""How a metal sheet reacts when one support is raised.
+
+All supports of a five by five grid are at height zero except one. The sheet
+rises around it and, being stiff, dips below zero just beyond its neighbours.
+This is the influence of a single data value on a thin-plate spline.
+
+Run: python plot.py
+"""
+
 import sys
-import os
+from pathlib import Path
 
-sys.path.insert(
-    0,
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir),
-)
-from implementation.thin_plate_spline_interpolation import (
-    thin_plate_spline_interpolation,
-)
+import matplotlib.pyplot as plt
+import numpy as np
 
-# ── Example 2: non-planar saddle-like data ──────────────────────────
-x_data = np.array([0.0, 1.0, 0.0, 1.0])
-y_data = np.array([0.0, 0.0, 1.0, 1.0])
-z_data = np.array([1.0, 0.0, 0.0, 1.0])
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[4] / "tools")]
+from implementation.thin_plate_spline_interpolation import thin_plate_spline_interpolation
+from numviz import C, DIVERGING, use_style
 
-grid_n = 40
-gx = np.linspace(-0.2, 1.2, grid_n)
-gy = np.linspace(-0.2, 1.2, grid_n)
-GX, GY = np.meshgrid(gx, gy)
 
-# Our implementation
-GZ_impl = np.zeros_like(GX)
-for i in range(grid_n):
-    for j in range(grid_n):
-        GZ_impl[i, j] = thin_plate_spline_interpolation(
-            x_data, y_data, z_data, (GX[i, j], GY[i, j])
-        )
+def main():
+    use_style()
+    grid = np.arange(5.0)
+    x, y = (v.ravel() for v in np.meshgrid(grid, grid))
+    z = np.where((x == 2) & (y == 2), 1.0, 0.0)
 
-# scipy reference
-coords = np.column_stack([x_data, y_data])
-rbf = RBFInterpolator(coords, z_data, kernel="thin_plate_spline", degree=1)
-GZ_scipy = rbf(np.column_stack([GX.ravel(), GY.ravel()])).reshape(GX.shape)
+    # The function solves the system again for every point, so keep the grid coarse.
+    axis = np.linspace(0, 4, 33)
+    sheet = np.array([[thin_plate_spline_interpolation(x, y, z, (u, v)) for u in axis] for v in axis])
+    print(f"highest point {sheet.max():.3f}, lowest point {sheet.min():.3f}")
 
-fig = plt.figure(figsize=(16, 5))
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.4), layout="constrained")
+    image = axes[0].contourf(axis, axis, sheet, levels=np.linspace(-1.05, 1.05, 22), cmap=DIVERGING)
+    fig.colorbar(image, ax=axes[0], ticks=[-1, -0.5, 0, 0.5, 1], label="height")
+    axes[0].plot(x, y, "o", color=C.ink, ms=4)
+    axes[0].axhline(2, color=C.orange, lw=1.5, ls="--")
+    axes[0].set(xlabel="x", ylabel="y", aspect="equal", title="Seen from above")
+    axes[0].grid(False)
+    axes[1].axhline(0, color=C.gray, lw=1.2)
+    axes[1].plot(axis, sheet[16], color=C.orange)
+    axes[1].plot(grid, z[y == 2], "o", color=C.ink)
+    axes[1].set(xlabel="x", ylabel="height", title="Cut along the dashed line")
+    plt.show()
 
-ax1 = fig.add_subplot(131, projection="3d")
-ax1.plot_surface(GX, GY, GZ_impl, cmap="viridis", alpha=0.8)
-ax1.scatter(x_data, y_data, z_data, color="red", s=60, label="Data")
-ax1.set_title("Implementation")
-ax1.set_xlabel("x")
-ax1.set_ylabel("y")
-ax1.set_zlabel("z")
 
-ax2 = fig.add_subplot(132, projection="3d")
-ax2.plot_surface(GX, GY, GZ_scipy, cmap="viridis", alpha=0.8)
-ax2.scatter(x_data, y_data, z_data, color="red", s=60, label="Data")
-ax2.set_title("scipy RBFInterpolator")
-ax2.set_xlabel("x")
-ax2.set_ylabel("y")
-ax2.set_zlabel("z")
-
-ax3 = fig.add_subplot(133)
-diff = np.abs(GZ_impl - GZ_scipy)
-c = ax3.contourf(GX, GY, diff, levels=20, cmap="Reds")
-plt.colorbar(c, ax=ax3)
-ax3.set_title(f"|Difference| (max = {diff.max():.2e})")
-ax3.set_xlabel("x")
-ax3.set_ylabel("y")
-
-plt.suptitle("Thin Plate Spline: Implementation vs scipy (Example 2: saddle-like data)")
-plt.tight_layout()
-plt.show()
+if __name__ == "__main__":
+    main()

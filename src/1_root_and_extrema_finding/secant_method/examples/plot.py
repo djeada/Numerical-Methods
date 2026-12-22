@@ -1,78 +1,53 @@
+"""Secant method: the number of correct digits grows like the Fibonacci numbers.
+
+The new error is about C times the product of the last two, so the digits of two
+successive guesses add up to those of the next one, apart from a constant.
+
+Run: python plot.py
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
 
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent), str(HERE.parents[3] / "tools")]
+
+from implementation.secant_method import secant_method
+from numviz import C, use_style
 
 def f(x):
-    """Example function: f(x) = x^2 - 4"""
-    return x ** 2 - 4
+    """The root is the natural logarithm of 3."""
+    return np.exp(x) - 3
 
 
-def secant_method_visualize(f_func, x0, x1, tol=1e-6, max_iterations=50):
-    """
-    Visualizes the progress of the Secant Method for root-finding.
+def main():
+    use_style()
+    tried = []
 
-    Parameters:
-        f_func (function): The function whose root is to be found.
-        x0 (float): First initial guess.
-        x1 (float): Second initial guess.
-        tol (float): Tolerance for stopping condition.
-        max_iterations (int): Maximum number of iterations allowed.
-    """
-    # Store iteration values for plotting
-    x_values = [x0, x1]
-    y_values = [f_func(x0), f_func(x1)]
-    iteration = 0
+    def recorded(x):
+        tried.append(x)
+        return f(x)
 
-    while iteration < max_iterations:
-        f_x0 = f_func(x0)
-        f_x1 = f_func(x1)
+    secant_method(recorded, 1.0, 1.3, tol=1e-6)
+    guesses = np.array(tried[:-1])  # the last evaluation only confirms the root
+    error = np.abs(guesses - np.log(3))
+    digits = -np.log10(error[error > 1e-14])
+    n = np.arange(2, len(digits))
+    constant = np.log10(2)  # -log10 of C = f'' / (2 f') = 1 / 2
 
-        # Avoid division by zero
-        if f_x1 - f_x0 == 0:
-            print("Division by zero encountered. Stopping iteration.")
-            break
-
-        # Secant Method update
-        x_new = x1 - f_x1 * (x1 - x0) / (f_x1 - f_x0)
-        x_values.append(x_new)
-        y_values.append(f_func(x_new))
-
-        # Check convergence
-        if abs(x_new - x1) < tol or abs(f_func(x_new)) < tol:
-            break
-
-        # Update points
-        x0, x1 = x1, x_new
-        iteration += 1
-
-    # Generate x values for smooth curve plotting
-    x = np.linspace(min(x_values) - 1, max(x_values) + 1, 400)
-    y = f_func(x)
-
-    # Plot the function and Secant Method steps
-    plt.figure(figsize=(8, 6))
-    plt.plot(x, y, label="$f(x) = x^2 - 4$", color="blue")
-    plt.axhline(0, color="black", linewidth=0.5)
-    plt.scatter(x_values, y_values, color="red", label="Secant Method Steps")
-
-    # Highlight the starting and final points
-    plt.scatter(x_values[0], y_values[0], color="green", label="Starting Point")
-    plt.scatter(x_values[-1], y_values[-1], color="purple", label="Final Point")
-
-    plt.title("Secant Method: Progress of Steps")
-    plt.xlabel("x")
-    plt.ylabel("f(x)")
-    plt.legend()
-    plt.grid(True)
+    fig, ax = plt.subplots()
+    ax.bar(n, digits[n - 2], color=C.aqua, width=0.6, label="digits two guesses ago")
+    ax.bar(n, digits[n - 1], bottom=digits[n - 2], color=C.orange, width=0.6, label="digits of the last guess")
+    ax.plot(n, digits[n] - constant, "D", color=C.ink, label="digits of this guess, minus 0.3")
+    ax.set(xlabel="guess n", ylabel="correct decimal digits", xticks=n, title="Two guesses add up to the next")
+    ax.legend(loc="upper left")
+    for k, d in enumerate(digits):
+        print(f"guess {k}: {guesses[k]:.12f}, {d:5.2f} digits")
     plt.show()
 
 
-# Example function for Secant Method
-def f(x):
-    return x ** 2 - 4
-
-
-# Initial guesses for Secant Method
-x0 = 0
-x1 = 1
-secant_method_visualize(f, x0, x1)
+if __name__ == "__main__":
+    main()

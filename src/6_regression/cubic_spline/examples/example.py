@@ -1,45 +1,48 @@
-"""
-Cubic Spline Interpolation — Implementation vs scipy
+"""Two splines draw a curve that no function y(x) could.
 
-Data: (0, 0), (1, -1), (2, 4), (3, 3)
+A closed outline goes left and right, so y is not a function of x. Give every
+point a parameter t instead, here the distance travelled from point to point,
+and fit one spline to x(t) and another to y(t).
+
+Run: python example.py
 """
-import numpy as np
-import matplotlib.pyplot as plt
-from scipy.interpolate import CubicSpline
+
 import sys
-import os
+from pathlib import Path
 
-sys.path.insert(
-    0,
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir),
-)
+import matplotlib.pyplot as plt
+import numpy as np
+
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[4] / "tools")]
 from implementation.cubic_spline import cubic_spline
+from numviz import C, use_style
 
-x = np.array([0, 1, 2, 3], dtype=float)
-y = np.array([0, -1, 4, 3], dtype=float)
 
-spline = cubic_spline(x, y)
-ref = CubicSpline(x, y, bc_type="natural")
+def main():
+    use_style()
+    # Outline of a leaf, starting and ending at the stalk.
+    x = np.array([0, 1.2, 2.6, 4.2, 5.8, 7.0, 5.6, 4.0, 2.4, 1.1, 0])
+    y = np.array([0, 1.3, 2.0, 1.9, 1.1, 0.3, -0.5, -1.2, -1.5, -1.0, 0])
+    t = np.concatenate(([0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))))
+    x_of_t, y_of_t = cubic_spline(t, x), cubic_spline(t, y)
+    s = np.linspace(0, t[-1], 400)
+    curve = np.array([(x_of_t(v), y_of_t(v)) for v in s])
+    length = np.hypot(*np.diff(curve, axis=0).T).sum()
+    print(f"length of the outline: polygon {t[-1]:.2f}, spline {length:.2f}")
 
-x_domain = np.linspace(x[0], x[-1], 200)
-y_impl = np.array([spline(xi) for xi in x_domain])
-y_scipy = ref(x_domain)
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), layout="constrained", width_ratios=[1, 1.4])
+    for f, data, color, name in ((x_of_t, x, C.violet, "x(t)"), (y_of_t, y, C.aqua, "y(t)")):
+        axes[0].plot(s, [f(v) for v in s], color=color, label=name)
+        axes[0].plot(t, data, "o", color=color, ms=5)
+    axes[0].set(xlabel="parameter t (distance travelled)", title="Two ordinary splines")
+    axes[0].legend(loc="upper right")
+    axes[1].plot(x, y, "o--", color=C.gray, lw=1.2, mfc=C.ink, mec=C.ink, label="11 points")
+    axes[1].plot(*curve.T, color=C.orange, label="(x(t), y(t))")
+    axes[1].set(xlabel="x", ylabel="y", aspect="equal", ylim=(-2.2, 3.4), title="Together they draw a leaf")
+    axes[1].legend(loc="upper right", ncol=2)
+    plt.show()
 
-fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 8), height_ratios=[3, 1])
 
-ax1.scatter(x, y, s=120, zorder=5, color="black", label="Data points")
-ax1.plot(x_domain, y_impl, lw=2, label="Implementation")
-ax1.plot(x_domain, y_scipy, "--", lw=2, label="scipy CubicSpline (natural)")
-ax1.set_ylabel("y")
-ax1.set_title("Cubic Spline Interpolation")
-ax1.legend()
-ax1.grid(True, alpha=0.3)
-
-ax2.plot(x_domain, np.abs(y_impl - y_scipy), color="red")
-ax2.set_xlabel("x")
-ax2.set_ylabel("|difference|")
-ax2.set_title(f"Absolute Difference (max = {np.abs(y_impl - y_scipy).max():.2e})")
-ax2.grid(True, alpha=0.3)
-
-plt.tight_layout()
-plt.show()
+if __name__ == "__main__":
+    main()

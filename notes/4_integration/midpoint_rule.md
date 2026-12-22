@@ -1,113 +1,148 @@
 # Midpoint Rule
 
-The midpoint rule approximates a definite integral by dividing its interval into smaller pieces and representing each piece by a rectangle. The rectangle's width is the subinterval width, and its height is the function value at that subinterval's midpoint. Adding the signed rectangle areas estimates the total integral. This is useful when an antiderivative is unavailable or difficult to compute, but the function can be sampled inside the interval. Subdivision lets the rectangles follow changes in the function more closely. The symmetry of each midpoint panel also gives a specific accuracy benefit: the leading linear variation about the midpoint cancels when integrated.
+A definite integral is a width multiplied by an average height. The width is known, so the whole difficulty is the average height of a curve that we can only sample. The midpoint rule makes the simplest reasonable guess: cut the interval into narrow panels, and in each panel let the value at the centre stand for the average.
 
-Unique to this method, the height of each rectangle is determined by the function's value at the midpoint of the corresponding subinterval. This approach often leads to a more accurate estimate of the area than other methods like the trapezoidal rule. The midpoint value represents the entire subinterval with a single sample. Symmetry makes the linear variation about that midpoint integrate to zero, leaving curvature as the leading error source. This explains its improvement over left- or right-endpoint rectangles and the standard error-constant comparison with trapezoidal quadrature; it does not guarantee that one midpoint captures unresolved variation.
+One sample per panel sounds crude, and with the sample taken at the left or right edge it would be. The centre is special. Whatever a sloping curve gains on one side of the centre it loses on the other, so the slope does no harm at all and only the bending of the curve causes an error. This note shows where that cancellation comes from, how much error is left, and what happens when the panels are too wide to see the function properly.
 
-## Mathematical formulation
+## The formula
 
-For a function $f(x)$ defined over an interval $[a, b]$, the midpoint rule provides an approximation for the integral by evaluating the function at specific points within each subinterval. The basic formula for a single subinterval is:
-
-$$
-(b - a) f\left(\frac{a+b}{2}\right)
-$$
-
-This formula calculates the area of a single rectangle whose width is the length of the interval $(b - a)$ and whose height is the function value at the midpoint $\frac{a+b}{2}$. To achieve a better approximation, the interval $[a, b]$ is divided into $n$ subintervals of equal width. The width of each subinterval, denoted by $h$, is given by:
+Divide $[a,b]$ into $n$ panels of width
 
 $$
-h = \frac{b - a}{n}
+h=\frac{b-a}{n}.
 $$
 
-Within each subinterval, defined by $x_{i}$ and $x_{i+1}$, the function $f(x)$ is evaluated at the midpoint $\frac{x_{i} + x_{i+1}}{2}$. This gives rise to the coordinates of the rectangle:
-
-- $\left(x_{i}, f\left(\frac{x_{i} + x_{i+1}}{2}\right)\right)$
-- $\left(x_{i+1}, f\left(\frac{x_{i} + x_{i+1}}{2}\right)\right)$
-- $\left(x_{i+1}, 0\right)$
-- $\left(x_{i}, 0\right)$
-
-The area of each rectangle is then computed by multiplying the height $f\left(\frac{x_{i} + x_{i+1}}{2}\right)$ by the width $h$. The integral approximation is obtained by summing these areas across all subintervals:
+Panel number $i$ (counting from zero) has its centre at $m_i=a+\left(i+\tfrac12\right)h$. The rectangle over it has area $hf(m_i)$, and the rule adds these areas:
 
 $$
-M_n = \sum_{i=0}^{n-1} f\left(\frac{x_{i} + x_{i+1}}{2}\right) h
+\int_a^b f(x)\,dx\approx M_n=h\sum_{i=0}^{n-1}f(m_i).
 $$
 
-This summation provides an estimate of the total area under the curve $f(x)$ over the interval $[a, b]$. The graphical representation of this method helps visualize how the midpoint rule approximates the integral by stacking these rectangles side by side.
+Areas are signed: where $f$ is negative, the rectangle hangs below the axis and counts as negative, just as in the exact integral.
 
-![midpoint rule Visualization](https://user-images.githubusercontent.com/37275728/190011101-dcc77f54-d47d-4f62-b699-9d1eec9ef109.png)
+![Midpoint rectangles under 1/x on the interval from 1 to 2, with one, two and four panels](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/4_integration/resources/plots/midpoint_rule_rectangles.svg)
 
-## Error term
+The curve is $1/x$ on $[1,2]$, whose integral is $\ln 2=0.693147$. Each rectangle sticks out above the curve on the right half of its panel and leaves a gap on the left half. The two mismatches nearly balance. Even a single rectangle gives $0.6667$, and four give $0.6912$.
 
-For a twice continuously differentiable $f$, the composite midpoint rule with $n$ subintervals of width $h = \frac{b-a}{n}$ has error
+## Worked example
+
+Take $\int_1^2 \frac{dx}{x}$ with $n=4$, so $h=0.25$ and the centres are $1.125,\ 1.375,\ 1.625,\ 1.875$.
+
+| panel | centre $m_i$ | $f(m_i)=1/m_i$ | rectangle $hf(m_i)$ | exact area | difference |
+| --- | --: | --: | --: | --: | --: |
+| $[1,1.25]$ | $1.125$ | $0.888889$ | $0.222222$ | $0.223144$ | $0.000921$ |
+| $[1.25,1.5]$ | $1.375$ | $0.727273$ | $0.181818$ | $0.182322$ | $0.000503$ |
+| $[1.5,1.75]$ | $1.625$ | $0.615385$ | $0.153846$ | $0.154151$ | $0.000305$ |
+| $[1.75,2]$ | $1.875$ | $0.533333$ | $0.133333$ | $0.133531$ | $0.000198$ |
+
+The rectangles add up to $M_4=0.691220$. The exact answer is $0.693147$, so the error is $0.001927$, or about 0.3%, from four divisions and a sum.
+
+Two patterns in the last column deserve an explanation. Every rectangle is too small, and the differences are largest on the left, where $1/x$ bends most sharply.
+
+## Why the centre is the right place to sample
+
+Draw the tangent line at the centre of a panel. Tilting the flat top of the rectangle until it lies along the tangent adds a triangle on one side and removes an identical triangle on the other. The area does not change.
+
+![The midpoint rectangle has the same area as the region under the tangent, and the curve lies above the tangent](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/4_integration/resources/plots/midpoint_rule_tangent.svg)
+
+So the midpoint rule secretly integrates the tangent line, and its error is the red sliver between the tangent and the curve on the right. A curve that bends upward lies above all its tangents, which is why every rectangle in the example was too small. For a curve that bends downward the rule is too large, and for a straight line it is exact.
+
+### The error on one panel
+
+To measure the sliver, put the origin at the centre: write $x=m+t$ with $-h/2\le t\le h/2$. If $f$ has a continuous second derivative, Taylor's theorem says
 
 $$
-\int_a^b f(x)\,dx - M_n = \frac{b-a}{24} h^2 f''(\xi), \qquad \xi \in (a, b).
+f(m+t)=f(m)+tf'(m)+\frac{t^2}{2}f''(\xi_t),
 $$
 
-The rule is exact for polynomials of degree one or lower and is second-order accurate, $O(h^2)$. Its error constant is half that of the trapezoidal rule (which is $\frac{b-a}{12}h^2 f''(\xi)$ with the opposite sign).
-
-### Deriving the error constant
-
-On a single panel with midpoint $m$ and width $h$, set $x=m+t$, where $-h/2\leq t\leq h/2$. Taylor expansion separates the constant, odd, and curvature terms:
+where $\xi_t$ is some point between $m$ and $m+t$. Integrate the three terms over the panel. The first gives $hf(m)$, which is the rectangle. The second gives zero, because $t$ is as often negative as positive. The third is therefore the entire error. Since the weight $t^2/2$ is never negative, the mean value theorem for integrals lets us replace $f''(\xi_t)$ with its value at a single point $\xi$ of the panel:
 
 $$
-f(m+t)=f(m)+tf'(m)+\frac{t^2}{2}f''(\xi_t).
+\int_{m-h/2}^{m+h/2}f(x)\,dx-hf(m)
+=f''(\xi)\int_{-h/2}^{h/2}\frac{t^2}{2}\,dt
+=\frac{h^3}{24}f''(\xi).
 $$
 
-The odd term integrates to zero. The nonnegative weight $t^2/2$ and continuity of $f''$ allow a weighted mean value argument, so
+On the first panel of the example, $f''(x)=2/x^3$ gives $\frac{0.25^3}{24}\cdot\frac{2}{1.125^3}=0.000914$, close to the actual $0.000921$.
+
+### Adding up the panels
+
+The total error is the sum of the panel errors, and that sum is itself a midpoint-like sum for the integral of $f''$:
 
 $$
-\int_{m-h/2}^{m+h/2}f(x)\,dx-hf(m)=f''(\xi)\int_{-h/2}^{h/2}\frac{t^2}{2}\,dt=\frac{h^3}{24}f''(\xi).
+\int_a^b f(x)\,dx-M_n=\frac{h^2}{24}\sum_{i=0}^{n-1}hf''(\xi_i)
+\approx\frac{h^2}{24}\int_a^b f''(x)\,dx
+=\frac{h^2}{24}\bigl[f'(b)-f'(a)\bigr].
 $$
 
-Summing $n$ panels changes the scale from $h^3$ locally to $nh^3=(b-a)h^2$ globally. Consequently,
+This version is excellent for predicting errors. For a guaranteed bound, average the values $f''(\xi_i)$ instead: by the intermediate value theorem their mean equals $f''(\xi)$ for some $\xi$ in $[a,b]$, so
 
 $$
-|I-M_n|\leq\frac{b-a}{24}h^2\max_{[a,b]}|f''|.
+\int_a^b f(x)\,dx-M_n=\frac{b-a}{24}h^2f''(\xi).
 $$
 
-For a convex function the rule underestimates the integral; for a concave function it overestimates. In the example, $f''=2$ and $h=1$, so the error is exactly $2\cdot1^2\cdot2/24=1/6$, agreeing with $8/3-2.5$.
+One panel has an error proportional to $h^3$, but there are $(b-a)/h$ panels, so the total is proportional to $h^2$. The rule is *second-order accurate*: halving $h$ divides the error by about four.
 
-The midpoint error-bound constant is half the trapezoidal constant on the same uniform partition. This comparison is a bound, not a guarantee that every integrand is approximated twice as accurately: cancellation, periodicity, and the sampled locations can change the actual errors substantially.
+For $1/x$ on $[1,2]$ we have $f'(2)-f'(1)=-\frac14+1=\frac34$, and the prediction is simply $h^2/32$:
 
-## Algorithm steps
+| $n$ | $M_n$ | error $\ln 2-M_n$ | predicted $h^2/32$ |
+| --: | --: | --: | --: |
+| $1$ | $0.666667$ | $0.026481$ | $0.031250$ |
+| $2$ | $0.685714$ | $0.007433$ | $0.007813$ |
+| $4$ | $0.691220$ | $0.001927$ | $0.001953$ |
+| $8$ | $0.692661$ | $0.000487$ | $0.000488$ |
+| $16$ | $0.693025$ | $0.000122$ | $0.000122$ |
 
-1. Begin by dividing the interval $[a, b]$ into $n$ equal subintervals. The choice of $n$ determines the number of rectangles used in the approximation and affects the accuracy of the result.
-2. For each subinterval, calculate the midpoint $\frac{x_{i} + x_{i+1}}{2}$. Evaluate the function $f(x)$ at this midpoint to determine the height of the corresponding rectangle.
-3. For each subinterval, multiply the function value at the midpoint by the width $h$ of the subinterval. This gives the area of the rectangle for that subinterval.
-4. Sum the areas of all rectangles obtained from each subinterval. This total sum provides the approximate value of the definite integral over $[a, b]$.
+The prediction also answers the practical question of how many panels to use. For an error below $10^{-6}$ we need $h^2/32\le10^{-6}$, so $h\le0.00566$ and $n=177$ panels are enough.
 
-## Example
+## A singular endpoint
 
-Consider the function $f(x) = x^2$.
+The rule never evaluates $f$ at $a$ or $b$. That makes it usable for an integral such as
 
-**Step 1: Choose interval and subdivisions.**
+$$
+\int_0^1\frac{dx}{\sqrt x}=2,
+$$
 
-Let $a = 0$ and $b = 2$, and partition this interval into $n = 2$ equal subintervals. This results in subintervals $[0, 1]$ and $[1, 2]$, each with a width $h = 1$.
+where the integrand is infinite at $x=0$ and any rule that samples the endpoint breaks down immediately. Usable does not mean accurate, though. The first panel alone contains the area $\int_0^h x^{-1/2}dx=2\sqrt h$, while its rectangle has area $h/\sqrt{h/2}=\sqrt{2h}$. The gap is $0.586\sqrt h$, so the total error cannot shrink faster than $\sqrt h$.
 
-**Step 2: Evaluate at midpoints.**
+![Midpoint error against panel width: slope two for 1/x, slope one half for one over the square root of x](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/4_integration/resources/plots/midpoint_rule_convergence.svg)
 
-- For the first subinterval $[0, 1]$, the midpoint is $x = 0.5$. Evaluating the function gives $f(0.5) = (0.5)^2 = 0.25$.
-- For the second subinterval $[1, 2]$, the midpoint is $x = 1.5$. Evaluating the function gives $f(1.5) = (1.5)^2 = 2.25$.
+Compare the slopes. For the smooth function, a panel ten times narrower makes the error a hundred times smaller, and the measurements sit on the theoretical line. For the singular one, the same effort gains a factor of about three. With $n=1024$ panels the estimate is $1.9811$, still wrong by $0.019$.
 
-**Step 3: Apply the midpoint rule formula.**
+More panels are the wrong cure. Substituting $x=u^2$, $dx=2u\,du$ turns the integral into $\int_0^1 2\,du$, which a single midpoint panel gets exactly right. When the order of convergence is poor, look for a change of variable before buying more samples.
 
-- $(1 - 0) \times f(0.5) = 1 \times 0.25 = 0.25$.
-- $(2 - 1) \times f(1.5) = 1 \times 2.25 = 2.25$.
+## When the grid cannot see the function
 
-**Step 4: Sum the areas.**
+The error formula promises good results only once the panels are narrow enough to follow the curve. Before that, anything can happen. Consider
 
-The total integral approximation is $0.25 + 2.25 = 2.5$.
+$$
+\int_0^1\bigl(1+\cos 8\pi x\bigr)dx=1.
+$$
 
-The exact value of the integral $\int_{0}^{2} x^2 \, dx = \frac{8}{3} \approx 2.6667$. The midpoint rule provides an approximation of $2.5$, which is reasonably close to the exact value, especially considering the simplicity of the method and the small number of subintervals used.
+![Midpoint samples of an oscillating function hitting only peaks, only troughs, and then the mean](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/4_integration/resources/plots/midpoint_rule_aliasing.svg)
 
-## Advantages
+With $n=1$ or $n=2$ every sample lands on a crest and the answer is $2$. With $n=4$ every sample lands in a trough and the answer is $0$. Only at $n=8$ do the samples represent the wave, and the answer is $1$.
 
-- The midpoint rule is straightforward and **efficient** to implement, making it a popular choice for numerical integration, especially in educational settings and for simple applications.
-- For functions that are reasonably smooth, the midpoint rule often provides a more **accurate** approximation than the trapezoidal rule when using the same number of subintervals.
-- The midpoint rule can better handle certain function **behaviors**, such as oscillations or variations within subintervals, when the grid resolves those variations. A midpoint value is a sample, not an average over the panel, so unresolved oscillations can still be missed entirely.
+The dangerous part is the beginning of that sequence. Somebody who computes $M_1=2$ and $M_2=2$, sees perfect agreement, and stops, has a result that is wrong by 100%. Agreement between two grids is good evidence only when both are fine enough to resolve the function. If $f$ is known to oscillate, choose $h$ well below its shortest wavelength; if it has a narrow peak or a jump, split the interval there.
 
-## Limitations
+## In code
 
-- The midpoint rule can introduce **errors** when dealing with functions that exhibit high curvature or rapid changes within subintervals, as a single midpoint evaluation may not capture the function's behavior adequately.
-- Achieving high accuracy with the midpoint rule often requires a large number of **subintervals**, increasing computational effort due to the necessity of more function evaluations and calculations.
-- The midpoint rule is less effective for **discontinuous** functions, as the method assumes continuity over the interval of integration and may fail to provide meaningful approximations for functions with discontinuities or sharp corners.
+```python
+h = (b - a) / n
+midpoints = a + h * (np.arange(n) + 0.5)
+values = np.broadcast_to(f(midpoints), midpoints.shape)  # f may be constant
+return h * np.sum(values)
+```
+
+The function `midpoint_rule` calls `f` once with the whole array of midpoints, so `f` must be written with NumPy operations. A constant function that returns a plain number is also accepted. A value of $n$ that is not a positive integer raises a `ValueError`, and so does an infinite limit.
+
+`midpoint_rule_multidim` does the same on a box in several dimensions, with $n$ panels along every axis and therefore $n^d$ evaluations in $d$ dimensions. It accepts either a function of the whole array of points or a function of one point, which it then calls point by point. The growth of $n^d$ is what eventually makes [Monte Carlo integration](https://github.com/djeada/Numerical-Methods/blob/master/notes/4_integration/monte_carlo.md) attractive.
+
+- [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/4_integration/midpoint_rule/implementation/midpoint_rule.py)
+- [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/4_integration/midpoint_rule/examples/example.ipynb)
+
+## When to use it
+
+The midpoint rule is a good first choice when you can evaluate $f$ anywhere you like and want something simple, and the natural choice when $f$ misbehaves at an endpoint. On the same panels its error is typically half that of the [trapezoidal rule](https://github.com/djeada/Numerical-Methods/blob/master/notes/4_integration/trapezoidal_rule.md), with the opposite sign, and it uses one evaluation fewer.
+
+Choose the trapezoidal rule when the data come as a table, since a table rarely contains the panel centres. The trapezoidal rule also refines more economically: when $n$ doubles, all its old samples are reused, whereas the midpoint rule must start again. (Tripling $n$ does keep the old midpoints.) For a smooth function and a tight tolerance, [Simpson's rule](https://github.com/djeada/Numerical-Methods/blob/master/notes/4_integration/simpsons_rule.md) combines the two and needs far fewer samples than either.

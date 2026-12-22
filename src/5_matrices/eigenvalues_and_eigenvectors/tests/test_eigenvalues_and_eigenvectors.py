@@ -1,6 +1,7 @@
 import pytest
 import numpy as np
 from ..implementation.eigenvalues_and_eigenvectors import (
+    characteristic_polynomial,
     find_eigenvalues,
     find_eigenvectors,
 )
@@ -228,3 +229,25 @@ def test_eigenvectors_defective_repeated_eigenvalue():
     for i in range(2):
         assert np.allclose(A @ P[:, i], 3 * P[:, i], atol=1e-6)
     assert np.linalg.matrix_rank(P, tol=1e-6) == 1
+
+
+def test_characteristic_polynomial_known_coefficients():
+    A = np.array([[4, 1], [2, 3]])
+    assert np.allclose(characteristic_polynomial(A), [1, -7, 10])
+    A = np.array([[2, 1, 0], [1, 3, 1], [4, 0, 1]])
+    # trace 6, sum of the principal 2x2 minors 10, determinant 9
+    assert np.allclose(characteristic_polynomial(A), [1, -6, 10, -9])
+
+
+@pytest.mark.parametrize("n", range(1, 8))
+def test_characteristic_polynomial_matches_product_of_roots(n):
+    A = np.random.default_rng(n).normal(size=(n, n))
+    assert np.allclose(characteristic_polynomial(A), np.poly(np.linalg.eigvals(A)))
+    A = A + 1j * A[::-1]
+    assert np.allclose(characteristic_polynomial(A), np.poly(np.linalg.eigvals(A)))
+
+
+@pytest.mark.parametrize("scale", [1e-200, 1e200])
+def test_find_eigenvalues_extreme_scales(scale):
+    eigenvalues = find_eigenvalues(scale * np.array([[4.0, 1], [2, 3]]))
+    assert np.allclose(np.sort(eigenvalues) / scale, [2, 5])

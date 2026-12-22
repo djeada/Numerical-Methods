@@ -1,169 +1,148 @@
 # Linear Systems of Equations
 
-A *linear system of equations* is a collection of one or more linear equations involving the same set of variables. Such systems arise in diverse areas such as engineering, economics, physics, and computer science. The main goal is to find values of the variables that simultaneously satisfy all equations.
+Many problems turn into the same question: which numbers make several linear relations true at once? The currents in a circuit, the forces in a truss, the temperatures along a rod and the coefficients of a fitted curve are all found this way. Even nonlinear problems are commonly solved as a sequence of linear ones.
 
-When working with linear systems, representing the equations in *matrix form* proves to be highly efficient. This matrix-based representation underpins a variety of numerical methods—such as Gaussian elimination, LU decomposition, and iterative techniques—used for both small and large-scale problems.
-
-## Mathematical formulation
-
-A general linear system with $n$ variables $x_1, x_2, \ldots, x_n$ can be expressed as:
+Written out, a system of $n$ equations in $n$ unknowns is
 
 $$
-\begin{cases}
-  a_{11}x_1 + a_{12}x_2 + \cdots + a_{1n}x_n = b_1, \\
-  a_{21}x_1 + a_{22}x_2 + \cdots + a_{2n}x_n = b_2, \\
-  \quad\vdots \\
-  a_{n1}x_1 + a_{n2}x_2 + \cdots + a_{nn}x_n = b_n.
-\end{cases}
+\begin{aligned}
+a_{11}x_1+a_{12}x_2+\cdots+a_{1n}x_n&=b_1\\
+&\;\;\vdots\\
+a_{n1}x_1+a_{n2}x_2+\cdots+a_{nn}x_n&=b_n
+\end{aligned}
+\qquad\text{or, in short,}\qquad A\mathbf{x}=\mathbf{b}.
 $$
 
-We can rewrite this collection of equations succinctly as:
+The matrix $A$ holds the known coefficients, $\mathbf{b}$ the known right-hand sides, and $\mathbf{x}$ the unknowns. This chapter covers five ways to deal with it. This page explains what a solution looks like, how far a computed one can be trusted, and which method to choose.
+
+## Two pictures of one system
+
+Take
 
 $$
-\mathbf{A} \mathbf{x} = \mathbf{b},
+\begin{aligned}2x_1+x_2&=5,\\x_1+3x_2&=5.\end{aligned}
 $$
 
-where
+![The system as two crossing lines, and as a combination of two column vectors that reaches b](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/systems_of_equations_rows_and_columns.svg)
+
+Read by **rows**, each equation is a line, and the solution $(2,1)$ is the point where they cross. With three unknowns the lines become planes.
+
+Read by **columns**, the same system asks how much of each column is needed to build $\mathbf{b}$:
 
 $$
-\mathbf{A} = \begin{bmatrix}
-a_{11} & a_{12} & \ldots & a_{1n} \\
-a_{21} & a_{22} & \ldots & a_{2n} \\
-\vdots & \vdots & \ddots & \vdots \\
-a_{n1} & a_{n2} & \ldots & a_{nn}
-\end{bmatrix},
-\quad
-\mathbf{x} = \begin{bmatrix}
-x_1 \\
-x_2 \\
-\vdots \\
-x_n
-\end{bmatrix},
-\quad
-\mathbf{b} = \begin{bmatrix}
-b_1 \\
-b_2 \\
-\vdots \\
-b_n
-\end{bmatrix}.
+2\begin{bmatrix}2\\1\end{bmatrix}+1\begin{bmatrix}1\\3\end{bmatrix}=\begin{bmatrix}5\\5\end{bmatrix}.
 $$
 
-In this form:
+The row picture makes elimination and the iterative methods easy to visualize. The column picture is better for deciding whether a solution exists.
 
-- $\mathbf{A}$ (an $n \times n$ matrix) contains the coefficients of the variables.
-- $\mathbf{x}$ (an $n \times 1$ column vector) represents the unknowns of the system.
-- $\mathbf{b}$ (an $n \times 1$ column vector) contains the constant terms from the right-hand side of each equation.
+## One solution, none, or infinitely many
 
-Expressing the system in matrix form allows us to apply well-studied algebraic procedures and computational routines to solve for $\mathbf{x}$.
+If the columns point in genuinely different directions, every $\mathbf{b}$ can be reached in exactly one way. For a square matrix the following statements all mean the same thing: the columns are linearly independent, the rows are linearly independent, $\det A\ne0$, and $A$ has an [inverse](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/inverse_matrix.md). Such a matrix is called *nonsingular*.
 
-## Criteria for a unique solution
+If the matrix is singular, the right-hand side decides. The equations $x_1+2x_2=3$ and $2x_1+4x_2=6$ describe the same line twice, so every point on it is a solution. Replace the $6$ by $5$ and the lines are parallel, so there is none.
 
-A system $\mathbf{A}\mathbf{x} = \mathbf{b}$ of $n$ linear equations in $n$ unknowns has a *unique* solution if and only if any one (and thus all) of the following equivalent conditions holds:
+For a system of any shape the test uses the **rank**, the number of independent columns. A solution exists when appending $\mathbf{b}$ to $A$ as an extra column does not raise the rank. It is unique when the rank also equals the number of unknowns. When there are more equations than unknowns and no exact solution, look for the best compromise with [least squares](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/least_squares.md).
 
-I. **Non-zero determinant**:
+## How sensitive is the answer?
 
-$$
-\det(\mathbf{A}) \neq 0
-$$
+Between "nonsingular" and "singular" lies a gray zone that matters a great deal in practice. Compare two systems whose solution is $(1,1)$, and lower the second right-hand side by $0.1$ in each.
 
-A non-zero determinant indicates that the matrix $\mathbf{A}$ is *invertible*.
+![The same change of 0.1 barely moves one crossing point and moves the other by a full unit](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/systems_of_equations_conditioning.svg)
 
-II. **Invertibility of $\mathbf{A}$**:
-
-There exists an inverse matrix $\mathbf{A}^{-1}$ such that
+On the left the lines cross at a right angle and the solution moves by $0.05$. On the right they are nearly parallel, and the crossing point slides all the way to $(2,0)$. The right-hand system is
 
 $$
-\mathbf{x} = \mathbf{A}^{-1}\mathbf{b}.
+A=\begin{bmatrix}1&1\\1&1.1\end{bmatrix},\quad \mathbf{b}=\begin{bmatrix}2\\2.1\end{bmatrix},
+\qquad
+A^{-1}=\begin{bmatrix}11&-10\\-10&10\end{bmatrix}.
 $$
 
-III. **Linear independence of columns**:
+The large entries of $A^{-1}$ are the culprit. If $\mathbf{b}$ changes by $\Delta\mathbf{b}$, the solution changes by $\Delta\mathbf{x}=A^{-1}\Delta\mathbf{b}$.
 
-The columns of $\mathbf{A}$ are linearly independent vectors in $\mathbb{R}^n$. In practical terms, no column can be written as a linear combination of the other columns.
-
-IV. **Linear independence of rows**:
-
-Similarly, the rows of $\mathbf{A}$ are also linearly independent. No row can be expressed as a linear combination of the other rows.
-
-If any of these criteria fail (e.g., $\det(\mathbf{A}) = 0$), the system does not have a unique solution: it may either have *no solution* (inconsistent system) or *infinitely many solutions* (underdetermined system).
-
-## Rank, residuals, and sensitivity
-
-For a general $m\times n$ system, consistency requires $\operatorname{rank}(A)=\operatorname{rank}([A\mid\mathbf{b}])$. A consistent system has a unique solution exactly when this rank is $n$; otherwise it has free variables. If the ranks differ, there is no exact solution, and a [least-squares approximation](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/least_squares.md) may be appropriate.
-
-For a nonsingular square matrix, define the residual of an approximation $\widehat{\mathbf{x}}$ as $\mathbf{r}=\mathbf{b}-A\widehat{\mathbf{x}}$. Since $A\mathbf{x}=\mathbf{b}$,
+To turn this into a general statement, measure a vector by its largest component, $\lVert\mathbf{v}\rVert=\max_i\lvert v_i\rvert$, and a matrix by the most it can stretch a vector, which for this choice is the largest row sum of absolute values. Then
 
 $$
-\mathbf{x}-\widehat{\mathbf{x}}=A^{-1}\mathbf{r}.
+\lVert\Delta\mathbf{x}\rVert\le\lVert A^{-1}\rVert\,\lVert\Delta\mathbf{b}\rVert
+\qquad\text{and}\qquad
+\lVert\mathbf{b}\rVert=\lVert A\mathbf{x}\rVert\le\lVert A\rVert\,\lVert\mathbf{x}\rVert .
 $$
 
-For a compatible induced matrix norm and nonzero $\mathbf{b}$, this implies
+Multiply the two inequalities and divide by $\lVert\mathbf{b}\rVert\,\lVert\mathbf{x}\rVert$ to compare *relative* changes:
 
 $$
-\frac{\|\mathbf{x}-\widehat{\mathbf{x}}\|}{\|\mathbf{x}\|}\leq\kappa(A)\frac{\|\mathbf{r}\|}{\|\mathbf{b}\|},\qquad \kappa(A)=\|A\|\|A^{-1}\|.
+\frac{\lVert\Delta\mathbf{x}\rVert}{\lVert\mathbf{x}\rVert}\le\kappa(A)\,\frac{\lVert\Delta\mathbf{b}\rVert}{\lVert\mathbf{b}\rVert},
+\qquad \kappa(A)=\lVert A\rVert\,\lVert A^{-1}\rVert .
 $$
 
-The **condition number** describes sensitivity of the mathematical problem, whereas **stability** describes how an algorithm propagates rounding. Pivoting improves elimination stability but does not change an ill-conditioned problem into a well-conditioned one. A small residual therefore needs to be interpreted with the condition number and the accuracy of the input data.
+The **condition number** $\kappa(A)$ is the worst possible amplification of a relative error. In our example $\lVert A\rVert=2.1$ and $\lVert A^{-1}\rVert=21$, so $\kappa=44.1$. The change of $0.1$ in $2.1$ is $4.8\%$, and it changed the solution by $100\%$, an amplification of $21$. For the left-hand system, with rows $(1,1)$ and $(1,-1)$, $\kappa=2$.
 
-For a dense square system, pivoted LU is a standard direct approach. SPD systems admit Cholesky factorization; large sparse systems often benefit from iterative methods and preconditioners. The expression $\mathbf{x}=A^{-1}\mathbf{b}$ is a theoretical identity, while factorization is usually the practical way to compute the solution.
+Replace the $1.1$ by $1+\eta$ and $\kappa=(2+\eta)^2/\eta$, which grows without limit as the lines become parallel. A useful rule of thumb: with $\kappa\approx10^{p}$, expect to lose about $p$ of the sixteen digits that double precision offers. At $\eta=10^{-8}$, $\kappa=4\times10^{8}$ and only seven or eight digits survive.
 
-### Why row operations preserve the solution
+### A small residual is not a small error
 
-Swapping equations, multiplying an equation by a nonzero scalar, and adding a multiple of one equation to another are reversible operations. Applying any of them to the whole augmented system therefore keeps exactly the same solutions. This is the common reason Gaussian elimination and the triangular solves following LU are valid. An operation on the coefficient row alone would instead change the problem, which is why the right-hand side must be updated with it.
+The natural check of a computed solution $\widehat{\mathbf{x}}$ is the **residual** $\mathbf{r}=\mathbf{b}-A\widehat{\mathbf{x}}$. Test the wrong answer $(2,0)$ in the nearly parallel system. The residual is $(0,\,0.1)$, which looks acceptable, although the error is a full unit in each component.
 
-## Example
+The bound above explains it. The vector $\widehat{\mathbf{x}}$ is the exact solution for the right-hand side $\mathbf{b}-\mathbf{r}$, so its relative error can be $\kappa(A)$ times larger than its relative residual.
 
-Consider the following system of three linear equations in three unknowns $x, y, z$:
+It helps to keep two ideas apart. **Conditioning** belongs to the problem: no algorithm can remove it, and if $\mathbf{b}$ comes from measurements, neither can extra precision. **Stability** belongs to the algorithm: a stable one adds no significant error beyond what the conditioning makes unavoidable. The size of $\det A$ says little about either, because it changes whenever the equations are rescaled.
+
+## Two families of methods
+
+**Direct methods** transform the system until the answer can be read off, in a number of steps known beforehand.
+
+- [Gaussian elimination](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/gaussian_elimination.md) removes unknowns one by one and then substitutes backwards.
+- [LU decomposition](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/lu_decomposition.md) is the same calculation, stored so that it can be reused for further right-hand sides.
+- The [matrix inverse](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/inverse_matrix.md) solves for all right-hand sides at once, which is usually more than anyone needs.
+
+**Iterative methods** start from a guess and improve it, sweep by sweep.
+
+- The [Jacobi method](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/jacobi_method.md) lets each equation correct its own unknown, all at the same time.
+- The [Gauss-Seidel method](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/gauss_seidel.md) does so one after another, using each new value immediately.
+
+## All five on one problem
+
+A metal rod has both ends held at $100$ degrees and leaks heat into air at $20$ degrees. Mark $50$ points along it. In the steady state, the heat a point receives from its neighbours balances what it loses to the air. With a loss coefficient of $0.1$ this reads
 
 $$
-\begin{cases}
-  3x + 2y - z = 1, \\
-  2x - 2y + 4z = -2, \\
-  -x + 0.5y - z = 0.
-\end{cases}
+(T_{i-1}-T_i)+(T_{i+1}-T_i)=0.1\,(T_i-20),
+\quad\text{that is,}\quad
+-T_{i-1}+2.1\,T_i-T_{i+1}=2 .
 $$
 
-We can represent it in matrix form $\mathbf{A}\mathbf{x} = \mathbf{b}$ as:
+These are $50$ equations in $50$ unknowns. In each row the diagonal entry $2.1$ outweighs the neighbours' total of $2$, a property called diagonal dominance, which guarantees that both iterations converge. An exact formula is known, so every error can be measured.
 
-$$
-\mathbf{A} = \begin{bmatrix}
-3 & 2 & -1 \\
-2 & -2 & 4 \\
--1 & 0.5 & -1
-\end{bmatrix},
-\quad
-\mathbf{x} = \begin{bmatrix}
-x \\
-y \\
-z
-\end{bmatrix},
-\quad
-\mathbf{b} = \begin{bmatrix}
-1 \\
--2 \\
-0
-\end{bmatrix}.
-$$
+![Left: temperature after 20 sweeps against the exact curve. Right: error against arithmetic for all methods](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/systems_of_equations_comparison.svg)
 
-To solve this system, one may use:
+The left panel shows an iteration at work. The hot ends are nearly right after $20$ sweeps, but the middle, which starts from a guess of $0$, is still too cold: $12.5$ degrees for Jacobi and $17.0$ for Gauss-Seidel, instead of $20.1$. The right panel shows the price of accuracy. Each iteration traces a falling curve, while a direct method is a single point: nothing until the work is done, then everything at once.
 
-- Transform $\mathbf{A}$ into an upper-triangular (or row-echelon) form via elementary row operations, then perform back-substitution to determine $x, y, z$.
-- Factor $\mathbf{A}$ into a product of a lower-triangular matrix $\mathbf{L}$ and an upper-triangular matrix $\mathbf{U}$. Then solve two simpler triangular systems.
-- Compute $\mathbf{A}^{-1}$ and multiply both sides of $\mathbf{A}\mathbf{x} = \mathbf{b}$ by $\mathbf{A}^{-1}$.
+| method | sweeps | operations | largest error |
+| :-- | --: | --: | --: |
+| Gaussian elimination, LU | | 87,025 | about $5\times10^{-14}$ |
+| explicit inverse | | 254,950 | about $5\times10^{-14}$ |
+| Gauss-Seidel | 174 | 861,300 | below $10^{-6}$ |
+| Jacobi | 340 | 1,683,000 | below $10^{-6}$ |
 
-Each approach exploits the structure of linear systems to systematically isolate the solution for $\mathbf{x}$.
+The counts treat every matrix entry as if it were nonzero, so one sweep costs $2n^2-n=4950$ operations. On those terms elimination wins easily. It is ten times cheaper than Gauss-Seidel, and far more accurate.
 
-For this example the solution is $(x,y,z)=(1,-2,-2)$. Substitution gives $3-4+2=1$, $2+4-8=-2$, and $-1-1+2=0$, checking all three equations independently of the chosen solver.
+Now use the fact that each row has only three nonzero entries. A sweep then takes $5n=250$ operations, and the $174$ Gauss-Seidel sweeps take $43{,}500$, half the cost of dense elimination. Elimination can exploit the zeros too. For this narrow band it needs only $393$ operations and is again the clear winner.
 
-## Advantages
+The balance tips on large two- and three-dimensional grids. There elimination fills in many of the zeros, while a sweep never changes the matrix. A three-dimensional grid with a million points has about seven nonzeros per row. Storing their values takes $56$ megabytes; a full matrix of that size takes $8$ terabytes.
 
-- Matrix methods, such as Gaussian elimination, provide a *systematic framework* for solving linear systems, making both theoretical understanding and practical implementation more straightforward.
-- Representing a system of equations as $\mathbf{A}\mathbf{x} = \mathbf{b}$ creates a *compact representation* that reduces complexity, especially for systems involving many equations and variables.
-- Computational efficiency benefits from *scalability*, as many matrix-based algorithms have predictable complexities, and optimized libraries like BLAS and LAPACK are designed to utilize modern hardware capabilities.
-- Properties of the system can be analyzed using *matrix insights*, such as the determinant to assess solution existence or uniqueness, or matrix decompositions (e.g., LU, QR, SVD) to reveal structure and enhance solving methods.
+## Choosing a method
 
-## Limitations
+Start with the shape and size of the matrix.
 
-- When the matrix $\mathbf{A}$ is *singular* or nearly singular, solutions may not exist, may be infinite, or may be numerically unstable due to amplified computational errors.
-- Solving large systems can be computationally expensive since direct methods like Gaussian elimination scale with $O(n^3)$, and dense matrices increase memory requirements significantly.
-- *Ill-conditioned* matrices amplify small changes in $\mathbf A$ or $\mathbf b$ into larger changes in the solution. Pivoting controls arithmetic error growth, and iterative refinement can improve a computed residual, but neither removes sensitivity to uncertainty already present in the supplied data.
-- Sparse systems can be inefficiently handled if treated as dense, leading to unnecessary computational and memory overhead unless *specialized sparse techniques* are employed.
+| situation | reasonable choice |
+| :-- | :-- |
+| one dense system, up to several thousand unknowns | Gaussian elimination with pivoting |
+| same matrix, many right-hand sides | LU, factor once |
+| symmetric positive definite | Cholesky, a cheaper LU without pivoting |
+| narrow band, or sparse with little fill-in | banded or sparse LU |
+| very large and sparse, diagonally dominant | Gauss-Seidel, or Jacobi on parallel hardware |
+| very large and sparse, slow convergence | conjugate gradients or multigrid |
+| entries of $A^{-1}$ are themselves wanted | explicit inverse |
+| more equations than unknowns | least squares |
+
+In everyday Python, `numpy.linalg.solve(A, b)` is the right default for dense systems. It runs a carefully tuned LU factorization with partial pivoting. For repeated solves use `scipy.linalg.lu_factor` with `lu_solve`, and for sparse matrices `scipy.sparse.linalg`. The implementations in this repository are written to be read, and they reveal steps that the libraries hide.
+
+Whatever you choose, finish with two checks: compute the residual, and estimate the condition number with `numpy.linalg.cond`. The first tells you whether the equations were solved. The second tells you how much that is worth.

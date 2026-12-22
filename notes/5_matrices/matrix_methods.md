@@ -1,170 +1,117 @@
 # Matrix Methods
 
-Matrices organize numbers into rows and columns and represent linear transformations, systems of equations, and collections of data. Their dimensions determine which operations are defined, while their structure determines which numerical methods are appropriate. In applied mathematics and engineering, the same matrix notation can describe a geometric transformation, a coupled physical model, a high-dimensional calculation, or a local optimization step. This note introduces the basic operations and the factorizations used throughout the repository. The central numerical idea is to use a matrix's structure: triangular factors simplify solves, orthogonal factors preserve lengths, and singular values expose rank and sensitivity. These representations make large calculations systematic without requiring every task to be reduced to an explicit inverse.
+A matrix is a table of numbers, but it is more useful to think of it as an action: it takes a vector in and gives a vector out. Solving a linear system asks which input produced a given output. Eigenvalue methods ask which inputs come out pointing the same way. The singular value decomposition asks which inputs are stretched the most.
 
-## Representation of matrices
+This note is a map of the chapter. It recalls the operations you need, introduces the idea of factorizing a matrix, and then runs the chapter's methods on one common problem so that you can see how they differ.
 
-A matrix is denoted by an uppercase letter, while its elements are commonly denoted by the corresponding lowercase letter with subscripts indicating row and column position. For instance, a generic 3×3 matrix $A$ might look like this:
+## A matrix as an action
 
-$$
-A = \begin{bmatrix}
-a_{11} & a_{12} & a_{13} \\
-a_{21} & a_{22} & a_{23} \\
-a_{31} & a_{32} & a_{33}
-\end{bmatrix}
-$$
-
-One way to visualize a 3×3 matrix is with a diagram that shows the rows and columns:
-
-| Position | Column 1 | Column 2 | Column 3 |
-| --- | --- | --- | --- |
-| Row 1 | $a_{11}$ | $a_{12}$ | $a_{13}$ |
-| Row 2 | $a_{21}$ | $a_{22}$ | $a_{23}$ |
-| Row 3 | $a_{31}$ | $a_{32}$ | $a_{33}$ |
-
-Rows are horizontal sequences of elements, and columns are vertical sequences. This basic structure underpins all matrix-based numerical methods, from simple multiplication to more advanced decompositions.
-
-## Common matrix operations
-
-Matrix operations include addition, multiplication, inversion, and determinant calculation. Each plays an important role in numerical algorithms.
-
-### Matrix addition
-
-When adding two matrices $A$ and $B$ of the same dimension, you add each element in $A$ to the corresponding element in $B$. This is expressed by:
+The product of a matrix and a vector is a combination of the matrix's columns, with the vector's entries as weights:
 
 $$
-C = A + B \quad \Longrightarrow \quad c_{ij} = a_{ij} + b_{ij}
+\begin{bmatrix}4&1\\2&3\end{bmatrix}\begin{bmatrix}x_1\\x_2\end{bmatrix}
+=x_1\begin{bmatrix}4\\2\end{bmatrix}+x_2\begin{bmatrix}1\\3\end{bmatrix}.
 $$
 
-### Scalar multiplication
+So the columns are simply where the two coordinate vectors $(1,0)$ and $(0,1)$ end up. Knowing them, you know what happens to everything else.
 
-In scalar multiplication, you multiply every element of a matrix by the same scalar:
+![The unit square is carried to a parallelogram whose sides are the columns of the matrix](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/5_matrices/resources/plots/matrix_columns.svg)
 
-$$
-C = kA \quad \Longrightarrow \quad c_{ij} = k \cdot a_{ij}
-$$
+The unit square becomes a parallelogram with the columns as its sides. The *determinant* is the factor by which area changes, with a minus sign if the shape is flipped over. Here it is $4\cdot3-1\cdot2=10$. A determinant of zero means that the square has been flattened onto a line. Different inputs then share the same output, and the action cannot be undone.
 
-### Matrix multiplication
-
-Multiplying two matrices of appropriate dimensions involves taking the dot product of each row of the first matrix with each column of the second. If $A$ is an $(m \times n)$ matrix and $B$ is an $(n \times p)$ matrix, then their product $C = AB$ is an $(m \times p)$ matrix where:
+Doing one action after another corresponds to multiplying the matrices. If $A$ is $m\times n$ and $B$ is $n\times p$, then $C=AB$ is $m\times p$ with
 
 $$
-c_{ij} = \sum_{k=1}^{n} a_{ik} \, b_{kj}
+c_{ij}=\sum_{k=1}^{n}a_{ik}b_{kj}.
 $$
 
-A sketch for a 3×2 times 2×3 multiplication might look like this:
+The inner sizes must match, because the output of $B$ is the input of $A$. Order matters, just as it does for putting on socks and shoes:
 
 $$
-\underbrace{\begin{bmatrix}a_{11}&a_{12}\\a_{21}&a_{22}\\a_{31}&a_{32}\end{bmatrix}}_{A:\,3\times2}
-\underbrace{\begin{bmatrix}b_{11}&b_{12}&b_{13}\\b_{21}&b_{22}&b_{23}\end{bmatrix}}_{B:\,2\times3}
-=\underbrace{\begin{bmatrix}c_{11}&c_{12}&c_{13}\\c_{21}&c_{22}&c_{23}\\c_{31}&c_{32}&c_{33}\end{bmatrix}}_{C:\,3\times3}.
+\begin{bmatrix}4&1\\2&3\end{bmatrix}\begin{bmatrix}0&1\\1&0\end{bmatrix}=\begin{bmatrix}1&4\\3&2\end{bmatrix},
+\qquad
+\begin{bmatrix}0&1\\1&0\end{bmatrix}\begin{bmatrix}4&1\\2&3\end{bmatrix}=\begin{bmatrix}2&3\\4&1\end{bmatrix}.
 $$
 
-For example, $c_{23}=a_{21}b_{13}+a_{22}b_{23}$. The shared inner dimension determines the summation, and the outer dimensions determine the shape of the result. Matrix multiplication generally does not commute: $AB$ and $BA$ can have different sizes, or different values when both are defined.
+The first product swaps the columns and the second swaps the rows. Addition and multiplication by a number, in contrast, work entry by entry and hold no surprises.
 
-### Matrix inversion
+The *inverse* $A^{-1}$ undoes the action, so $A^{-1}A=I$. It exists for a square matrix with nonzero determinant. It is a useful idea and a poor computational habit: to solve $Ax=b$, solving the system directly is cheaper and more accurate than forming $A^{-1}$ first.
 
-An invertible matrix $A$ of dimension $n \times n$ has an inverse $A^{-1}$ such that:
+## The size of the determinant is not a warning light
 
-$$
-A \, A^{-1} = A^{-1} \, A = I_n
-$$
+A nonzero determinant guarantees an inverse in exact arithmetic. It says nothing about whether the computed answer can be trusted. The matrix $0.1\,I$ of size $20\times20$ has determinant $10^{-20}$, yet solving a system with it is trivial.
 
-where $I_n$ is the $n \times n$ identity matrix. Not all matrices possess an inverse. Those that do not can be called singular or degenerate.
-
-### Determinant
-
-The determinant of a square matrix $A$ is a scalar value that provides information about certain properties of $A$, such as whether $A$ is invertible. For a 3×3 matrix:
+What matters is how unevenly the matrix stretches. The *condition number*
 
 $$
-\det(A) = a_{11}(a_{22}a_{33} - a_{23}a_{32}) - a_{12}(a_{21}a_{33} - a_{23}a_{31}) +
-a_{13}(a_{21}a_{32} - a_{22}a_{31})
+\kappa(A)=\frac{\sigma_{\max}}{\sigma_{\min}}=\frac{\text{largest stretch}}{\text{smallest stretch}}
 $$
 
-A non-zero determinant indicates that $A$ is invertible, while a zero determinant means that $A$ is singular.
+bounds how much a relative error in $b$ can grow on its way to $x$. For $0.1\,I$ it is $1$, the best possible. For $\begin{bmatrix}1&1\\1&1.0001\end{bmatrix}$ it is about $40000$, so up to four or five digits can be lost. No algorithm can restore accuracy that the data never had.
 
-## Matrix decompositions
+## Factorizations
 
-Matrix decompositions break a matrix into products of simpler or special-purpose matrices. They help solve complicated problems systematically.
+Nearly every matrix algorithm works by writing the matrix as a product of simpler ones. Triangular factors make systems easy to solve one unknown at a time. Orthogonal factors preserve lengths, so they do not magnify errors. Diagonal factors separate a problem into independent pieces.
 
-### LU decomposition
-
-LU decomposition (or factorization) writes a square matrix $A$ as the product of a lower triangular matrix $L$ and an upper triangular matrix $U$. Symbolically:
-
-$$
-A = L \, U
-$$
-
-Matrix $L$ has all 1s on the main diagonal and zero entries above the diagonal, while $U$ has zeros below the diagonal. A complete $3\times3$ factorization has the following shape:
-
-$$
-A=\begin{bmatrix}a&b&c\\d&e&f\\g&h&i\end{bmatrix}
-=\begin{bmatrix}1&0&0\\l_{21}&1&0\\l_{31}&l_{32}&1\end{bmatrix}
-\begin{bmatrix}u_{11}&u_{12}&u_{13}\\0&u_{22}&u_{23}\\0&0&u_{33}\end{bmatrix}.
-$$
-
-This unpivoted form assumes suitable nonzero pivots. With row pivoting, use $PA=LU$, where $P$ records the row swaps; the right-hand side of a solve must be permuted in the same way.
-
-This method is a cornerstone for solving systems of linear equations of the form $Ax = b$, because once $A$ is decomposed into $L$ and $U$, forward and backward substitutions become more efficient.
-
-### Singular value decomposition (SVD)
-
-SVD factorizes any $m \times n$ matrix $A$ (whether square or rectangular) into three matrices:
-
-$$
-A = U \, \Sigma \, V^T
-$$
-
-Matrix $U$ is an orthogonal (or unitary in the complex case) $m \times m$ matrix, $\Sigma$ is an $m \times n$ diagonal matrix (with nonnegative real numbers on the diagonal), and $V$ is an $n \times n$ orthogonal (or unitary) matrix. The superscript $T$ indicates the transpose. SVD highlights the underlying structure of $A$, making it valuable in data compression, noise reduction, and feature extraction.
-
-### QR decomposition
-
-QR decomposition takes a matrix $A$ of size $m \times n$ (often $m \geq n$) and expresses it as:
-
-$$
-A = Q \, R
-$$
-
-Matrix $Q$ is $m \times m$ and orthogonal, which means $Q^T Q = I$. Matrix $R$ is $m \times n$ and upper triangular. This decomposition appears in algorithms for solving least squares problems and eigenvalue calculations. Its ability to transform a matrix into an upper-triangular form via orthogonal operations simplifies numerical analyses, since orthogonal transformations are known for preserving numerical stability.
-
-## The power method
-
-The power method is an iterative approach for finding the eigenvalue of largest magnitude (the dominant eigenvalue) and the associated eigenvector of a square matrix $A$. You start with an initial vector $x^{(0)}$ and repeatedly apply the matrix to this vector, normalizing each time:
-
-$$
-x^{(k+1)} = \frac{A \, x^{(k)}}{\|A \, x^{(k)}\|}
-$$
-
-Under suitable conditions, $x^{(k)}$ converges to the eigenvector corresponding to the dominant eigenvalue of $A$. Numerically, the eigenvalue can be approximated by the Rayleigh quotient:
-
-$$
-\lambda_{\text{approx}} = \frac{(x^{(k)})^T \, A \, x^{(k)}}{(x^{(k)})^T \, x^{(k)}}
-$$
-
-## Choosing a decomposition
-
-| Goal or structure | Useful factorization | Key reason |
+| Goal | Factorization | Why it fits |
 | --- | --- | --- |
-| General square linear solve | Pivoted LU, $PA=LU$ | Reuse triangular solves for new right-hand sides |
-| Symmetric positive definite solve | Cholesky, $A=LL^\top$ | Exploits symmetry and positive definiteness |
-| Full-column-rank least squares | QR, $A=QR$ | Avoids explicitly forming $A^\top A$ |
-| Rank estimation or a minimum-norm solution | SVD, $A=U\Sigma V^\top$ | Exposes singular values and null spaces |
-| Symmetric eigenvalue problem | Orthogonal eigendecomposition | Separates orthogonal modes and real eigenvalues |
+| Solve a square system | $PA=LU$ | triangular solves; factors can be reused for new right-hand sides |
+| Same, symmetric positive definite | $A=LL^\top$ (Cholesky) | half the work of LU |
+| Least squares, full rank | $A=QR$ | avoids forming $A^\top A$ |
+| Rank, compression, near-ambiguous least squares | $A=U\Sigma V^\top$ (SVD) | exposes every stretch factor |
+| Repeated application, vibration modes | $A=PDP^{-1}$ (eigendecomposition) | each mode evolves on its own |
+| Eigenvalues of any square matrix | $A=ZTZ^*$ (Schur) | always exists, with a unitary $Z$ |
 
-The displayed transpose formulas assume real matrices. In complex arithmetic, use conjugate transposes and unitary matrices. A full QR factorization has the dimensions given above; for $m\geq n$, an economy QR uses $Q\in\mathbb R^{m\times n}$ and $R\in\mathbb R^{n\times n}$ instead.
+In the first row $L$ is lower triangular, $U$ is upper triangular, and $P$ records row swaps. Without swaps, $A=LU$ breaks down whenever a zero turns up in a pivot position, as it does at once for $\begin{bmatrix}0&1\\1&0\end{bmatrix}$. The factorizations for linear systems are covered in the chapter on [systems of equations](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/systems_of_equations.md). This chapter is about the last three rows.
 
-Matrix dimensions establish whether an operation is defined; conditioning establishes whether its result is sensitive to input errors. For example, a nonzero determinant proves invertibility in exact arithmetic but does not measure numerical reliability. For an invertible matrix, $\kappa_2(A)=\sigma_{\max}/\sigma_{\min}$ measures this sensitivity. Factorizations help compute a stable answer to the supplied problem, but cannot recover accuracy already lost through uncertain data.
+## One problem, all the methods
 
-## Applications
+Imagine ten equal masses in a row between two walls, with identical springs joining neighbours. Pull the masses out of place and let go. The motion is a mixture of ten basic vibrations, each with its own shape and frequency.
 
-- Matrices are employed in 3D graphics to execute transformations like translation, scaling, and rotation.
-- In physics, matrices find utility in various fields such as quantum mechanics, optics, and electrical circuitry.
-- In machine learning, matrices find usage in various algorithms, including linear regression, Principal Component Analysis (PCA), and more.
+If $u_i$ is the displacement of mass $i$, the springs pull it back with a force proportional to $2u_i-u_{i-1}-u_{i+1}$. In matrix form this is $Ku$, where $K$ is the $10\times10$ matrix with $2$ on the diagonal and $-1$ beside it. A basic vibration keeps its shape while its size oscillates, which means $Ku=\lambda u$. The shapes are the eigenvectors of $K$, and in units where mass and spring stiffness equal one, the frequency is $\sqrt\lambda$.
 
-## Limitations
+This matrix has a known answer against which we can check everything:
 
-- Not all matrices are invertible. Those that lack an inverse are termed as singular or degenerate matrices. This poses challenges in numerous matrix methods where the inverse of a matrix is required.
-- Many matrix decomposition methods like LU decomposition, Cholesky decomposition, or QR decomposition, require the matrix to fulfill certain conditions. For instance, LU decomposition without pivoting requires every leading principal submatrix to be non-singular (with row pivoting, $PA = LU$ exists for every square matrix), and Cholesky decomposition requires a symmetric positive definite matrix. Such requirements limit the applicability of these methods.
-- Matrix methods may not always be the most computationally efficient way to solve a given problem, especially for very large matrices. For such cases, iterative methods or approximation methods might be more suitable.
-- Some matrix problems are sensitive because of ill-conditioning, and some algorithms are susceptible to rounding errors. This means small changes in the input can result in large changes in the output, which can lead to significant errors.
-- Most matrix methods assume that the matrix elements are real or complex numbers. However, in some applications (like in computer graphics), the matrix elements can be more complicated objects, which makes these methods less applicable.
+$$
+\lambda_j=4\sin^2\!\left(\frac{j\pi}{22}\right),\qquad j=1,\dots,10.
+$$
+
+The smallest eigenvalue is $0.081014$ and the largest is $3.918986$.
+
+![Shapes of the slowest and fastest vibration, and error curves for power and inverse iteration](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/5_matrices/resources/plots/matrix_methods_chain.svg)
+
+On the left, in the slowest vibration all the masses swing together. In the fastest, neighbours move in opposite directions and strain every spring. On the right are four attempts at finding a single eigenvalue. The table adds the methods that find them all.
+
+| Method | What it finds here | Work | Largest eigenvalue error |
+| --- | --- | --- | --: |
+| Power method | $\lambda_{\max}$ | 111 multiplications | below $10^{-6}$ |
+| Inverse iteration, shift $0$ | $\lambda_{\min}$ | 5 solves | below $10^{-6}$ |
+| Inverse iteration, shift $0.1$ | $\lambda_{\min}$ | 3 solves | below $10^{-6}$ |
+| Characteristic polynomial | all | roots of a degree-10 polynomial | $4\times10^{-11}$ |
+| QR without shifts | all | 158 QR steps | about $10^{-14}$ |
+| QR with shifts | all | 19 QR steps | about $10^{-15}$ |
+| `numpy.linalg.eigh` | all, with eigenvectors | library routine | about $10^{-15}$ |
+
+The iterations in the first three rows started from $(1,2,\dots,10)$ and were stopped when the eigenvalue was correct to $10^{-6}$.
+
+**The gap sets the speed.** The two largest eigenvalues, $3.9190$ and $3.6825$, have a ratio of $0.94$, so the power method crawls. The two smallest have a ratio of $0.26$, so inverse iteration flies, and a shift near the target makes it faster still. For the chain, the slowest vibration is usually the interesting one, which is fortunate.
+
+**The starting vector can fool you.** The red curve is the power method started from $(1,1,\dots,1)$, an innocent-looking choice. It levels off at an error of $0.236$ and converges to $3.6825$, the *second* largest eigenvalue. The start is symmetric about the middle of the chain, the fastest vibration is antisymmetric, and multiplication by $K$ never mixes the two. The residual is small, so nothing looks wrong. This is why the repository starts from random numbers unless told otherwise, and finds $3.9190$.
+
+**Shifts are what make QR practical.** They cut the number of steps from 158 to 19, about two per eigenvalue.
+
+**The polynomial is already behind.** At size ten it has lost about five digits compared with the others. At size twenty it can be useless.
+
+The SVD of $K$ gives the same ten numbers as the eigenvalue methods. That is special to symmetric matrices with positive eigenvalues. In general, singular values and eigenvalues are different things.
+
+## Which method should I use?
+
+Start from the question you are asking.
+
+- *I want to understand what an eigenvalue is, or solve a $2\times2$ problem by hand.* Read [Eigenvalues and eigenvectors](https://github.com/djeada/Numerical-Methods/blob/master/notes/5_matrices/eigenvalues_and_eigenvectors.md).
+- *I will apply the same matrix many times, or want independent modes.* Use the [eigenvalue decomposition](https://github.com/djeada/Numerical-Methods/blob/master/notes/5_matrices/eigen_value_decomposition.md), and check that the eigenvectors are not nearly parallel.
+- *I need one eigenvalue of a very large matrix.* Use the [power method](https://github.com/djeada/Numerical-Methods/blob/master/notes/5_matrices/power_method.md) for the largest. The same note covers inverse iteration, for the smallest or the one nearest a given value.
+- *I need all the eigenvalues of a dense matrix.* Use the [QR method](https://github.com/djeada/Numerical-Methods/blob/master/notes/5_matrices/qr_method.md), in practice through a library.
+- *My matrix is rectangular, or I care about rank, compression or sensitivity.* Use the [singular value decomposition](https://github.com/djeada/Numerical-Methods/blob/master/notes/5_matrices/singular_value_decomposition.md).
+
+Two habits help with all of them. Exploit structure: a symmetric matrix has real eigenvalues, perpendicular eigenvectors and faster, more reliable routines (`eigh` instead of `eig`), and a sparse matrix should be multiplied, not transformed. And check the result: computing $\lVert Av-\lambda v\rVert$, or comparing the product of the factors with $A$, costs almost nothing next to the decomposition itself.

@@ -1,157 +1,136 @@
 # Quadratic Programming
 
-A quadratic program (QP) has a quadratic objective and linear constraints:
+A quadratic program minimizes a quadratic function subject to linear constraints:
 
 $$
-\min_x \frac12x^\top Qx + c^\top x
+\min_x\;q(x)=\tfrac12x^\top Qx+c^\top x\quad\text{subject to}\quad A_{\text{ub}}x\le b_{\text{ub}},\quad A_{\text{eq}}x=b_{\text{eq}} .
 $$
 
-subject to
+It is the simplest problem in which curvature and constraints meet, and it appears everywhere: least squares with bounds, portfolio selection, support vector machines, and as the inner step of solvers for general nonlinear problems. This note solves one small problem in two ways. An **active-set** method guesses which constraints hold with equality and corrects the guess. A **projected gradient** method ignores the constraints, steps downhill, and then moves back to the nearest allowed point. The second is what the repository implements.
+
+We assume that $Q$ is symmetric and positive semidefinite, so the problem is [convex](https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/convex_optimization.md) and any local solution is global.
+
+## The easy cases
+
+Without constraints, set the gradient $Qx+c$ to zero and solve $Qx=-c$.
+
+With equality constraints only, use a [Lagrange multiplier](https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/lagrange_multipliers_and_kkt.md) $\nu$ for each equation. Stationarity is $Qx+c+A^\top\nu=0$, and together with $Ax=b$ this is again a linear system:
 
 $$
-A_{\text{ub}}x\le b_{\text{ub}},
-\qquad A_{\text{eq}}x = b_{\text{eq}}.
+\begin{bmatrix}Q&A^\top\\A&0\end{bmatrix}\begin{bmatrix}x\\\nu\end{bmatrix}=\begin{bmatrix}-c\\b\end{bmatrix}.
 $$
 
-When
+It has a unique solution when the rows of $A$ are independent and $Q$ is positive definite along the directions the constraints leave free. So equality constraints cost one linear solve. The whole difficulty of quadratic programming lies in the inequalities, because we do not know in advance which of them matter.
+
+## The example
 
 $$
-Q\succeq0,
+\min\;x_1^2+4x_2^2-8x_1-16x_2\quad\text{subject to}\quad x_1+x_2\le3,\quad x_1\ge0,\quad x_2\ge0 .
 $$
 
-the problem is convex.
+Here $Q=\operatorname{diag}(2,8)$ and $c=(-8,-16)$. Completing squares, $q=(x_1-4)^2+4(x_2-2)^2-32$, so the unconstrained minimum is at $(4,2)$, outside the triangle of allowed points.
 
-## Unconstrained solution
+![An active-set method and projected gradient on the same quadratic program](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/8_optimization/resources/plots/qp_two_methods.svg)
 
-If $Q$ is positive definite and there are no constraints, stationarity gives
+## Active set: guess, solve, correct
 
-$$
-Qx^* + c = 0,
-$$
+If we knew which inequalities are active, meaning satisfied with equality at the solution, we could treat them as equations, drop the rest and solve one linear system. An active-set method maintains such a guess, the *working set*, and improves it. The right panel follows the calculation, starting at $(0,0)$ with working set $\{x_1=0,\;x_2=0\}$.
 
-so
+**Step 1.** The point cannot move, so inspect the multipliers. The gradient is $(-8,-16)$. Writing the constraints as $-x_1\le0$ and $-x_2\le0$, stationarity requires $-8-\lambda_1=0$ and $-16-\lambda_2=0$, so $\lambda_1=-8$ and $\lambda_2=-16$. A negative multiplier says that leaving the constraint would lower the objective. Drop the worst, $x_2=0$.
 
-$$
-Qx^* = -c.
-$$
+**Step 2.** Minimize along $x_1=0$. Only $4x_2^2-16x_2$ remains, with minimum at $x_2=2$. The point $(0,2)$ is feasible, so go there. The gradient is now $(-8,0)$ and the remaining multiplier is still $-8$. Drop $x_1=0$ too.
 
-Again, solve this system directly rather than forming $Q^{-1}$.
+**Step 3.** With an empty working set the target is the unconstrained minimum $(4,2)$. Moving from $(0,2)$ in direction $(4,0)$, the constraint $x_1+x_2\le3$ stops us after a fraction $\tfrac14$ of the step, at $(1,2)$. Add that constraint to the working set.
 
-## Projected gradient idea
-
-For a convex feasible set $C$, projected gradient descent uses
+**Step 4.** Minimize subject to $x_1+x_2=3$. The equations are
 
 $$
-y_k = x_k - \alpha\nabla f(x_k),
+2x_1-8+\lambda=0,\qquad8x_2-16+\lambda=0,\qquad x_1+x_2=3 .
 $$
 
-then
+Subtracting the first two gives $x_2=1+x_1/4$. Then $\tfrac54x_1=2$, so $x=(1.6,1.4)$ and $\lambda=8-3.2=4.8$. The point is feasible and the multiplier is positive. Nothing can be improved, and we are done, with $q=-24.8$.
+
+The answer is exact, up to rounding, after a finite number of linear solves. In the worst case the number of working sets to visit grows exponentially, but in practice it is modest, and a good initial guess, for instance from a similar problem solved a moment ago, can reduce it to a few.
+
+## Projected gradient: step, then project
+
+The second method needs no bookkeeping. Take an ordinary gradient step and replace the result by the closest feasible point:
 
 $$
-x_{k+1} = \Pi_C(y_k),
+x_{k+1}=\Pi_C\big(x_k-\alpha(Qx_k+c)\big),\qquad\Pi_C(y)=\underset{z\in C}{\operatorname{arg\,min}}\;\|z-y\| .
 $$
 
-where $\Pi_C$ denotes Euclidean projection.
+The repository uses $\alpha=1/\lambda_{\max}(Q)$, the reciprocal of the largest curvature. In our example $\alpha=\tfrac18$. Projecting onto the half-plane $x_1+x_2\le3$ just subtracts half of the excess from each coordinate. From $(0,0)$:
 
-![Gradient step followed by projection to a feasible set](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/8_optimization/resources/plots/quadratic_programming_projection.svg)
+| $k$ | $x_k$ | trial point | excess over $3$ | distance to solution |
+| --: | --- | --- | --: | --: |
+| $0$ | $(0,\;0)$ | $(1,\;2)$ | $0$ | $2.1260$ |
+| $1$ | $(1,\;2)$ | $(1.75,\;2)$ | $0.75$ | $0.8485$ |
+| $2$ | $(1.375,\;1.625)$ | $(2.0313,\;2)$ | $1.0313$ | $0.3182$ |
+| $3$ | $(1.5156,\;1.4844)$ | $(2.1367,\;2)$ | $1.1367$ | $0.1193$ |
 
-The repository implementation uses this idea in a simplified form: it takes a gradient step and then projects onto the feasible polyhedron with Dykstra's algorithm, which cycles through the individual half-spaces and the affine equality set and carries correction terms between sweeps.
+In the left panel, the open circles are the trial points. Each lies off the wall, and its projection slides the iterate further along the wall toward the star.
 
-## Step size for a quadratic
+### How fast it converges
 
-For
+From $k=1$ on, the iterates stay on the wall, so only movement along $d=(1,-1)/\sqrt2$ matters. The curvature in that direction is $d^\top Qd=(2+8)/2=5$. Gradient descent with step $\tfrac18$ therefore shrinks the error by $1-\tfrac58=0.375$ per iteration. The table agrees: $0.3182/0.8485=0.375$.
 
-$$
-f(x) = \frac12x^\top Qx + c^\top x,
-$$
+![Error of projected gradient against iteration, matching the predicted factor](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/8_optimization/resources/plots/qp_convergence.svg)
 
-the gradient is
+The convergence is steady but never finishes, in contrast to the active-set method. If the curvatures along the wall and across it were very different, it would also be slow.
 
-$$
-\nabla f(x) = Qx + c.
-$$
+### Why projecting does no harm
 
-If $Q\succeq0$, the largest eigenvalue $\lambda_{\max}(Q)=\|Q\|_2$ is a Lipschitz constant $L$ for the gradient. The fixed step used by the repository is therefore
-
-$$
-\alpha = \frac{1}{L} = \frac{1}{\|Q\|_2}.
-$$
-
-If $Q$ is numerically zero the problem is a linear program: the gradient is constant, there is no curvature from which to derive a step, and the routine raises an error instead of guessing a step. Use a linear programming solver in that case.
-
-### What projection must compute
-
-Euclidean projection onto a nonempty closed convex set solves
+It is not obvious that $q$ still decreases after the correction. Let $g=Qx+c$, $z=\Pi_C(x-\alpha g)$ and $d=z-x$. Since $z$ is the nearest point of $C$ to $x-\alpha g$, the direction from $z$ to any feasible point makes an angle of at least $90^\circ$ with the direction from $z$ to $x-\alpha g$. Applied to the feasible point $x$:
 
 $$
-\Pi_C(y)=\underset{z\in C}{\operatorname{arg\,min}}\ \tfrac12\|z-y\|_2^2.
+(x-\alpha g-z)^\top(x-z)\le0\quad\Longrightarrow\quad g^\top d\le-\frac{\|d\|^2}{\alpha}.
 $$
 
-For a half-space $a^\top z\leq b$ with $a\ne0$,
+Because no curvature exceeds $L=\lambda_{\max}(Q)$,
 
 $$
-\Pi(y)=y-\frac{\max(a^\top y-b,0)}{\|a\|_2^2}a.
+q(z)\le q(x)+g^\top d+\frac L2\|d\|^2\le q(x)-\left(\frac1\alpha-\frac L2\right)\|d\|^2 .
 $$
 
-For full-row-rank equalities $Az=b$, it is $y-A^\top(AA^\top)^{-1}(Ay-b)$, evaluated through a linear solve. A single pass through several such sets can violate a set visited earlier. Dykstra's algorithm stores a correction for each set: add the stored correction before projecting, then replace it by the difference between that corrected input and its projection. Repeated sweeps converge to the projection onto the intersection under the standard nonempty closed convex assumptions.
+So $q$ decreases for any $\alpha<2/L$ unless $d=0$, and $d=0$ happens exactly at a solution. The proof relies on $z$ being the *nearest* feasible point. Just any feasible point will not do.
 
-The projected-gradient stopping quantity is
+## Projecting onto several constraints
 
-$$
-G_\alpha(x)=\frac{x-\Pi_C(x-\alpha\nabla f(x))}{\alpha}.
-$$
+Projection onto one half-space $a^\top z\le b$ is a formula: subtract $\max(a^\top y-b,\,0)\,a/\|a\|^2$. Projection onto an intersection is harder. Repeating the single projections in turn finds *a* feasible point, usually not the nearest.
 
-For a feasible $x$ and convex differentiable $f$, $G_\alpha(x)=0$ is equivalent to the first-order constrained optimality condition. The ordinary gradient need not vanish. For example, minimizing $x^2/2$ over $x\geq1$ gives $x^*=1$: its gradient is $1$, while projection sends the trial point $0$ back to $1$ and the gradient mapping is zero.
+Take $C=\{x_1+x_2\le1,\;x_2\le0\}$ and $y=(0,3)$. The first projection gives $(-1,2)$, the second $(-1,0)$, which is feasible, so the process stops there. But the nearest feasible point is $(0,0)$, at distance $3$ rather than $\sqrt{10}\approx3.16$.
 
-Positive semidefiniteness alone does not ensure a finite optimum. The unconstrained problem with $Q=\operatorname{diag}(1,0)$ and $c=(0,-1)^\top$ is convex but unbounded below in its second coordinate. Feasibility and attainment remain separate requirements.
+![Cyclic projections stop early, Dykstra's algorithm reaches the nearest point](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/8_optimization/resources/plots/qp_dykstra.svg)
 
-### Why the projected step can decrease the objective
+**Dykstra's algorithm** repairs this with a small memory. For each constraint it remembers the correction that the constraint applied last time, and undoes it before projecting again. In the second sweep it adds $(1,1)$ back to $(-1,0)$ and gets $(0,1)$. That point needs no push from the first constraint, and the second one, after its own correction of $2$ is restored, sends it to $(0,0)$. The first constraint's push was only provisional; since the second constraint made it unnecessary, it is withdrawn.
 
-Let the current point $x$ be feasible, put $z=\Pi_C(x-\alpha g)$, and write $d=z-x$. The projection's first-order condition, tested against the feasible point $x$, gives $g^\top d\leq-\|d\|_2^2/\alpha$. Combining this with the $L$-smooth upper bound yields
+Knowing when to stop takes care. The iterate can rest at a feasible but wrong point for several sweeps while the stored corrections are still changing. Projecting $(2,-6)$ onto $\{-2x_1-2x_2\le1,\;3x_1+x_2\le1,\;2x_1-2x_2\le1\}$ shows it: sweeps 2 to 5 all end at $(0.3,-0.2)$, and sweep 6 jumps to the correct answer $(0,-0.5)$. The implementation therefore stops only when the point *and* the corrections have settled.
 
-$$
-f(z)\leq f(x)-\left(\frac1\alpha-\frac L2\right)\|d\|_2^2.
-$$
+## In code
 
-Thus an exact projected step decreases a nonstationary objective for $0<\alpha<2/L$. The common choice $\alpha=1/L$ leaves a convenient margin. This argument explains why the projection must be the nearest feasible point, rather than an arbitrary feasible repair, and why an inaccurate inner projection can affect the outer convergence. It does not require the ordinary gradient to vanish at a boundary solution.
+```python
+L = float(np.max(eigenvalues))
+alpha = 1.0 / L
+for iteration in range(max_iterations):
+    x_new = x - alpha * (Q @ x + c)
+    x_new = _project_feasible(x_new, A_ub, b_ub, A_eq, b_eq, tol)
+    if np.linalg.norm(x_new - x) <= tol * size:
+        return x_new
+    x = x_new
+```
 
-## KKT system for equality-constrained QP
+This is condensed. The real code first scales every constraint row to length one, so that a violation is a distance, and skips the projection when there are no constraints. The tolerance is relative to the size of the points visited, so the units of $x$ do not matter. Bounds such as $x\ge0$ must be passed as rows of `A_ub`; unlike the repository's [linear programming](https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/linear_programming.md) solver, this one does not assume them.
 
-For
+- [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/8_optimization/convex_optimization/implementation/convex_optimization.py)
+- [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/8_optimization/convex_optimization/examples/example.ipynb)
 
-$$
-Ax = b,
-$$
+## When there is no answer
 
-the optimality equations are
+A positive semidefinite $Q$ does not guarantee a minimum. With $Q=\operatorname{diag}(1,0)$ and $c=(0,-1)$ the objective $\tfrac12x_1^2-x_2$ falls forever as $x_2$ grows. The solver takes unit steps in that direction until it reaches its iteration limit and raises an error. If $Q$ has a negative eigenvalue the problem is not convex, and the code refuses it at once. (A $Q$ that is not symmetric is no obstacle: $x^\top Qx$ depends only on $\tfrac12(Q+Q^\top)$, and the code uses that.) If $Q$ is zero the problem is a linear program, with no curvature to set the step, and that is refused too.
 
-$$
-Qx + c + A^\top\nu = 0,
-$$
+With contradictory constraints there is no point to project onto. Take $x\le1$ and $x\ge3$: the sweeps go back and forth between the two walls while the stored corrections grow without end. After 5,000 sweeps the implementation gives up and raises an error with the violation that remains, here $2$. This is strong evidence, but not a proof. Two walls that meet at a very sharp angle can slow Dykstra's algorithm so much that a feasible problem is reported in the same way. Phase I of the [simplex method](https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/linear_programming.md) settles the question exactly.
 
-$$
-Ax = b.
-$$
+## Which method to use
 
-Together they form
-
-$$
-\begin{bmatrix}
-Q&A^\top\\
-A&0
-\end{bmatrix}
-\begin{bmatrix}
-x\\
-\nu
-\end{bmatrix} =
-\begin{bmatrix}
--c\\
-b
-\end{bmatrix}.
-$$
-
-This linear-algebra viewpoint is central to active-set and interior-point methods.
-
-## Numerical caveats
-
-A single cyclic projection sweep need not even leave a feasible point. Repeated uncorrected projections can reach a feasible point that is not the nearest one, which changes the projected-gradient algorithm. Dykstra's correction terms recover the true projection in the limit; a finite inner solve must monitor feasibility and projection accuracy. Convergence can be slow when constraint sets meet at unfavorable angles, so large or difficult QPs often benefit from a dedicated solver. The equality KKT system is nonsingular, for example, when $A$ has full row rank and $Q$ is positive definite on $\ker A$; full positive definiteness of $Q$ is sufficient but stronger than necessary.
+For a small dense problem where accuracy matters, use an active-set solver. It gives exact answers, tells you which constraints bind, and restarts well when the data change slightly. For large sparse problems, interior-point methods are the usual choice. Projected gradient makes sense when the projection is cheap, as for simple bounds or a ball, and moderate accuracy is enough. With general linear constraints each projection is itself an iterative computation, so here it serves mainly to make the geometry visible.

@@ -1,102 +1,59 @@
-import numpy as np
+"""Where three global methods spend the same number of evaluations.
+
+A grid spreads its points evenly, while annealing and the genetic algorithm
+gather in the promising region. Run from any folder: python plot.py
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+import numpy as np
+
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[4] / "tools")]
+
+from implementation.global_optimization import genetic_algorithm, grid_search, simulated_annealing
+from numviz import C, use_style
+
+BOX = [(-5.12, 5.12)] * 2
+CENTRE = np.array([1.7, -2.3])
 
 
-def simulated_annealing(f, bounds, x0=None, T0=10.0, cooling_rate=0.95,
-                        sigma=0.5, max_iterations=10000, seed=None):
-    """
-    Minimize a function using simulated annealing.
+def rastrigin(x):
+    """Rippled bowl whose lowest valley, f = 0, is at CENTRE."""
+    u = x - CENTRE
+    return u @ u + 10 * (u.size - np.cos(2 * np.pi * u).sum())
 
-    Parameters:
-        f (callable): Objective function.
-        bounds (list): List of (min, max) bounds for each dimension.
-        x0 (numpy.ndarray): Initial point.
-        T0 (float): Initial temperature.
-        cooling_rate (float): Temperature cooling rate per iteration.
-        sigma (float): Standard deviation of random perturbation.
-        max_iterations (int): Maximum number of iterations.
-        seed (int): Random seed for reproducibility.
 
-    Returns:
-        best_x (numpy.ndarray): Best solution found.
-        best_f (float): Best objective value found.
-        history (list): List of (x, f_val) at each iteration.
-    """
-    rng = np.random.default_rng(seed)
-    dim = len(bounds)
+def main():
+    use_style()
+    t = np.linspace(*BOX[0], 200)
+    background = np.array([[rastrigin(np.array([a, b])) for a in t] for b in t])
+    methods = {
+        "Grid": lambda f: grid_search(f, BOX, n_points=31),
+        "Simulated annealing": lambda f: simulated_annealing(f, BOX, max_iterations=920, seed=1),
+        "Genetic algorithm": lambda f: genetic_algorithm(f, BOX, pop_size=40, n_generations=23, seed=1),
+    }
+    fig, axes = plt.subplots(1, 3, figsize=(12.6, 4.7), sharey=True)
+    for ax, (name, solve) in zip(axes, methods.items()):
+        seen = []
 
-    if x0 is None:
-        x0 = np.array([rng.uniform(lo, hi) for lo, hi in bounds])
+        def recorded(x):
+            seen.append(x.copy())
+            return rastrigin(x)
 
-    x = x0.copy()
-    f_x = f(x)
-    best_x = x.copy()
-    best_f = f_x
-    history = [(x.copy(), f_x)]
-
-    T = T0
-    for _ in range(max_iterations):
-        # Perturb and clip to bounds
-        x_new = x + rng.normal(0, sigma, size=dim)
-        for d in range(dim):
-            x_new[d] = np.clip(x_new[d], bounds[d][0], bounds[d][1])
-
-        f_new = f(x_new)
-        delta = f_new - f_x
-
-        MIN_TEMPERATURE = 1e-300
-        if delta < 0 or rng.random() < np.exp(-delta / max(T, MIN_TEMPERATURE)):
-            x = x_new
-            f_x = f_new
-            if f_x < best_f:
-                best_x = x.copy()
-                best_f = f_x
-
-        history.append((x.copy(), f_x))
-        T *= cooling_rate
-
-    return best_x, best_f, history
+        best, value = solve(recorded)
+        print(f"{name:20s} {len(seen)} evaluations, best f = {value:.3f} at {best.round(2)}")
+        ax.contourf(t, t, background, levels=12, cmap="Greys", alpha=0.45)
+        ax.plot(*np.array(seen).T, "o", color=C.orange, ms=2.5, alpha=0.7, mec="none")
+        ax.plot(*CENTRE, "*", color=C.ink, ms=14, mfc="none", mew=1.5)
+        ax.set(xlabel="$x_1$", aspect="equal", title=f"{name}: best f = {value:.3f}")
+        ax.grid(False)
+    axes[0].set_ylabel("$x_2$")
+    fig.tight_layout()
+    plt.show()
 
 
 if __name__ == "__main__":
-    # Rastrigin function (multi-modal)
-    def rastrigin(x):
-        A = 10
-        return A * len(x) + np.sum(x ** 2 - A * np.cos(2 * np.pi * x))
-
-    bounds = [(-5.12, 5.12), (-5.12, 5.12)]
-    x0 = np.array([4.0, 4.0])
-    best_x, best_f, history = simulated_annealing(
-        rastrigin, bounds, x0=x0, T0=20.0, cooling_rate=0.999,
-        sigma=0.3, max_iterations=20000, seed=42,
-    )
-
-    print(f"Best solution: ({best_x[0]:.6f}, {best_x[1]:.6f})")
-    print(f"Best value:    {best_f:.6f}")
-
-    # Plot the Rastrigin surface with SA path
-    x_range = np.linspace(-5.12, 5.12, 300)
-    y_range = np.linspace(-5.12, 5.12, 300)
-    X, Y = np.meshgrid(x_range, y_range)
-    Z = 20 + X ** 2 + Y ** 2 - 10 * (np.cos(2 * np.pi * X) + np.cos(2 * np.pi * Y))
-
-    fig, ax = plt.subplots(figsize=(9, 7))
-    contour = ax.contourf(X, Y, Z, levels=40, cmap="viridis", alpha=0.8)
-    plt.colorbar(contour, ax=ax, label="$f(x, y)$")
-
-    # Plot SA path (subsample for clarity)
-    positions = np.array([h[0] for h in history])
-    step = max(1, len(positions) // 500)
-    ax.plot(
-        positions[::step, 0], positions[::step, 1],
-        "w.-", markersize=1, linewidth=0.5, alpha=0.6, label="SA path",
-    )
-    ax.plot(x0[0], x0[1], "wo", markersize=10, label="Start")
-    ax.plot(best_x[0], best_x[1], "r*", markersize=18, zorder=5, label="Best found")
-
-    ax.set_xlabel("$x$", fontsize=14)
-    ax.set_ylabel("$y$", fontsize=14)
-    ax.set_title("Simulated Annealing on Rastrigin Function", fontsize=16)
-    ax.legend(fontsize=11, loc="upper left")
-    plt.tight_layout()
-    plt.show()
+    main()

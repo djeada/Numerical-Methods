@@ -1,46 +1,46 @@
-"""
-Fit a third order polynomial to fit a curve to the given data point:
+"""Residuals show what the fitted curve hides.
 
-A(-9, -2)
-B(-5, 3)
-C(-2.5, 0)
-D(4, 5)
-F(7, 11)
+A braking distance grows with the square of the speed. A straight line through
+the measurements looks acceptable, but its residuals form a clear arch. After a
+fit of degree 2 only irregular scatter remains.
+
+Run: python example.py
 """
-import numpy as np
-import matplotlib.pyplot as plt
-import os
+
 import sys
+from pathlib import Path
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), os.pardir))
+import matplotlib.pyplot as plt
+import numpy as np
+
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[4] / "tools")]
 from implementation.polynomial_regression import polynomial_regression
+from numviz import C, use_style
 
 
-# Define the data
-x = np.array([-9, -5, -2.5, 4, 7])
-y = np.array([-2, 3, 0, 5, 11])
+def main():
+    use_style()
+    rng = np.random.default_rng(3)
+    speed = np.arange(8.0, 37.0, 2.0)  # metres per second
+    distance = 0.8 * speed + speed**2 / 14 + rng.normal(0, 1.5, speed.size)
 
-# Plot the raw data
-plt.scatter(x, y, s=200, marker="P", color="black", label="Raw data")
-plt.xlabel("x")
-plt.ylabel("y")
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.3), layout="constrained")
+    axes[0].plot(speed, distance, "o", color=C.ink, ms=5, label="measurements")
+    axes[1].axhline(0, color=C.gray, lw=1.2)
+    for degree, color in ((1, C.red), (2, C.orange)):
+        # Coefficients come constant term first, as polyval in this module expects.
+        fitted = np.polynomial.polynomial.polyval(speed, polynomial_regression(speed, distance, degree))
+        residual = distance - fitted
+        print(f"degree {degree}: root-mean-square residual {np.sqrt(np.mean(residual**2)):.2f} m")
+        axes[0].plot(speed, fitted, color=color, label=f"degree {degree}")
+        axes[1].plot(speed, residual, "o-", color=color, lw=1.2, ms=5, label=f"degree {degree}")
+    axes[0].set(xlabel="speed (m/s)", ylabel="stopping distance (m)", title="Both fits look reasonable")
+    axes[1].set(xlabel="speed (m/s)", ylabel="residual (m)", title="The residuals tell them apart")
+    axes[0].legend()
+    axes[1].legend(loc="upper center")
+    plt.show()
 
-# Create the domain
-x_domain = np.linspace(1.1 * min(x), 1.1 * max(x), 100)
 
-# Create the model and show the predictions for djeada implementation
-coefficients = polynomial_regression(x, y, 3)
-y_prediction = sum(
-    coefficient * x_domain**power
-    for power, coefficient in enumerate(coefficients)
-)
-plt.plot(x_domain, y_prediction, label="Polynomial regression implementation")
-
-# Create the model and show the predictions for numpy implementation
-model = np.poly1d(np.polyfit(x, y, 3))
-y_prediction_numpy = model(x_domain)
-plt.plot(x_domain, y_prediction_numpy, "--", label="Polynomial regression numpy")
-
-# Add a legend and show the plot
-plt.legend(loc="best")
-plt.show()
+if __name__ == "__main__":
+    main()

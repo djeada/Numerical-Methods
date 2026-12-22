@@ -256,3 +256,34 @@ def test_heun_method_step_count_with_float_ratio():
     t, y = heun_method(f, 0.0, np.array([0.0]), 0.07, 0.01)
     assert len(t) == 8
     assert t[-1] == 0.07
+
+
+def test_heun_method_f_may_return_a_list_or_reuse_an_array():
+    out = np.zeros(2)
+
+    def reusing(t, y):
+        out[0], out[1] = y[1], -y[0]
+        return out
+
+    y0 = np.array([1, 0])
+    _, expected = heun_method(lambda t, y: np.array([y[1], -y[0]]), 0.0, y0, 1.0, 0.1)
+    _, listed = heun_method(lambda t, y: [y[1], -y[0]], 0.0, y0, 1.0, 0.1)
+    _, reused = heun_method(reusing, 0.0, y0, 1.0, 0.1)
+    assert np.array_equal(listed, expected)
+    assert np.array_equal(reused, expected)
+    assert np.array_equal(y0, [1, 0])
+
+
+def test_heun_method_f_changing_its_argument():
+    def in_place(t, y):
+        y *= -2
+        return y
+
+    _, y = heun_method(in_place, 0.0, [1.0], 1.0, 0.1)
+    assert np.array_equal(y, heun_method(lambda t, y: -2 * y, 0.0, [1.0], 1.0, 0.1)[1])
+
+
+def test_heun_method_complex_solution():
+    for start in ([1.0], np.array([1.0 + 0j])):
+        _, y = heun_method(lambda t, y: 1j * y, 0.0, start, 1.0, 0.001)
+        assert abs(y[-1] - np.exp(1j)) < 1e-3

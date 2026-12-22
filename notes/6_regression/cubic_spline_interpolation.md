@@ -1,336 +1,158 @@
 # Cubic Spline Interpolation
 
-A cubic spline interpolates data with a sequence of cubic polynomials rather than one high-degree polynomial across the entire interval.
+Before computers, ship designers drew smooth hull lines with a thin flexible strip of wood called a spline. They pinned it at a few points and let it settle. The strip passes through every pin, and between the pins it bends as little as it can.
 
-For ordered nodes
+A cubic spline is the mathematical version of that strip. It uses a separate cubic on each interval and joins them so well that the eye cannot find the seams. It avoids the corners of [linear interpolation](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/linear_interpolation.md) and the wild swings of a [single high-degree polynomial](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/lagrange_polynomial_interpolation.md), and it costs hardly more than either.
 
-$$
-x_0<x_1<\cdots<x_n,
-$$
+## What we ask for
 
-one cubic is used on each interval
+Let $x_0<x_1<\cdots<x_n$ be the *knots* with values $y_i$, and let $h_i=x_{i+1}-x_i$ be the interval widths. On each of the $n$ intervals we use a cubic $S_i(x)$, which has four coefficients, so there are $4n$ unknowns in total. We require that
 
-$$
-[x_i,x_{i+1}].
-$$
+- each piece hits the data at both of its ends, which gives $2n$ equations;
+- neighbouring pieces have equal slopes at the $n-1$ interior knots;
+- neighbouring pieces have equal second derivatives there as well.
 
-The pieces are joined so that the function, first derivative, and second derivative are continuous at every interior knot. The result is a smooth curve with local low-degree behavior.
+That is $2n+2(n-1)=4n-2$ equations, two fewer than needed. The missing two are a choice about the ends. The *natural* spline sets $S''(x_0)=S''(x_n)=0$. This is what a wooden strip does beyond its last pin: nothing bends it there, so it runs straight. Note that the *curvature* is zero at the ends, not the slope.
 
-![Natural cubic spline through irregularly spaced knots](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/cubic_spline_piecewise_curve.svg)
+## From $4n$ unknowns to a small linear system
 
-## Why use piecewise cubics?
-
-A straight-line interpolant is simple and local, but it has slope discontinuities at the nodes. A single high-degree polynomial is smooth, but it can oscillate strongly and becomes increasingly sensitive as the number of nodes grows.
-
-Cubic splines occupy a useful middle ground:
-
-- each segment has low degree;
-- the full interpolant is smooth;
-- the linear system has a sparse tridiagonal structure;
-- after setup, evaluating one query requires only one cubic segment.
-
-## Segment definition
-
-On interval $[x_i,x_{i+1}]$, write
+Solving for $4n$ coefficients at once would work, but there is a neater route. Take as unknowns the second derivatives at the knots,
 
 $$
-S_i(x) = a_i + b_i(x - x_i) + c_i(x - x_i)^2 + d_i(x - x_i)^3.
+M_i=S''(x_i).
 $$
 
-For $n$ intervals there are $4n$ segment coefficients.
-
-They are determined by four types of conditions.
-
-### 1. Interpolation
-
-Each segment matches its endpoint values:
+A cubic has a straight line as its second derivative, so once we know $M_i$ and $M_{i+1}$ we know $S''$ on the whole interval by linear interpolation:
 
 $$
-S_i(x_i) = y_i,
-\qquad S_i(x_{i+1}) = y_{i+1}.
+S_i''(x)=M_i\,\frac{x_{i+1}-x}{h_i}+M_{i+1}\,\frac{x-x_i}{h_i}.
 $$
 
-### 2. First-derivative continuity
-
-At an interior knot,
+This already makes the second derivatives agree at the knots. Integrate twice. The two integration constants are fixed by the two end values $y_i$ and $y_{i+1}$, and the result is
 
 $$
-S_{i-1}'(x_i) = S_i'(x_i).
+\begin{aligned}
+S_i(x)={}&\frac{M_i}{6h_i}(x_{i+1}-x)^3+\frac{M_{i+1}}{6h_i}(x-x_i)^3\\
+&+\Bigl(y_i-\frac{M_ih_i^2}{6}\Bigr)\frac{x_{i+1}-x}{h_i}+\Bigl(y_{i+1}-\frac{M_{i+1}h_i^2}{6}\Bigr)\frac{x-x_i}{h_i}.
+\end{aligned}
 $$
 
-### 3. Second-derivative continuity
+To check the value at $x=x_i$, note that the first cubic term equals $M_ih_i^2/6$, which cancels the correction next to $y_i$ and leaves $y_i$.
 
-Also require
-
-$$
-S_{i-1}''(x_i) = S_i''(x_i).
-$$
-
-### 4. Two boundary conditions
-
-The interior conditions alone do not uniquely determine the spline. Two endpoint conditions are required.
-
-This note focuses on the **natural spline**:
+Only the slopes remain. Let $d_i=(y_{i+1}-y_i)/h_i$ be the slope of the chord. Differentiating at the two ends gives
 
 $$
-S''(x_0) = 0,
-\qquad S''(x_n) = 0.
+S_i'(x_i)=d_i-\frac{h_i}{6}(2M_i+M_{i+1}),\qquad
+S_i'(x_{i+1})=d_i+\frac{h_i}{6}(M_i+2M_{i+1}).
 $$
 
-Other common choices are clamped, periodic, and not-a-knot boundary conditions.
-
-A natural boundary condition sets the endpoint **curvature** to zero; it does not set the endpoint slope to zero.
-
-## Solving with knot second derivatives
-
-A convenient derivation introduces
+At knot $x_i$ the piece on the left ends with slope $S_{i-1}'(x_i)$ and the piece on the right starts with $S_i'(x_i)$. Set them equal, collect the $M$ terms and multiply by six:
 
 $$
-M_i = S''(x_i).
+h_{i-1}M_{i-1}+2(h_{i-1}+h_i)M_i+h_iM_{i+1}=6\,(d_i-d_{i-1}),\qquad i=1,\ldots,n-1.
 $$
 
-Let
+The right-hand side is the change in chord slope at the knot. Where the data run straight it is zero and nothing forces the curve to bend.
 
-$$
-h_i = x_{i+1} - x_i.
-$$
-
-For a natural spline,
-
-$$
-M_0 = 0,
-\qquad M_n = 0.
-$$
-
-The interior second derivatives satisfy the tridiagonal equations
-
-$$
-h_{i-1}M_{i-1} + 2(h_{i-1} + h_i)M_i + h_iM_{i+1} = 6
-\left[\frac{y_{i+1}-y_i}{h_i} - \frac{y_i-y_{i-1}}{h_{i-1}} \right]
-$$
-
-for
-
-$$
-i = 1,\ldots,n - 1.
-$$
-
-The right-hand side measures the change in neighboring secant slopes. If the data are locally close to a straight line, that difference is small; if the slope changes strongly, the spline needs more curvature.
-
-### Deriving the tridiagonal system
-
-A cubic has a linear second derivative. Interpolating that derivative between its endpoint values gives
-
-$$
-S_i''(x)=M_i\frac{x_{i+1}-x}{h_i}+M_{i+1}\frac{x-x_i}{h_i}.
-$$
-
-Integrate twice and choose the integration constants so that $S_i(x_i)=y_i$ and $S_i(x_{i+1})=y_{i+1}$. The endpoint first derivatives are then
-
-$$
-S_i'(x_i)=\frac{y_{i+1}-y_i}{h_i}-\frac{h_i}{6}(2M_i+M_{i+1}),
-$$
-
-$$
-S_i'(x_{i+1})=\frac{y_{i+1}-y_i}{h_i}+\frac{h_i}{6}(M_i+2M_{i+1}).
-$$
-
-Equating $S_{i-1}'(x_i)$ and $S_i'(x_i)$ and multiplying by six produces the displayed tridiagonal equation. Only three neighboring curvatures appear, explaining the sparse structure.
-
-Counting conditions gives the same result: the $2n$ endpoint-value conditions, $n-1$ first-derivative matches, and $n-1$ second-derivative matches total $4n-2$. The two boundary conditions supply the remaining equations for the $4n$ coefficients. With positive interval widths, the natural-spline interior matrix is strictly diagonally dominant, which supports a pivot-free tridiagonal solve.
-
-## Recovering the cubic coefficients
-
-Once the $M_i$ values are known,
-
-$$
-a_i = y_i,
-$$
-
-$$
-b_i = \frac{y_{i+1}-y_i}{h_i} - \frac{h_i}{6}(2M_i + M_{i+1}),
-$$
-
-$$
-c_i = \frac{M_i}{2},
-$$
-
-and
-
-$$
-d_i = \frac{M_{i+1}-M_i}{6h_i}.
-$$
-
-Thus
-
-$$
-S_i(x) = a_i + b_i\Delta x + c_i\Delta x^2 + d_i\Delta x^3,
-\qquad \Delta x = x - x_i.
-$$
-
-## Why the joins are smooth
-
-The second derivative on a segment is
-
-$$
-S_i''(x) = 2c_i + 6d_i(x - x_i).
-$$
-
-At the left endpoint,
-
-$$
-S_i''(x_i) = 2c_i = M_i.
-$$
-
-At the right endpoint,
-
-$$
-S_i''(x_{i+1}) = 2c_i + 6d_ih_i = M_{i+1}.
-$$
-
-Adjacent segments therefore share the same second derivative at each knot. The tridiagonal system was derived from the matching of the first derivatives, so those are continuous as well.
-
-![First and second derivatives of a natural cubic spline](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/cubic_spline_derivatives.svg)
+Each equation involves only three neighbouring unknowns, so the matrix is *tridiagonal*. Its diagonal entry $2(h_{i-1}+h_i)$ is twice the sum of the other two in the row. This diagonal dominance guarantees a unique solution, and it lets elimination run without row exchanges.
 
 ## Worked example
 
-Use
+Fit a natural spline to
+
+| $x$ | $0$ | $1$ | $2$ | $4$ | $5$ |
+| --- | --: | --: | --: | --: | --: |
+| $y$ | $0$ | $2$ | $1$ | $3$ | $2$ |
+
+**Step 1: widths and chord slopes.** The widths are $h=(1,1,2,1)$ and the slopes are $d=(2,-1,1,-1)$.
+
+**Step 2: set up the system.** With $M_0=M_4=0$, the three interior equations are
 
 $$
-(0,0),
-\qquad(1,0.5),
-\qquad(2,0).
+\begin{bmatrix}4&1&0\\1&6&2\\0&2&6\end{bmatrix}
+\begin{bmatrix}M_1\\M_2\\M_3\end{bmatrix}
+=6\begin{bmatrix}-1-2\\1-(-1)\\-1-1\end{bmatrix}
+=\begin{bmatrix}-18\\12\\-12\end{bmatrix}.
 $$
 
-Both intervals have width
+**Step 3: eliminate downward.** Subtract $\tfrac14$ of row 1 from row 2, which becomes $5.75M_2+2M_3=16.5$. Subtract $2/5.75$ of this from row 3, which becomes $5.304348M_3=-17.739130$.
+
+**Step 4: substitute back.**
 
 $$
-h_0 = h_1 = 1.
+M_3=-3.344262,\qquad M_2=\frac{16.5-2M_3}{5.75}=4.032787,\qquad M_1=\frac{-18-M_2}{4}=-5.508197.
 $$
 
-For a natural spline,
+**Step 5: evaluate.** For $x=3$, the middle of the third interval, $h_2=2$ and all distances to the knots are $1$, so
 
 $$
-M_0 = M_2 = 0.
+S(3)=\frac{M_2+M_3}{12}+\frac12\Bigl(1-\frac{4M_2}{6}\Bigr)+\frac12\Bigl(3-\frac{4M_3}{6}\Bigr)=1.827869.
 $$
 
-The only interior equation is
+A straight line between the two knots would give $2$. SciPy's `CubicSpline` with `bc_type="natural"` returns the same $M_i$ and the same value.
+
+![The worked spline with its slope and piecewise linear curvature](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/cubic_spline_joins.svg)
+
+The colours alternate between the four cubics. In the top two panels the joins cannot be seen. In the bottom panel the curvature is visibly a chain of straight segments through the $M_i$ we just computed, zero at both ends. The third derivative therefore jumps at the knots. That jump is the only trace of the seams.
+
+## The least bent curve
+
+The claim about the wooden strip can be proved. Among all twice-differentiable curves through the data, the natural spline has the smallest value of $\int (g'')^2\,dx$, a measure of total bending.
+
+Let $g$ be any other such curve and write $g=S+e$, where $e$ is zero at every knot. Then
 
 $$
-1\cdot M_0 + 2(1 + 1)M_1 + 1\cdot M_2 = 6
-\left[\frac{0-0.5}{1} - \frac{0.5-0}{1} \right].
+\int (g'')^2=\int (S'')^2+2\int S''e''+\int (e'')^2 .
 $$
 
-Therefore,
+Integrate the middle term by parts. The boundary part $S''e'$ vanishes because $S''=0$ at both ends, which leaves $-2\int S'''e'$. On each interval $S'''$ is constant, and $\int e'$ over the interval is the change in $e$ between two knots, which is zero. So the middle term disappears and $\int(g'')^2\ge\int(S'')^2$.
 
-$$
-4M_1 = -6,
-$$
+For the worked example the spline has bending $31.3$. The polynomial of degree four through the same five points has $99.8$.
 
-so
+## How accurate is it?
 
-$$
-M_1 = -1.5.
-$$
+If the data are samples of a smooth function, the error away from the ends shrinks like $h^4$: halve the spacing and the error drops by a factor of sixteen. At the ends the boundary condition matters. Setting $S''=0$ where the true function has $f''\ne0$ is a small lie, and near the ends it costs two orders.
 
-For the first interval,
+![Largest spline error against knot spacing for three end conditions](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/cubic_spline_convergence.svg)
 
-$$
-a_0 = 0,
-\qquad b_0 = 0.75,
-\qquad c_0 = 0,
-\qquad d_0 = -0.25.
-$$
+For $\sin2\pi x$ the second derivative really is zero at $0$ and $1$, and the natural spline (orange) converges with slope four. For $e^x$ it is not, and the red line has slope two. Supplying the true end slopes instead (aqua) restores fourth order for the same function. With $16$ intervals the largest error for $e^x$ is $5.2\times10^{-4}$ with natural ends and $1.1\times10^{-7}$ with the right slopes, almost five thousand times smaller. In the middle half of the interval the natural spline is accurate as well: its error there is only $2.6\times10^{-6}$.
 
-Hence
+A tiny example makes the point by hand. Sample $f(x)=x^2$ at $0,1,2$. A cubic can represent $x^2$ exactly, yet the natural spline returns $S(0.5)=0.3125$ instead of $0.25$, because it insists on zero curvature where the parabola has $f''=2$.
 
-$$
-S_0(x) = 0.75x - 0.25x^3.
-$$
+If you know the end slopes, use them; this is the *clamped* spline. If you know nothing about the ends, the *not-a-knot* condition is usually better than the natural one. It asks the first two pieces to be the same cubic, and likewise the last two. It is SciPy's default, so remember to match conditions when comparing programs. For data that repeat, use a *periodic* spline.
 
-At $x=0.5$,
+## Overshoot, and how far a change travels
 
-$$
-S_0(0.5) = 0.75(0.5) - 0.25(0.5)^3 = 0.34375.
-$$
+A smooth curve cannot turn sharply, so near a jump in the data a spline swings past it.
 
-Thus
+![A spline ringing around a step, and the fading influence of one raised value](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/cubic_spline_overshoot.svg)
 
-$$
-\boxed{S(0.5)=0.34375}.
-$$
+On the left the data only take the values $0$ and $1$, but the spline dips to $-0.108$ and rises to $1.108$. If $y$ is a concentration or a probability, that is an impossible result. The dashed curve is a monotone interpolant, `PchipInterpolator` in SciPy. It gives up continuity of the second derivative and in return never leaves the range of neighbouring data.
 
-The second piece is $S_1(x)=0.5-0.75(x-1)^2+0.25(x-1)^3$. At the shared knot $x=1$, both pieces have value $0.5$, slope $0$, and second derivative $-1.5$. At $x=0$ and $x=2$, the second derivatives are zero. These checks verify both the interpolation and the natural boundary conditions.
+The right panel answers a different question. All the $M_i$ come from one linear system, so changing one value changes the whole curve. How much? Raise a single value by one and the disturbance changes sign at every knot. Far from the boundary the equation $M_{i-1}+4M_i+M_{i+1}=0$ has solutions $M_i=r^i$ with $r^2+4r+1=0$, so $r=-2+\sqrt3\approx-0.268$. The effect shrinks by a factor of nearly four per interval, and ten intervals away it is a few millionths. In practice a spline is local.
 
-## Algorithm
+## In code
 
-For a natural cubic spline:
+The repository solves the tridiagonal system with the Thomas algorithm, which is the elimination from Steps 3 and 4 in loop form:
 
-**Step 1.** Sort the points by increasing $x_i$;
+```python
+for i in range(1, n - 1):
+    l[i] = 2 * (x_data[i + 1] - x_data[i - 1]) - h[i - 1] * mu[i - 1]
+    mu[i] = h[i] / l[i]
+    z[i] = (alpha[i] - h[i - 1] * z[i - 1]) / l[i]
 
-**Step 2.** Compute interval widths
+M = np.zeros(n)
+for j in range(n - 2, 0, -1):
+    M[j] = z[j] - mu[j] * M[j + 1]
+```
 
-$$
-h_i = x_{i+1} - x_i;
-$$
+Here `n` counts the points and `alpha` holds the right-hand sides. Both loops touch each knot once, so building the spline takes $O(n)$ time and memory. `cubic_spline(x, y)` returns a function. Each call finds the interval by binary search and evaluates one cubic. It needs at least three points with strictly increasing $x$, always uses natural ends, and raises an error outside the data instead of extrapolating.
 
-**Step 3.** Assemble the tridiagonal system for $M_1,\ldots,M_{n-1}$;
+- [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/cubic_spline/implementation/cubic_spline.py)
+- [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/cubic_spline/examples/example.ipynb)
 
-**Step 4.** Solve that system;
+## When to use it
 
-**Step 5.** Set $M_0=M_n=0$;
+A cubic spline is the sensible default for one-dimensional data that are accurate and come from something smooth: tabulated functions, trajectories, calibration curves. It also gives usable first derivatives, and second derivatives of moderate quality.
 
-**Step 6.** Compute $(a_i,b_i,c_i,d_i)$ for each interval;
-
-VII. for each query, locate its interval and evaluate the corresponding cubic.
-
-For this strictly diagonally dominant natural-spline system, the Thomas algorithm gives a pivot-free solve in $O(n)$ time and $O(n)$ storage. A general nonsingular tridiagonal matrix does not automatically have safe nonzero pivots, so the same claim requires care outside this spline setting.
-
-## Evaluation cost
-
-After preprocessing, a query requires:
-
-- interval search: $O(\log n)$ with binary search;
-- polynomial evaluation: constant work.
-
-The cubic can be evaluated in nested form:
-
-$$
-S_i(x) = a_i + \Delta x \left[b_i + \Delta x(c_i + \Delta x d_i) \right].
-$$
-
-## Boundary conditions matter
-
-Different endpoint conditions produce different interpolants even when all interior data are identical.
-
-Common options include:
-
-- **natural**:
-
-$$
-S''(x_0) = S''(x_n) = 0;
-$$
-
-- **clamped**: prescribed endpoint slopes;
-- **periodic**: endpoint values and derivatives match periodically;
-- **not-a-knot**: the first two and last two cubic pieces are constrained to behave as if the first and last interior knots were not true breaks.
-
-When comparing with a library, make sure the boundary condition matches. A library default may not be natural.
-
-### Polynomial degree does not override the boundary conditions
-
-A cubic piece can represent a quadratic, but a natural spline does not necessarily reproduce a quadratic exactly: the imposed endpoint second derivatives may disagree with those of the quadratic. For $f(x)=x^2$ sampled at $0,1,2$, the natural conditions set $M_0=M_2=0$, while the interior equation gives $M_1=3$. The first segment is then $S_0(x)=x/2+x^3/2$, so $S(0.5)=0.3125$, compared with $f(0.5)=0.25$.
-
-The discrepancy comes from the boundary model, not a failure to interpolate the supplied values. Clamping the endpoint slopes to the true values $0$ and $4$ instead reproduces this quadratic. Boundary conditions should therefore reflect available endpoint information, especially when endpoint derivatives or near-boundary accuracy matter.
-
-## Numerical behavior and limitations
-
-Cubic splines usually avoid the dramatic oscillations of high-degree global polynomials, but they are not automatically shape preserving.
-
-A cubic spline can:
-
-- overshoot between monotone data points;
-- become negative between positive samples;
-- change shape globally when a data value changes because the coefficient system is coupled.
-
-If monotonicity is required, use a shape-preserving interpolation method designed for that constraint.
+Use linear interpolation or PCHIP when overshoot is not allowed. Use a smoothing spline or [least squares](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/least_squares.md) when the data are noisy, since an interpolating spline bends itself to hit every error. For scattered points in the plane, the same least-bending idea leads to the [thin-plate spline](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/thin_plate_spline_interpolation.md).

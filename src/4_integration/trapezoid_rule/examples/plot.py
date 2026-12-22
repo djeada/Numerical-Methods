@@ -1,60 +1,44 @@
-import numpy as np
+"""Tabulating an integral that has no formula, with the trapezoidal rule.
+
+The area under the bell curve from 0 to x cannot be written with elementary
+functions. Calling the rule once for every x gives it as a new function, and
+four panels are enough to follow the exact curve closely.
+
+Run: python plot.py
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+import numpy as np
+from scipy.stats import norm
+
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[4] / "tools")]
+from implementation.trapezoid_rule import trapezoid_rule
+from numviz import C, use_style
 
 
-def trapezoid_rule(f, a, b, n):
-    """
-    Approximate the integral of f from a to b using the trapezoid rule.
+def main():
+    use_style()
+    x = np.linspace(0, 4, 81)
+    exact = norm.cdf(x) - 0.5
 
-    Parameters:
-        f (callable): Function to integrate.
-        a (float): Lower bound.
-        b (float): Upper bound.
-        n (int): Number of subintervals.
-
-    Returns:
-        float: Approximate integral.
-    """
-    x = np.linspace(a, b, n + 1)
-    y = np.array([f(xi) for xi in x])
-    h = (b - a) / n
-    return h * (0.5 * y[0] + np.sum(y[1:-1]) + 0.5 * y[-1])
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11.5, 4.4), layout="constrained")
+    left.plot(x, exact, color=C.blue, lw=4, alpha=0.5, label="exact")
+    for n, color in ((1, C.red), (2, C.aqua), (4, C.orange)):
+        area = np.array([trapezoid_rule(norm.pdf, 0, b, n) for b in x])
+        left.plot(x, area, color=color, lw=1.8, label=f"{n} panel{'s' if n > 1 else ''}")
+        if n > 1:  # the error of a single panel would dwarf the others
+            right.plot(x, area - exact, color=color, lw=1.8)
+        print(f"n = {n}: largest error {np.max(np.abs(area - exact)):.4f}")
+    left.set(xlabel="upper limit x", ylabel="area from 0 to x", title="Area under the bell curve")
+    left.legend(loc="lower right")
+    right.axhline(0, color=C.gray, lw=1)
+    right.set(xlabel="upper limit x", ylabel="computed minus exact", title="Error with two and with four panels")
+    plt.show()
 
 
 if __name__ == "__main__":
-
-    def f(x):
-        return x * np.sin(x)
-
-    a = 0
-    b = np.pi
-    n = 10
-
-    result = trapezoid_rule(f, a, b, n)
-    exact = np.pi
-    print(f"Trapezoid rule result: {result:.10f}")
-    print(f"Exact value:           {exact:.10f}")
-
-    # Plot function and trapezoids
-    x = np.linspace(a - 0.5, b + 0.5, 500)
-    y = f(x)
-
-    fig, ax = plt.subplots(figsize=(8, 6))
-    ax.plot(x, y, "blue", linewidth=2, label="f(x) = x*sin(x)")
-    ax.set_ylim(bottom=0)
-
-    h = (b - a) / n
-    nodes = np.linspace(a, b, n + 1)
-    for i in range(n):
-        x0, x1 = nodes[i], nodes[i + 1]
-        xs = [x0, x0, x1, x1]
-        ys = [0, f(x0), f(x1), 0]
-        ax.fill(xs, ys, alpha=0.3, color="orange", edgecolor="black")
-
-    ax.set_xlabel("x", fontsize=14)
-    ax.set_ylabel("f(x)", fontsize=14)
-    ax.set_title("Trapezoid Rule", fontsize=16)
-    ax.legend()
-    ax.grid(True)
-    plt.tight_layout()
-    plt.show()
+    main()

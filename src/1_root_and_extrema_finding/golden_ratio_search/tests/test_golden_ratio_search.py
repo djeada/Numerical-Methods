@@ -149,3 +149,37 @@ def test_golden_ratio_search_function_with_noise():
     expected = 3.0
     # Noise of 1e-6 in f blurs comparisons once (x - 3)**2 ~ 1e-6, i.e. |x - 3| ~ 1e-3
     assert np.isclose(root, expected, atol=1e-2)
+
+
+def test_golden_ratio_search_tie_does_not_stop_the_search():
+    # The first two interior points of [0, 1] have equal values on this tent,
+    # but the minimum is not in the middle.
+    gr = (np.sqrt(5) + 1) / 2
+    c, d, low = 1 - 1 / gr, 1 / gr, 0.45
+
+    def tent(x):
+        return (low - x) / (low - c) if x < low else (x - low) / (d - low)
+
+    f = lambda x: np.round(tent(x), 12)  # make the tie exact
+    assert f(c) == f(d)
+    assert np.isclose(golden_ratio_search(f, 0, 1), low, atol=1e-8, rtol=0)
+
+
+def test_golden_ratio_search_reversed_interval():
+    f = lambda x: (x - 1) ** 2
+    assert golden_ratio_search(f, 5, 0) == golden_ratio_search(f, 0, 5)
+
+
+def test_golden_ratio_search_tiny_interval():
+    x = golden_ratio_search(lambda x: (x - 1e-12) ** 2, 0, 5e-12)
+    assert np.isclose(x, 1e-12, atol=0, rtol=1e-6)
+
+
+def test_golden_ratio_search_tolerance_below_rounding_level():
+    x = golden_ratio_search(lambda x: abs(x - 1e10), 0, 3e10, tol=1e-8)
+    assert np.isclose(x, 1e10, atol=0, rtol=1e-14)
+
+
+def test_golden_ratio_search_undefined_function_raises():
+    with pytest.raises(ValueError, match="not a number"):
+        golden_ratio_search(lambda x: np.nan, 0, 5)

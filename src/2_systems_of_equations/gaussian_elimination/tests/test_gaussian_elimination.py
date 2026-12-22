@@ -153,3 +153,36 @@ def test_gaussian_elimination_does_not_modify_inputs():
     A0, b0 = A.copy(), b.copy()
     gaussian_elimination(A, b)
     assert np.array_equal(A, A0) and np.array_equal(b, b0)
+
+
+@pytest.mark.parametrize(
+    "A, x",
+    [
+        (np.diag([1, 1e-17]), np.array([3.0, 5.0])),
+        # one equation in tiny units
+        (np.array([[1, 1], [1e-17, 2e-17]]), np.array([3.0, 5.0])),
+        # one unknown in tiny units, so that its value is huge
+        (np.array([[1, 1e-17], [1, 2e-17]]), np.array([3.0, 5e17])),
+    ],
+)
+def test_gaussian_elimination_badly_scaled_but_invertible(A, x):
+    assert np.allclose(gaussian_elimination(A, A @ x), x, rtol=1e-12)
+
+
+def test_gaussian_elimination_rounding_level_pivot_is_singular():
+    # Rank 2, but elimination leaves a rounding-level pivot instead of exact 0.
+    A = 0.1 * np.arange(1, 10, dtype=float).reshape(3, 3)
+    for scale in (1e-12, 1, 1e12):
+        with pytest.raises(ValueError, match="singular"):
+            gaussian_elimination(scale * A, np.ones(3))
+
+
+def test_gaussian_elimination_complex():
+    A = np.array([[2, 1j], [1, 3]])
+    b = np.array([1.0, 2.0])
+    assert np.allclose(gaussian_elimination(A, b), np.linalg.solve(A, b))
+
+
+def test_solve_gaussian_elimination_keeps_small_solutions():
+    b = np.array([3e-9, -1e-10])
+    assert np.allclose(solve_gaussian_elimination(np.eye(2), b), b, rtol=1e-6, atol=0)

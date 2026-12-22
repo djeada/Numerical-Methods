@@ -1,35 +1,47 @@
-import numpy as np
+"""Fitting a circle with linear least squares.
+
+A circle looks like a nonlinear problem, but its equation can be rewritten as
+x^2 + y^2 = 2a x + 2b y + c with c = r^2 - a^2 - b^2. That is linear in a, b and
+c, so one least-squares solve finds the centre and the radius, even when only
+part of the circle was measured.
+
+Run: python plot.py
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+import numpy as np
 
-# Generate more example data: Input (X) and Output (Y) with noise
-np.random.seed(42)
-x = np.linspace(1, 10, 20)  # 20 evenly spaced feature values
-y = 0.5 * x + 2 + np.random.normal(0, 0.5, size=len(x))  # Linear relation with noise
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[4] / "tools")]
+from implementation.least_squares import least_squares
+from numviz import C, use_style
 
-# Step 1: Add intercept term to X (column of ones)
-X = np.vstack([np.ones(len(x)), x]).T  # Design matrix
 
-# Step 2: Compute the Normal Equation: beta = (X^T X)^(-1) X^T Y
-XT_X = X.T @ X  # X transpose multiplied by X
-XT_Y = X.T @ y  # X transpose multiplied by Y
-beta = np.linalg.inv(XT_X) @ XT_Y  # Solving for beta
+def main():
+    use_style()
+    rng = np.random.default_rng(2)
+    angle = rng.uniform(-0.6, 2.6, 25)
+    x = 4 + 3 * np.cos(angle) + rng.normal(0, 0.08, 25)
+    y = 2 + 3 * np.sin(angle) + rng.normal(0, 0.08, 25)
 
-# Step 3: Define the regression line
-x_fit = np.linspace(min(x), max(x), 100)  # Smooth range for plotting
-y_fit = beta[0] + beta[1] * x_fit  # Fitted line
+    A = np.column_stack((2 * x, 2 * y, np.ones_like(x)))
+    a, b, c = least_squares(A, x**2 + y**2)
+    radius = np.sqrt(c + a**2 + b**2)
+    print(f"centre ({a:.3f}, {b:.3f}), radius {radius:.3f}   (true: (4, 2) and 3)")
 
-# Step 4: Visualization
-plt.figure(figsize=(8, 6))
-plt.scatter(x, y, color="red", label="Data Points")  # Original data points
-plt.plot(
-    x_fit, y_fit, color="blue", label=f"Fitted Line: y = {beta[0]:.2f} + {beta[1]:.2f}x"
-)
-plt.xlabel("X-axis")
-plt.ylabel("Y-axis")
-plt.title("Least Squares Regression - Fitted Line")
-plt.legend()
-plt.grid(True)
-plt.show()
+    t = np.linspace(0, 2 * np.pi, 300)
+    fig, ax = plt.subplots(figsize=(6, 5.6), layout="constrained")
+    ax.plot(4 + 3 * np.cos(t), 2 + 3 * np.sin(t), color=C.blue, lw=4, alpha=0.4, label="true circle")
+    ax.plot(a + radius * np.cos(t), b + radius * np.sin(t), color=C.orange, label="fitted circle")
+    ax.plot(x, y, "o", color=C.ink, ms=5, label="25 measurements")
+    ax.plot(a, b, "+", color=C.orange, ms=14, mew=2.5)
+    ax.set(xlabel="x", ylabel="y", aspect="equal", title="Half an arc is enough to find the circle")
+    ax.legend(loc="center", bbox_to_anchor=(0.5, 0.33), fontsize=10)
+    plt.show()
 
-# Display the regression coefficients
-print(f"Regression Coefficients: Intercept = {beta[0]:.2f}, Slope = {beta[1]:.2f}")
+
+if __name__ == "__main__":
+    main()

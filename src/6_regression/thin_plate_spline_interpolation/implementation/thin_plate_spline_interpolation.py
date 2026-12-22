@@ -41,9 +41,12 @@ def thin_plate_spline_interpolation(
     ------
     ValueError
         If the array lengths differ, fewer than three points are given,
-        points are duplicated, or all points are collinear (the affine part
-        of the surface is then undetermined and the system is singular).
+        points are duplicated, a value is not finite, or all points are
+        collinear to within 1e-8 of their extent (the affine part of the surface
+        is then undetermined). Also if points are so close together that
+        rounding errors make the surface miss its own data.
     """
+    x_data, y_data, z_data = map(np.asarray, (x_data, y_data, z_data))
     if x_data.shape[0] != y_data.shape[0] or x_data.shape[0] != z_data.shape[0]:
         raise ValueError("X, Y, and Z vectors must have equal number of elements.")
     if x_data.shape[0] < 3:
@@ -55,15 +58,18 @@ def thin_plate_spline_interpolation(
 
     x_data = x_data.astype(float)
     y_data = y_data.astype(float)
-    z_data = z_data.astype(float)
+    z_data = z_data.astype(np.result_type(z_data.dtype, float))
+    if not all(np.all(np.isfinite(v)) for v in (x_data, y_data, z_data)):
+        raise ValueError("X, Y, and Z must contain only finite values.")
 
     N = x_data.shape[0]
 
-    # Collinear sites make [K P; P^T 0] singular. The rank of the centred
-    # coordinates is scale-relative (SVD tolerance based on the largest
-    # singular value), so it does not depend on the units of x and y.
+    # Collinear sites make [K P; P^T 0] singular. The singular values of the
+    # centred coordinates measure the length and the width of the cloud of
+    # points; their ratio does not depend on the units of x and y.
     centred = np.column_stack((x_data - x_data.mean(), y_data - y_data.mean()))
-    if np.linalg.matrix_rank(centred) < 2:
+    length, width = np.linalg.svd(centred, compute_uv=False)
+    if width <= 1e-8 * length:
         raise ValueError(
             "Data points are collinear; thin plate spline interpolation "
             "requires points that do not all lie on one line."
@@ -90,6 +96,12 @@ def thin_plate_spline_interpolation(
         raise ValueError(
             "Thin plate spline system is singular for the given data."
         ) from exc
+    misfit = np.max(np.abs(system @ coefficients - b))
+    if misfit > 1e-5 * np.max(np.abs(z_data)):
+        raise ValueError(
+            "The thin plate spline misses its own data because of rounding "
+            "errors. Merge points that lie very close together."
+        )
     w = coefficients[:N]
     a = coefficients[N:]
 

@@ -150,3 +150,17 @@ def test_newton_polynomial_high_degree():
     coeffs = np.polyfit(x, y, deg=5)
     expected = np.polyval(coeffs, point)
     assert np.isclose(result, expected, atol=1e-2)
+
+
+def test_newton_polynomial_accepts_lists_and_narrow_integers():
+    x, y = np.array([3, 1, 2]), np.array([50, 200, 100])
+    expected = newton_polynomial(x.astype(float), y.astype(float), 1.5)
+    assert np.isclose(newton_polynomial([3, 1, 2], [50, 200, 100], 1.5), expected)
+    # Differences such as 1 - 3 wrap around in uint8.
+    result = newton_polynomial(x.astype(np.uint8), y.astype(np.uint8), 1.5)
+    assert np.isclose(result, expected)
+
+
+@pytest.mark.filterwarnings("error")
+def test_newton_polynomial_complex_values():
+    assert np.isclose(newton_polynomial([1, 2], [3, 4j], 1.5), 1.5 + 2j)

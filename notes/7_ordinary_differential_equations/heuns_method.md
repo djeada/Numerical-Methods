@@ -1,219 +1,189 @@
 # Heun's Method
 
-Heun's method improves Euler's method by using information from both ends of each step. It is a second-order explicit Runge–Kutta method and is also known as the **explicit trapezoidal method** or **improved Euler method**.
+Euler's method decides the whole step from the slope at its start. If the solution bends, that slope is out of date by the time the step ends. Heun's method corrects this with one extra look: take a trial Euler step, read the slope at the place it lands, go back, and take the real step with the average of the two slopes.
 
-For the IVP
+The cost doubles, from one evaluation of $f$ per step to two. The error falls from proportional to $h$ to proportional to $h^2$. That is almost always a good bargain, and this note shows where it comes from.
 
-$$
-u'(t) = f(t,u),
-\qquad u(t_0) = u_0,
-$$
+## The two moves
 
-Euler uses only the slope at the beginning of a step. Heun first predicts the endpoint, evaluates the slope there, and then advances using the average of the two slopes.
-
-![Heun predictor-corrector geometry](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/7_ordinary_differential_equations/resources/plots/heun_predictor_corrector.svg)
-
-## Predictor-corrector form
-
-Given $(t_n,u_n)$ and step size $h$:
-
-**Predictor**
+We want to follow the solution of
 
 $$
-\widetilde{u}_{n+1} = u_n + h f(t_n,u_n).
+u'(t)=f(t,u),\qquad u(t_0)=u_0,
 $$
 
-**Corrector**
+from the current value $u_n$ at time $t_n$ to a time $h$ later. First **predict** with Euler:
 
 $$
-u_{n+1} = u_n + \frac{h}{2} \left[f(t_n,u_n) + f(t_n + h,\widetilde{u}_{n+1}) \right].
+k_1=f(t_n,u_n),\qquad \tilde u_{n+1}=u_n+hk_1.
 $$
 
-The predictor is an Euler step. The corrector replaces Euler's single slope by the average of the start and predicted-end slopes.
-
-## Why the average helps
-
-The exact solution satisfies
+Then evaluate the slope at the predicted end and **correct**:
 
 $$
-u(t_{n+1}) - u(t_n) = \int_{t_n}^{t_{n+1}} f(t,u(t))\, dt.
+k_2=f(t_n+h,\tilde u_{n+1}),\qquad u_{n+1}=u_n+\frac h2(k_1+k_2).
 $$
 
-If this integral is approximated by the trapezoidal rule,
+The predicted value $\tilde u_{n+1}$ is used only to find $k_2$ and is then thrown away.
+
+![One Heun step on the logistic equation: the Euler prediction, the slope at its end and the corrected step, beside the trapezoid under the slope curve](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/7_ordinary_differential_equations/resources/plots/heun_one_step.svg)
+
+The left panel shows one step of length $1$ on a growing population. The dashed Euler prediction lands too low because growth speeds up along the way. The violet segment shows the steeper slope found there. The orange step starts again from the beginning with the average slope and ends much closer to the blue curve.
+
+The right panel shows why averaging is the natural thing to do. Integrating the differential equation over the step gives
 
 $$
-u(t_{n+1}) \approx u(t_n) + \frac{h}{2}
-\left[f(t_n,u(t_n)) + f(t_{n+1},u(t_{n+1})) \right].
+u(t_n+h)-u(t_n)=\int_{t_n}^{t_n+h}f(t,u(t))\,dt,
 $$
 
-The unknown endpoint $u(t_{n+1})$ would make this implicit. Heun avoids that by replacing it with the Euler prediction $\widetilde{u}_{n+1}$.
-
-The result has:
-
-- **local truncation error:** $O(h^3)$,
-- **global error:** $O(h^2)$.
-
-Halving $h$ therefore reduces the global error by roughly a factor of four.
-
-![Heun converges faster than Euler as the step is refined](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/7_ordinary_differential_equations/resources/plots/heun_error_vs_step.svg)
-
-### Verifying second-order accuracy
-
-Start a step from the exact value $u=u(t_n)$ and assume the derivatives needed below are bounded. Write $f=f(t_n,u)$, and use $f_u$ for the derivative with respect to the state. Taylor expansion of the predicted-end slope gives
+so the change in $u$ is the *area under the slope curve*. Euler approximates it by a rectangle of height $k_1$. The trapezoidal rule uses both ends:
 
 $$
-f(t_n+h,u+hf)=f+h(f_t+f_uf)+O(h^2).
+u(t_n+h)\approx u(t_n)+\frac h2\bigl[f(t_n,u(t_n))+f(t_n+h,u(t_n+h))\bigr].
 $$
 
-The corrected step is therefore
-
-$$
-u_{n+1}=u+hf+\frac{h^2}{2}(f_t+f_uf)+O(h^3).
-$$
-
-Differentiating the ODE gives $u''=f_t+f_uf$, so this matches the exact Taylor expansion through $h^2$. The one-step defect is $O(h^3)$ and, under a Lipschitz error-propagation bound, the global error is $O(h^2)$. For systems, $f_u$ is the Jacobian and $f_uf$ is a matrix-vector product.
-
-The Euler predictor differs from the true endpoint by $O(h^2)$. A Lipschitz $f$ transfers that discrepancy to an $O(h^2)$ slope error; multiplying the slope by $h$ contributes only $O(h^3)$ to the corrected state. This is why using the predictor preserves second order.
-
-Heun performs one correction. Solving the endpoint trapezoidal equation implicitly is a different method with different stability properties. Repeating corrections would require a separate convergence argument rather than automatically turning the explicit method into an unconditionally stable solver.
+There is one catch. The unknown $u(t_n+h)$ sits on both sides. Heun replaces it on the right by the Euler prediction, which turns an equation to be solved into a formula to be evaluated. This is why the method is also called the *explicit trapezoidal method*. The name *improved Euler* is common too, but it is sometimes used for other formulas, so check the stages.
 
 ## Worked example
 
-Use
+Let a population, measured as a fraction of what its habitat can carry, follow the logistic equation
 
 $$
-u' = u,
-\qquad u(0) = 1,
+u'=u(1-u),\qquad u(0)=0.1,\qquad\text{with exact solution } u(t)=\frac{1}{1+9e^{-t}}.
 $$
 
-with $h=0.05$.
+Take one step with $h=1$.
 
-For the first step:
+**Predict.** The initial slope is $k_1=0.1(0.9)=0.09$, so $\tilde u_1=0.1+0.09=0.19$.
 
-$$
-k_1 = f(0,1) = 1,
-$$
+**Look.** At the predicted end the slope is $k_2=0.19(0.81)=0.1539$.
 
-$$
-\widetilde{u}_1 = 1 + 0.05(1) = 1.05,
-$$
+**Correct.**
 
 $$
-k_2 = f(0.05,1.05) = 1.05.
+u_1=0.1+\frac12(0.09+0.1539)=0.22195.
 $$
 
-Then
+The exact value is $u(1)=0.23197$. Euler, which would have stopped at $0.19$, misses by $0.0420$; Heun misses by $0.0100$. A second step goes the same way:
+
+| $n$ | $u_n$ | $k_1$ | prediction | $k_2$ | $u_{n+1}$ | exact $u(t_{n+1})$ |
+| --: | --: | --: | --: | --: | --: | --: |
+| $0$ | $0.10000$ | $0.09000$ | $0.19000$ | $0.15390$ | $0.22195$ | $0.23197$ |
+| $1$ | $0.22195$ | $0.17269$ | $0.39464$ | $0.23890$ | $0.42774$ | $0.45085$ |
+
+Now shrink the step and compare both methods at $t=2$:
+
+| $h$ | Euler error | ratio | Heun error | ratio |
+| --: | --: | --: | --: | --: |
+| $1$ | $-0.10695$ | | $-0.023110$ | |
+| $0.5$ | $-0.05904$ | $1.8$ | $-0.007474$ | $3.1$ |
+| $0.25$ | $-0.03062$ | $1.9$ | $-0.002133$ | $3.5$ |
+| $0.125$ | $-0.01551$ | $2.0$ | $-0.000571$ | $3.7$ |
+| $0.0625$ | $-0.00780$ | $2.0$ | $-0.000148$ | $3.9$ |
+
+Each ratio compares an error with the one above it. Euler's settle at $2$ and Heun's approach $4$, which is what errors proportional to $h$ and $h^2$ do when $h$ is halved. The first few ratios fall short because the higher powers of $h$ still matter when the step is long.
+
+## Why the error is second order
+
+The pictures suggest that averaging helps. To see exactly how much, compare the Taylor series of the true solution with that of the computed step and check how far they agree. Start both from the same value $u$ at time $t$, and write $f$, $f_t$ and $f_u$ for the function and its partial derivatives at that point.
+
+**The true solution.** We know $u'=f$. Differentiating $f(t,u(t))$ by the chain rule gives $u''=f_t+f_u\,u'=f_t+f_uf$. Hence
 
 $$
-u_1 = 1 + \frac{0.05}{2}(1 + 1.05) = 1.05125.
+u(t+h)=u+hf+\frac{h^2}{2}(f_t+f_uf)+O(h^3).
 $$
 
-For the second step:
+**The computed step.** To see what freedom there is, allow a general second stage: take a trial step a fraction $c$ of the way and use weights $b_1,b_2$,
 
 $$
-\widetilde{u}_2 = 1.05125 + 0.05(1.05125) = 1.1038125,
+k_1=f,\qquad k_2=f(t+ch,\;u+chf),\qquad u_{\text{new}}=u+h(b_1k_1+b_2k_2).
 $$
 
-and therefore
+Expanding $k_2$ in both arguments,
 
 $$
-u_2 = 1.05125 + \frac{0.05}{2} (1.05125 + 1.1038125) = 1.1051265625.
+k_2=f+ch\,(f_t+f_uf)+O(h^2),
 $$
 
-The exact value is $e^{0.1}\approx1.105170918$, so Heun is much closer than Euler with the same step size.
-
-## Runge–Kutta interpretation
-
-Heun can be written as
+and inserting it,
 
 $$
-k_1 = f(t_n,u_n),
+u_{\text{new}}=u+h(b_1+b_2)f+h^2\,b_2c\,(f_t+f_uf)+O(h^3).
 $$
 
-$$
-k_2 = f(t_n + h,u_n + h k_1),
-$$
+**Matching.** The two series agree through $h^2$ for every smooth $f$ exactly when
 
 $$
-u_{n+1} = u_n + \frac{h}{2}(k_1 + k_2).
+b_1+b_2=1,\qquad b_2c=\tfrac12.
 $$
 
-This is a two-stage explicit Runge–Kutta method. It uses two evaluations of $f$ per step instead of one.
+Heun's choice is $c=1$ and $b_1=b_2=\frac12$, which satisfies both. The first discrepancy is at $h^3$, so the local error is $O(h^3)$. Errors accumulate over about $1/h$ steps per unit time, as shown in the [Euler note](https://github.com/djeada/Numerical-Methods/blob/master/notes/7_ordinary_differential_equations/eulers_method.md), and the **global error is $O(h^2)$**.
 
-### Distinguishing the two common second-order formulas
+In the example, a single step from the exact starting value has error $-0.01002$ for $h=1$, $-0.00133$ for $h=0.5$ and $-0.00017$ for $h=0.25$. Each halving divides it by nearly $8$, as a local error of order three should.
 
-Heun's endpoint predictor and averaged-slope update differ from the explicit midpoint method, which evaluates a predicted **midpoint** and uses that slope alone:
+It may seem suspicious that a crude Euler prediction is good enough inside a second-order method. The prediction is wrong by $O(h^2)$, so the slope $k_2$ is wrong by $O(h^2)$ too. But $k_2$ is multiplied by $h$ before it touches the answer, and an $O(h^3)$ disturbance is the size of the local error we already have.
+
+### Other solutions of the same equations
+
+Two conditions with three unknowns leave a whole family of second-order methods. Choosing $c=\frac12$ forces $b_2=1$ and $b_1=0$, the **explicit midpoint method**: go half a step, read the slope there, and use only that slope. On our example it gives $u_1=0.22398$ instead of $0.22195$. The order is the same, but the methods are different.
+
+No choice gives order three. For $u'=u$ the true solution over one step is multiplied by $e^h=1+h+\frac{h^2}{2}+\frac{h^3}{6}+\cdots$, whereas two stages can produce only $1+h+\frac{h^2}2$. More accuracy needs more stages, which is the subject of the [Runge–Kutta note](https://github.com/djeada/Numerical-Methods/blob/master/notes/7_ordinary_differential_equations/runge_kutta.md).
+
+## Is it worth two evaluations?
+
+A fair comparison counts evaluations of $f$, not steps.
+
+![Error at t = 2 against the number of evaluations of f for Euler and Heun, with slopes -1 and -2](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/7_ordinary_differential_equations/resources/plots/heun_error_vs_cost.svg)
+
+Compare the two curves vertically: at equal cost Heun is more accurate, and the gap widens to the right because its line is steeper. With 64 evaluations Heun takes half as many steps as Euler, yet its error is 26 times smaller. Now compare them horizontally. To get within $10^{-4}$, Euler needs about 2500 evaluations and Heun needs 78.
+
+## Where it breaks
+
+Heun is still an explicit method, so its step is limited by stability as well as accuracy. On the test equation $u'=\lambda u$, with $z=h\lambda$, the stages are $k_1=\lambda u_n$ and $k_2=\lambda(1+z)u_n$, so
 
 $$
-k_1=f(t_n,u_n),\qquad k_2=f(t_n+h/2,u_n+hk_1/2),\qquad u_{n+1}=u_n+hk_2.
+u_{n+1}=R(z)\,u_n,\qquad R(z)=1+z+\frac{z^2}{2}.
 $$
 
-Both methods have order two and the same stability polynomial on $u'=\lambda u$, but they generally produce different values on nonlinear equations. Names such as “improved Euler” can vary between references; the stage formulas identify the actual algorithm unambiguously.
+For real negative $z$ we need $|R(z)|\le1$. Since $R(z)-1=z\left(1+\frac z2\right)$, this holds exactly for $-2\le z\le0$. The limit $h\le 2/|\lambda|$ is no better than Euler's. The second evaluation buys accuracy, not longer stable steps.
 
-## Algorithm
+Here is the limit in action on a stiff equation, whose solution jumps quickly from $0$ to the curve $\cos t$ and then follows it lazily:
 
-```text
-t = t0
-u = u0
+$$
+u'=-50\,(u-\cos t),\qquad u(0)=0.
+$$
 
-while t < tf:
-    h_n = min(h, tf - t)    # shorten the last step to land on tf
-    k1 = f(t, u)
-    predictor = u + h_n*k1
-    k2 = f(t + h_n, predictor)
+![Heun on a stiff equation: with h = 0.036 it reaches the solution, with h = 0.042 it runs away](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/7_ordinary_differential_equations/resources/plots/heun_stiff.svg)
 
-    u = u + h_n*(k1 + k2)/2
-    t = t + h_n
+The limit is $h=2/50=0.04$. Just below it, at $h=0.036$, the numerical solution misses the initial rise but eventually joins the true one. Just above it, at $h=0.042$, every step multiplies the deviation by $R(-2.1)=1.105$. By $t\approx1.5$ the computed value is $-36.6$, while the true one is $0.079$.
+
+Notice that the failure is a smooth runaway, not the wild zigzag that Euler produces. The reason is that $R(z)=\frac12\bigl[(1+z)^2+1\bigr]$ is never negative. A smooth curve is therefore no evidence that the result is right. Only repeating the run with a smaller step reveals the problem.
+
+On an undamped oscillation, $z=iy$ is imaginary and $|R(iy)|^2=1+\frac{y^4}{4}$. This exceeds one, so energy still creeps up, but far more slowly than Euler's $1+y^2$. For $x''=-x$ with $h=0.1$, three periods raise the energy by 0.47%, where Euler multiplies it by $6.5$.
+
+One tempting repair does not work. Applying the corrector again and again moves the result toward the solution of the *implicit* trapezoidal equation, which has much better stability, but the repetition itself converges only if $h$ is small compared with $1/|\lambda|$. For stiff problems that equation has to be solved by Newton's method instead.
+
+## In code
+
+The loop body of `heun_method` is the method, line by line:
+
+```python
+hi = t[i + 1] - ti
+k1 = slope(ti, yi)
+y_predict = yi + hi * k1
+k2 = slope(ti + hi, y_predict)
+y.append(yi + (hi / 2) * (k1 + k2))
 ```
 
-## Repository implementation
+Here `slope` is $f$ with its result turned into an array, so $f$ may return a plain list.
 
-`heun_method` takes a final time `t_end` and a nominal step `h`. When `(t_end - t0)/h` is not an integer, the last step is shortened so that the returned grid ends exactly at `t_end`; all earlier steps have length `h`. The returned array has shape `(n + 1,)` for a scalar ODE (one component) and `(n + 1, d)` for a system with `d` components.
+The interface matches the other solvers in this chapter. You pass a final time `t_end` and a nominal step `h`, and only the last step is shortened when needed so that the grid ends exactly at `t_end`. A single equation gives an array of shape `(n + 1,)` and a system of $d$ equations gives `(n + 1, d)`. For systems the derivation above still holds, with $f_u$ read as the Jacobian matrix and $f_uf$ as a matrix-vector product.
 
-## Accuracy versus cost
+- [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/7_ordinary_differential_equations/heun/implementation/heun.py)
+- [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/7_ordinary_differential_equations/heun/examples/example.ipynb)
 
-Compared with Euler:
+## When to use it
 
-| Method | Function evaluations per step | Global order |
-| --- | --: | --: |
-| Euler | 1 | 1 |
-| Heun | 2 | 2 |
+Heun is a good choice when moderate accuracy is enough, say two to four digits, and when a simple method you can write from memory is an advantage. It also suits right-hand sides that are only mildly smooth, where the extra order of RK4 would be wasted. The difference between the prediction and the corrected value is a free estimate of the error of the *Euler* step, which gives the simplest adaptive scheme there is.
 
-A Heun step costs about twice as much if evaluating $f$ dominates the work, but its error decreases much faster under step refinement.
-
-## Stability
-
-Applied to
-
-$$
-u' = \lambda u,
-$$
-
-Heun produces the amplification factor
-
-$$
-R(z) = 1 + z + \frac{z^2}{2},
-\qquad z = h\lambda.
-$$
-
-The method is stable for values of $z$ satisfying
-
-$$
-|R(z)|\le 1.
-$$
-
-On the negative real axis this is $-2\le z\le 0$, the same interval as for Euler. The region is larger than Euler's disk $|1+z|\le1$ off the real axis, but Heun is still explicit and is not a good default for strongly stiff systems.
-
-## Advantages
-
-- Second-order accuracy with a simple formula.
-- Easy to understand as a predictor-corrector method.
-- More accurate than Euler for a similar conceptual complexity.
-- Useful as a building block for more general Runge–Kutta schemes.
-
-## Limitations
-
-- Requires two evaluations of $f$ per step.
-- Still uses an explicit stability region.
-- Fixed-step implementations do not automatically adapt to difficult portions of a trajectory.
-- Stiff systems generally require implicit methods.
+For smooth problems and more digits, RK4 needs less work. For stiff problems choose an implicit method. Euler remains preferable only when simplicity matters more than accuracy.

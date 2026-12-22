@@ -156,3 +156,23 @@ def test_taylor_series_single_term():
     approx = taylor_series(math.exp, 0, 1, 0, exp_derivatives)
     expected = 1.0
     assert math.isclose(approx, expected, rel_tol=1e-10)
+
+
+def test_taylor_series_many_terms_at_a_distant_point():
+    # 20^300 and 300! both overflow, their quotient does not.
+    ones = lambda k: np.ones(len(k))
+    assert math.isclose(taylor_series(math.exp, 0, 300, 20, ones), math.exp(20), rel_tol=1e-12)
+
+
+def test_taylor_series_array_of_points():
+    ones = lambda k: np.ones(len(k))
+    x = np.arange(5)  # as many points as terms: must not be paired up with them
+    result = taylor_series(np.exp, 0, 5, x, ones)
+    expected = [taylor_series(np.exp, 0, 5, xi, ones) for xi in x]
+    assert result.shape == (5,)
+    assert np.allclose(result, expected, rtol=1e-15)
+
+
+def test_taylor_series_negative_number_of_terms_raises():
+    with pytest.raises(ValueError, match="negative"):
+        taylor_series(np.exp, 0, -1, 1.0, lambda k: np.ones(len(k)))

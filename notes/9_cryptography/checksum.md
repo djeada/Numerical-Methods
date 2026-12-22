@@ -1,193 +1,178 @@
 # Checksum Algorithms
 
-Checksum algorithms are methods for computing a small, fixed-size value from a block of data. They serve as a simple mechanism to detect accidental changes or corruption in data during transmission or storage. While not cryptographically secure, checksums are fundamental to error detection in digital systems.
+A checksum is a small number computed from a larger piece of data and sent or stored along with it. The receiver repeats the calculation. If the two numbers differ, something changed on the way. If they agree, the data are *probably* intact, and this note is largely about that word.
 
-## Comparing the checksum conventions
+Any fixed-size checksum must miss some errors. A 32-bit value has about four billion possibilities, and there are far more messages than that, so many messages share each value. A good design cannot avoid collisions, but it can arrange that the *likely* accidents, such as a mistyped digit, two swapped bytes or a burst of noise on a cable, never cause one.
 
-| Algorithm | Input representation | Initial state | Main arithmetic |
-| --- | --- | --- | --- |
-| Luhn | Decimal digits, including a check-digit position | Sum starts at zero | Alternating digit transform and a sum modulo $10$ |
-| CRC-32, reflected convention below | Bytes processed bit by bit | Register `0xFFFFFFFF` | Shifts and XOR, followed by a final XOR |
-| Fletcher-16 | Bytes | $S_1=S_2=0$ | Two running sums modulo $255$ |
-| Adler-32 | Bytes | $A=1$, $B=0$ | Two running sums modulo $65521$ |
+We look at four algorithms in order of growing strength: Luhn, Fletcher-16, Adler-32 and CRC-32. All of them guard against accidents only. None protects against a person who changes the data on purpose, as the last section shows.
 
-The input representation and initialization are part of the algorithm. The same visible text can produce a different result if it is encoded into different bytes, and a different CRC convention can produce a different checksum even when it uses the same generator polynomial.
+## Luhn: catching typing mistakes
 
-## Luhn algorithm
+The last digit of a payment card number is not part of the account. It is chosen so that a weighted digit sum is divisible by 10. Starting from the right, leave the check digit alone, double the next digit, leave the next, and so on. If doubling gives more than 9, subtract 9.
 
-The Luhn algorithm (also known as the "modulus 10" algorithm) is a checksum formula used to validate identification numbers such as credit card numbers, IMEI numbers, and national identification numbers.
+For the number $7992739871\,3$, reading from right to left:
 
-### Mathematical formulation
+| Digit | $3$ | $1$ | $7$ | $8$ | $9$ | $3$ | $7$ | $2$ | $9$ | $9$ | $7$ |
+| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
+| Doubled? | | yes | | yes | | yes | | yes | | yes | |
+| Contribution | $3$ | $2$ | $7$ | $7$ | $9$ | $6$ | $7$ | $4$ | $9$ | $9$ | $7$ |
 
-Given a number string $d_1 d_2 \ldots d_n$:
+The contributions add up to $70$, a multiple of 10, so the number passes. To *create* the check digit, compute the sum $S$ of the other contributions, here $67$, and take $c=(10-S\bmod10)\bmod10=3$.
 
-I. Starting from the rightmost digit (the check digit), double every second digit.
-II. If a doubled digit exceeds 9, subtract 9.
-III. Sum all the resulting digits.
-IV. The number is valid if the total modulo 10 is zero.
-
-For computing a check digit for payload $d_1 d_2 \ldots d_{n-1}$:
+Why the doubling? Without it, the sum would not change when two digits trade places. Write the doubling rule as
 
 $$
-\text{check digit} = (10 - (S \mod 10)) \mod 10
+T(d)=\begin{cases}2d,&d\le4,\\2d-9,&d\ge5,\end{cases}
+\qquad
+\begin{array}{c|cccccccccc}
+d&0&1&2&3&4&5&6&7&8&9\\\hline
+T(d)&0&2&4&6&8&1&3&5&7&9
+\end{array}
 $$
 
-where $S$ is the Luhn sum of the payload digits.
+Every digit appears exactly once in the bottom row. Changing one digit therefore always changes its contribution by something between $1$ and $9$, which cannot be a multiple of 10. *Every single-digit mistake is detected.*
 
-### Check-digit parity and detection limits
+For a swap of neighbours $a$ and $b$, the sum changes from $T(a)+b$ to $a+T(b)$. The swap goes unnoticed when $T(a)-a$ and $T(b)-b$ are equal modulo 10. The values of $T(d)-d$ modulo 10 for $d=0,\dots,9$ are $0,1,2,3,4,6,7,8,9,0$. Only $0$ and $9$ share a value.
 
-For validation, the rightmost check digit is kept unchanged, and doubling starts at the next digit to its left. For generation, reserve that final position first: equivalently, append a zero placeholder and compute the transformed payload sum $S$. Applying the validation parity directly to the unextended payload would double the wrong positions.
+![Grid of all neighbouring digit pairs: Luhn detects every swap except 09 and 90](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/9_cryptography/resources/plots/checksum_luhn_swaps.svg)
 
-The doubled-digit transform is $T(d)=2d$ for $d<5$ and $T(d)=2d-9$ for $d\geq5$. Subtracting nine is the same as adding the two decimal digits of a doubled value between $10$ and $18$. The check digit $c=(-S)\bmod10$ then makes $S+c$ divisible by ten. For payload `7992739871`, the transformed sum is $67$, so $c=3$ and the completed number is `79927398713`.
+Each square was obtained by swapping two digits in a valid number and asking the repository's validator. Of the 90 possible swaps, 88 are caught. A number that passes has a consistent check digit, nothing more; it may never have been issued.
 
-Luhn detects every single-digit substitution but not every adjacent transposition: swapping `09` and `90` can preserve the sum. Passing the check establishes consistency with the checksum, not that an identification number is issued, active, or authentic.
+## Two running sums: Fletcher and Adler
 
-### Example
-
-Validate the number 79927398713:
-
-| Position (from right) | Digit | Action | Result |
-| --- | --- | --- | --- |
-| 1 | 3 | Keep | 3 |
-| 2 | 1 | Double: $1 \times 2 = 2$ | 2 |
-| 3 | 7 | Keep | 7 |
-| 4 | 8 | Double: $8 \times 2 = 16 - 9 = 7$ | 7 |
-| 5 | 9 | Keep | 9 |
-| 6 | 3 | Double: $3 \times 2 = 6$ | 6 |
-| 7 | 7 | Keep | 7 |
-| 8 | 2 | Double: $2 \times 2 = 4$ | 4 |
-| 9 | 9 | Keep | 9 |
-| 10 | 9 | Double: $9 \times 2 = 18 - 9 = 9$ | 9 |
-| 11 | 7 | Keep | 7 |
-
-Sum = $3 + 2 + 7 + 7 + 9 + 6 + 7 + 4 + 9 + 9 + 7 = 70$
-
-Since $70 \mod 10 = 0$, the number is valid.
-
-## CRC-32
-
-The Cyclic Redundancy Check (CRC-32) is a widely used error-detection algorithm based on polynomial division over $\text{GF}(2)$ (the Galois field with two elements).
-
-### Mathematical formulation
-
-A message bit string is treated as a polynomial $M(x)$ over $\operatorname{GF}(2)$. In the basic zero-initialized polynomial construction, the raw remainder is:
+For bytes, the simplest checksum adds them all up. It ignores order: "PAY 1300" and "PAY 3100" have the same sum. Fletcher's idea is to keep a second sum that adds up the successive values of the first. For each byte $b$,
 
 $$
-R(x) = M(x)x^{32}\bmod G(x)
+S_1\leftarrow(S_1+b)\bmod255,\qquad S_2\leftarrow(S_2+S_1)\bmod255,
 $$
 
-where $G(x)$ is the generator polynomial. The standard CRC-32 generator is:
+starting from zero, and the 16-bit result is $256\,S_2+S_1$. Take the bytes $1,2,3$:
+
+| Byte | $S_1$ | $S_2$ |
+| --: | --: | --: |
+| $1$ | $1$ | $1$ |
+| $2$ | $3$ | $4$ |
+| $3$ | $6$ | $10$ |
+
+The checksum is $256\cdot10+6$, or `0x0A06`. In the order $1,3,2$ the first sum still ends at $6$ but the second ends at $11$. To see why order matters, count how often each byte enters $S_2$. The first byte is included in all $n$ partial sums, the last in only one, so
 
 $$
-G(x) = x^{32} + x^{26} + x^{23} + x^{22} + x^{16} + x^{12} + x^{11} + x^{10} + x^8 +
-x^7 + x^5 + x^4 + x^2 + x + 1
+S_2=\bigl(n\,b_1+(n-1)\,b_2+\cdots+1\cdot b_n\bigr)\bmod255.
 $$
 
-In the reflected (LSB-first) implementation, the polynomial constant is $\texttt{0xEDB88320}$.
-
-### Algorithm steps
-
-1. Initialize a 32-bit CRC register to $\texttt{0xFFFFFFFF}$.
-2. For each byte of input, XOR it with the low byte of the CRC register.
-3. For each of the 8 bits, if the LSB is 1, shift right and XOR with the polynomial; otherwise, just shift right.
-4. After processing all bytes, XOR the CRC register with $\texttt{0xFFFFFFFF}$.
-
-### Connecting the polynomial and register views
-
-Over $\operatorname{GF}(2)$, coefficients are bits and subtraction is XOR. Multiplication by $x$ shifts a bit pattern; polynomial long division removes a leading term by XORing a shifted copy of the generator. In the basic construction, appending the remainder produces $C(x)=M(x)x^{32}+R(x)$, which is divisible by $G(x)$ because addition and subtraction coincide.
-
-The common reflected CRC-32 convention described by the register steps also specifies an all-ones initial register, bit reflection, and a final all-ones XOR. Those conventions modify the raw polynomial construction; the raw expression alone does not fully specify the reported checksum. With the leading $x^{32}$ coefficient omitted, the ordinary polynomial constant is `0x04C11DB7`; the reflected shift-right constant is `0xEDB88320`.
-
-A useful check vector for these conventions is the ASCII byte string `123456789`, whose CRC-32 is `0xCBF43926`. The empty byte string gives zero. Byte order when storing that integer is another format choice, separate from bit reflection. [RFC 1952](https://www.rfc-editor.org/rfc/rfc1952) specifies the gzip CRC-32 convention and gives sample update code.
-
-## Fletcher-16
-
-The Fletcher checksum is a position-dependent checksum that uses two running sums to detect both value and positional errors.
-
-### Mathematical formulation
-
-Given a byte sequence $b_1, b_2, \ldots, b_n$:
+$S_1$ is a sum and $S_2$ a *weighted* sum. An error escapes only if it fools both. That happens, for example, with the changes $+1,-2,+1$ on three neighbouring bytes. The plain sum changes by $1-2+1=0$, and the weighted sum by $w-2(w-1)+(w-2)=0$ for any weight $w$. This is not an exotic pattern. It turns
 
 $$
-S_1 = \sum_{i=1}^{n} b_i \mod 255
+\text{PAY 1300}\quad\text{into}\quad\text{PAY 2110},
 $$
 
-$$
-S_2 = \sum_{i=1}^{n} S_1^{(i)} \mod 255
-$$
+and both have the Fletcher-16 value `0xF2CF`. There is a second blind spot: modulo 255 the bytes `0x00` and `0xFF` are the same number, so a block of zeros replaced by ones goes unnoticed.
 
-where $S_1^{(i)}$ is the value of $S_1$ after processing byte $i$.
+**Adler-32** keeps the structure and changes the constants. The modulus becomes $65521$, the largest prime below $2^{16}$, and the first sum starts at $A=1$. The result is $65536\,B+A$. Because a byte is always far below the modulus, `0x00` and `0xFF` are now distinct. For "Wikipedia" the sums evolve as follows:
 
-The Fletcher-16 checksum is:
+| | W | i | k | i | p | e | d | i | a |
+| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
+| byte | $87$ | $105$ | $107$ | $105$ | $112$ | $101$ | $100$ | $105$ | $97$ |
+| $A$ | $88$ | $193$ | $300$ | $405$ | $517$ | $618$ | $718$ | $823$ | $920$ |
+| $B$ | $88$ | $281$ | $581$ | $986$ | $1503$ | $2121$ | $2839$ | $3662$ | $4582$ |
 
-$$
-\text{Fletcher-16} = S_2 \cdot 256 + S_1
-$$
+The checksum is $4582\cdot65536+920$, or `0x11E60398`. Neither sum ever reached the modulus, and that reveals a weakness for short messages: most of the 32 bits are not really used.
 
-Initialize both sums to zero and update $S_1\leftarrow(S_1+b_i)\bmod255$, then $S_2\leftarrow(S_2+S_1)\bmod255$ for each byte. Expanding the nested sum shows
+![Adler-32 values of 600 random 20-letter messages fill a tiny patch, CRC-32 values fill the whole square](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/9_cryptography/resources/plots/checksum_short_messages.svg)
 
-$$
-S_2=\sum_{i=1}^n(n-i+1)b_i\bmod255.
-$$
+Each dot is one message of 20 random lower-case letters, with the lower half of its checksum plotted against the upper half. For such messages $A$ cannot exceed $1+20\cdot122=2441$, and $B$ is confined just as tightly. All 600 Adler values share one small patch, while CRC-32 spreads its values over the whole square. The more crowded the values, the likelier an accidental match. The definition used here is that of [RFC 1950](https://www.rfc-editor.org/rfc/rfc1950).
 
-Earlier bytes contribute to more running sums, which makes the result position-sensitive. For bytes $(1,2,3)$, the successive first sums are $1,3,6$, giving $S_1=6$, $S_2=10$, and checksum `0x0A06`. Reordering the last two bytes changes $S_2$ to $11$, although other changes can cancel modulo $255$ and escape detection.
+## CRC: a remainder instead of a sum
 
-## Adler-32
+A cyclic redundancy check treats the message as one huge number, divides it by a fixed number, and keeps the remainder. The arithmetic is unusual. Bits are coefficients of a polynomial, and they are added without carries, so that addition and subtraction are both the XOR operation. The pattern $1011$ stands for $x^3+x+1$.
 
-Adler-32 is a checksum algorithm similar to Fletcher but uses modulus 65521 (the largest prime less than $2^{16}$) for better distribution properties.
-
-### Mathematical formulation
-
-Given a byte sequence $b_1, b_2, \ldots, b_n$:
+With a generator $G$ of degree $r$, append $r$ zeros to the message $M$ (multiply it by $x^r$), divide by $G$, and let $R$ be the remainder:
 
 $$
-A = \left(1 + \sum_{i=1}^{n} b_i\right)\bmod65521
+M(x)\,x^r=Q(x)\,G(x)+R(x).
 $$
 
+Now transmit $M(x)x^r+R(x)$, that is, put the remainder where the zeros were. Since adding $R$ is the same as subtracting it, the transmitted polynomial is exactly divisible by $G$. The receiver divides, and expects remainder zero.
+
+### A CRC by hand
+
+Let $M=1101$ and $G=1011$, so $r=3$. Work from the left. Wherever the leading bit is 1, XOR the generator underneath it:
+
+```text
+1101 000      message with three zeros appended
+1011
+----
+0110 000
+ 101 1
+ --------
+0011 100
+  10 11
+  -------
+0001 010
+   1 011
+   ------
+0000 001      remainder 001
+```
+
+The transmitted word is $1101\,001$. Suppose noise flips the third bit, giving $1111\,001$. Repeating the division leaves the remainder $110$. It is not zero, so the error is found.
+
+### Which errors are caught?
+
+Describe the damage by a polynomial $E$ with a 1 at every flipped bit. The receiver divides $T+E$, where $T$ is a multiple of $G$. The remainder is that of $E$ alone, which gives a clean criterion: *an error is missed exactly when $E$ is a multiple of $G$.* Several guarantees follow, for any generator with at least two terms whose last bit is 1.
+
+- One flipped bit is $E=x^i$. A single power of $x$ is not a multiple of such a $G$, so it is always caught.
+- A burst confined to $r$ consecutive bits is $E=x^iB(x)$ with $B$ of degree below $r$. $G$ has no factor $x$ and is of higher degree than $B$, so it cannot divide $E$. Every burst up to 32 bits is caught by a 32-bit CRC.
+- Of all other damage, about one pattern in $2^r$ is a multiple of $G$. For $r=32$ that is one in $4.3$ billion.
+
+The missed errors are easy to construct. Adding $G$ itself to our word gives $1101001\oplus0001011=1100010$, which is also divisible by $G$. Three bits are wrong and the check passes.
+
+### The CRC-32 in common use
+
+CRC-32, found in Ethernet, gzip and PNG, uses the generator
+
 $$
-B = \sum_{i=1}^{n} A^{(i)} \mod 65521
+\begin{aligned}
+G(x)={}&x^{32}+x^{26}+x^{23}+x^{22}+x^{16}+x^{12}+x^{11}+x^{10}\\
+&+x^8+x^7+x^5+x^4+x^2+x+1.
+\end{aligned}
 $$
 
-The Adler-32 checksum is:
+It adds a few conventions to the plain division. Each byte is processed starting from its least significant bit. The 32-bit register starts as all ones, so that leading zero bytes are not ignored. The final value is inverted. Read in the reversed bit order, and without the leading term, $G$ becomes the constant `0xEDB88320`; the unreversed form is `0x04C11DB7`.
 
-$$
-\text{Adler-32} = B \cdot 65536 + A
-$$
+Two programs agree only if they agree on all of these conventions, and "CRC-32" with a different start value gives a different answer. The standard test is the text `123456789`, whose CRC-32 is `0xCBF43926`. The empty message gives zero. The byte order in which the result is stored is one more choice to check. [RFC 1952](https://www.rfc-editor.org/rfc/rfc1952) spells out the gzip version.
 
-Initialize $A=1$ and $B=0$. After each byte, update $A\leftarrow(A+b_i)\bmod65521$, followed by $B\leftarrow(B+A)\bmod65521$. Thus $B=[n+\sum_i(n-i+1)b_i]\bmod65521$; the extra $n$ comes from the initial value of $A$. The empty input has Adler-32 value $1$. The byte encoding matters: a checksum operates on bytes, not abstract characters. [RFC 1950](https://www.rfc-editor.org/rfc/rfc1950) defines these initialization and update conventions.
+## Four methods, six accidents
 
-### Example
+To compare them, we damage random 64-byte messages in six ways, 300 times each, and count how often the damaged message still has the original checksum.
 
-Compute Adler-32 for the ASCII string "Wikipedia":
+![Table of missed errors for a byte sum, Fletcher-16, Adler-32 and CRC-32 under six kinds of damage](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/9_cryptography/resources/plots/checksum_blind_spots.svg)
 
-Starting with $A = 1$, $B = 0$:
+Read it row by row. The byte sum misses every swap and every compensating change. Fletcher and Adler repair those but share the $+1,-2,+1$ blind spot, and only Fletcher confuses `0x00` with `0xFF`. CRC-32 misses none of the first five. The last row is the error made for it, a multiple of its generator, and it is missed every time. Every checksum has such a row. For CRC-32 it is a pattern that noise is very unlikely to produce.
 
-| Character | ASCII | A (mod 65521) | B (mod 65521) |
-| --- | --- | --- | --- |
-| W | 87 | 88 | 88 |
-| i | 105 | 193 | 281 |
-| k | 107 | 300 | 581 |
-| i | 105 | 405 | 986 |
-| p | 112 | 517 | 1503 |
-| e | 101 | 618 | 2121 |
-| d | 100 | 718 | 2839 |
-| i | 105 | 823 | 3662 |
-| a | 97 | 920 | 4582 |
+## In code
 
-$$
-\text{Adler-32} = 4582 \times 65536 + 920 = \texttt{0x11E60398}
-$$
+The bit-by-bit loop below builds a table of all 256 byte remainders, and the second loop uses it to process a whole byte at a time:
 
-## Advantages
+```python
+for byte in range(256):
+    crc = byte
+    for _ in range(8):
+        crc = (crc >> 1) ^ polynomial if crc & 1 else crc >> 1
+    table.append(crc)
 
-- **Speed:** Checksum algorithms are computationally inexpensive and suitable for real-time verification.
-- **Simplicity:** Implementations are straightforward and require minimal resources.
-- **Wide adoption:** CRC-32 and Luhn are industry standards used in networking protocols, storage systems, and financial systems.
-- **Position sensitivity:** Fletcher and Adler checksums detect many reordering errors that a simple sum misses, because their second accumulators weight positions differently. They do not detect every possible reordering or correlated change.
+crc = 0xFFFFFFFF
+for byte in data:
+    crc = table[(crc ^ byte) & 0xFF] ^ (crc >> 8)
+return crc ^ 0xFFFFFFFF
+```
 
-## Limitations
+The checksum functions for data accept `bytes`, not text, because the same characters can be encoded as different bytes. The table is rebuilt on every call, which keeps the code short; for real work use `zlib.crc32` and `zlib.adler32`, which return the same values.
 
-- **Not cryptographically secure:** Checksums are designed for error detection, not for security. An adversary can easily craft data with a desired checksum.
-- **Limited error detection:** Simple checksums may fail to detect certain patterns of multi-bit errors.
-- **No error correction:** Checksums can only detect errors, not correct them (unlike error-correcting codes such as Reed–Solomon).
-- **Collision probability:** As fixed-size outputs, checksums inherently have collisions where different inputs produce the same value.
+- [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/9_cryptography/checksum/implementation/checksum.py)
+- [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/9_cryptography/checksum/examples/example.ipynb)
+
+## Choosing one, and what none of them does
+
+Use Luhn for numbers that people type. Use CRC-32 for files and network packets; it is the best of the four at finding random damage. Adler-32 and Fletcher need only additions, and make sense where simplicity counts and messages are long enough. A checksum reports damage without repairing it. Repair takes an error-correcting code, such as Reed–Solomon.
+
+Do not use any of them for security. Someone who changes the amount in "PAY 1300" simply recomputes the CRC and sends the new one along. Even when the checksum cannot be replaced, a CRC is so regular that extra bytes can be calculated to steer it to any desired value. To detect deliberate changes, use a message authentication code with a secret key, such as HMAC-SHA-256, or a digital signature.

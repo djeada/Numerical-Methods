@@ -190,3 +190,40 @@ def test_simpson_rule_multidim_per_point_matches_vectorized():
         simpson_rule_multidim(pt, bounds, 6),
         rtol=1e-12,
     )
+
+
+def test_simpson_rule_multidim_reducing_per_point_f():
+    # np.sum over the whole batch must not be mistaken for a constant integrand.
+    per_point = lambda x: np.sum(x**2)
+    vectorized = lambda x: np.sum(x**2, axis=1)
+    bounds = [(0.0, 1.0), (0.0, 2.0)]
+    result = simpson_rule_multidim(per_point, bounds, 4)
+    assert np.isclose(result, simpson_rule_multidim(vectorized, bounds, 4), rtol=1e-12)
+    assert np.isclose(result, 10 / 3, rtol=0.04)
+
+
+def test_simpson_rule_multidim_integer_first_value():
+    # The value at the first point is the int 0; the later halves must survive.
+    per_point = lambda p: 0 if p[0] + p[1] < 0.5 else 1.5
+    vectorized = lambda p: np.where(p[:, 0] + p[:, 1] < 0.5, 0.0, 1.5)
+    bounds = [(0.0, 1.0), (0.0, 1.0)]
+    result = simpson_rule_multidim(per_point, bounds, 10)
+    assert np.isclose(result, simpson_rule_multidim(vectorized, bounds, 10), rtol=1e-12)
+
+
+def test_simpson_rule_multidim_complex():
+    f = lambda p: np.exp(1j * p[:, 0])
+    result = simpson_rule_multidim(f, [(0.0, 1.0), (0.0, 1.0)], 20)
+    assert np.isclose(result, (np.exp(1j) - 1) / 1j, rtol=1e-3)
+
+
+def test_simpson_rule_infinite_limit():
+    with pytest.raises(ValueError, match="finite"):
+        simpson_rule(lambda x: np.exp(-(x**2)), 0.0, np.inf, 10)
+    with pytest.raises(ValueError, match="finite"):
+        simpson_rule_multidim(lambda p: 1.0, [(0.0, np.inf)], 10)
+
+
+def test_simpson_rule_multidim_one_value_per_point():
+    with pytest.raises(ValueError, match="one number"):
+        simpson_rule_multidim(lambda p: 1.0 * p, [(0.0, 1.0), (0.0, 1.0)], 4)

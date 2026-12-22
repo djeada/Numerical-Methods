@@ -1,165 +1,195 @@
 # Numerical Methods
-Comprehensive library of numerical methods implemented in Python. It includes solutions to various mathematical problems, detailed explanations of each method, illustrative examples, and comparisons with prominent scientific libraries like Numpy, Scikit-Learn, and SciPy.
 
-![Demo](https://user-images.githubusercontent.com/37275728/189313603-b409b2be-41b5-4de6-9d4f-2bd8f6e41565.png)
+Most equations have no neat solution, so a computer has to approximate one. This repository explains how, in notes you can follow with a pencil and Python code short enough to read in full.
 
-## Requirements
+Every picture below was drawn by that code.
 
-* Python 3.10+
-* Whatever library is mentioned in the project's requirements.txt file.
+<table>
+<tr>
+<td width="33%" valign="top"><a href="notes/1_root_and_extrema_finding/newtons_method.md"><img src="assets/readme/newton_basins.png" alt="Starting points in the complex plane colored by the cube root of one that Newton's method reaches"></a><br>Each starting point is colored by the root Newton's method finds from there. Near the borders, a tiny nudge changes the answer.</td>
+<td width="33%" valign="top"><a href="notes/7_ordinary_differential_equations/ordinary_differential_equations.md"><img src="assets/readme/orbits.png" alt="Euler's method spirals outward while Runge-Kutta stays on the circle"></a><br>A spring without friction should trace a circle forever. By time 20, Euler's method has it swinging 2.7 times as far as it should.</td>
+<td width="33%" valign="top"><a href="notes/6_regression/interpolation.md"><img src="assets/readme/runge.png" alt="A degree-10 polynomial oscillates wildly between points that a cubic spline joins smoothly"></a><br>Both curves pass through every point. The polynomial misses the true function by up to 1.9 in between, the spline by 0.02.</td>
+</tr>
+<tr>
+<td valign="top"><a href="notes/8_optimization/local_optimization.md"><img src="assets/readme/rosenbrock.png" alt="Paths of gradient descent and BFGS along a curved valley"></a><br>BFGS reaches the star in 34 steps. Gradient descent, with a fixed step of 0.001, needs 32,076.</td>
+<td valign="top"><a href="notes/3_differentiation/differentiation.md"><img src="assets/readme/differences.png" alt="Error of two difference formulas falling and then rising as the step shrinks"></a><br>A smaller step gives a better derivative, until rounding error takes over and the answer gets worse again.</td>
+<td valign="top"><a href="notes/9_cryptography/elliptic_curves.md"><img src="assets/readme/elliptic.png" alt="Scattered points of an elliptic curve modulo 97, symmetric about a horizontal line"></a><br>A smooth curve, taken modulo 97, becomes 99 scattered points. The mirror symmetry survives, and so does the arithmetic behind key exchange.</td>
+</tr>
+</table>
 
-## Installation
+## How it is organized
 
-To run *.py* scripts the recommended approach is to use virtualenv:
+Each method comes in three parts:
 
-    $ virtualenv env
-    $ source env/bin/activate
-    $ pip install -r requirements.txt
-    $ python path/to/main.py
+- **The note** builds the idea from a picture, derives the formula, works an example by hand and shows where the method breaks.
+- **The code** is a plain NumPy implementation with tests.
+- **The notebook** runs experiments with that code and checks it against an exact answer or SciPy.
 
-For *.ipynb* notebooks you do not need to install anything locally on your PC. You may run all of the examples on the official website of Jupyter Notebooks using a demo version:
+You need calculus and a little linear algebra. If you are not sure where to begin, read [the forward difference](notes/3_differentiation/forward_difference.md). It is short, and it introduces the question behind everything else here: how wrong is the answer, and why?
 
-https://jupyter.org/try
+## Contents
 
-To run the notebooks locally, use the following command:
+### Roots and minima
 
-    $ jupyter notebook path/to/notebook.ipynb
+Start with [the comparison of root finders](notes/1_root_and_extrema_finding/root_finding.md).
 
-## Topics
+| Method | The idea | |
+| --- | --- | --- |
+| **Bisection** | Halve an interval that must contain the root | [note](notes/1_root_and_extrema_finding/bisection_method.md)&nbsp;·&nbsp;[code](src/1_root_and_extrema_finding/bisection_search/implementation/bisection_search.py)&nbsp;·&nbsp;[notebook](src/1_root_and_extrema_finding/bisection_search/examples/example.ipynb) |
+| **Newton's method** | Follow the tangent line to zero | [note](notes/1_root_and_extrema_finding/newtons_method.md)&nbsp;·&nbsp;[code](src/1_root_and_extrema_finding/newton_raphson/implementation/newton_raphson.py)&nbsp;·&nbsp;[notebook](src/1_root_and_extrema_finding/newton_raphson/examples/example.ipynb) |
+| **Secant method** | Newton without the derivative | [note](notes/1_root_and_extrema_finding/secant_method.md)&nbsp;·&nbsp;[code](src/1_root_and_extrema_finding/secant_method/implementation/secant_method.py)&nbsp;·&nbsp;[notebook](src/1_root_and_extrema_finding/secant_method/examples/example.ipynb) |
+| **Relaxation** | Repeat x = g(x) until it settles | [note](notes/1_root_and_extrema_finding/relaxation_method.md)&nbsp;·&nbsp;[code](src/1_root_and_extrema_finding/relaxation_method/implementation/relaxation_method.py)&nbsp;·&nbsp;[notebook](src/1_root_and_extrema_finding/relaxation_method/examples/example.ipynb) |
+| **Golden ratio search** | Shrink a bracket around a minimum, one evaluation at a time | [note](notes/1_root_and_extrema_finding/golden_ratio_search.md)&nbsp;·&nbsp;[code](src/1_root_and_extrema_finding/golden_ratio_search/implementation/golden_ratio_search.py)&nbsp;·&nbsp;[notebook](src/1_root_and_extrema_finding/golden_ratio_search/examples/example.ipynb) |
+| **Gradient descent** | Walk downhill, and choose the stride with care | [note](notes/1_root_and_extrema_finding/gradient_descent.md)&nbsp;·&nbsp;[code](src/1_root_and_extrema_finding/gradient_descent/implementation/gradient_descent.py)&nbsp;·&nbsp;[notebook](src/1_root_and_extrema_finding/gradient_descent/examples/example.ipynb) |
 
-### Root And Extrema Finding
+### Linear systems
 
-Method | Notes | Implementation | Examples
------- | ----- | -------------- | --------
-| Bisection Method | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/bisection_method.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/bisection_search/implementation/bisection_search.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/bisection_search/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Secant Method | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/secant_method.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/secant_method/implementation/secant_method.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/secant_method/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Relaxation Method | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/relaxation_method.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/relaxation_method/implementation/relaxation_method.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/relaxation_method/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Golden Ratio Search | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/golden_ratio_search.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/golden_ratio_search/implementation/golden_ratio_search.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/golden_ratio_search/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Newton Raphson | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/newtons_method.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/newton_raphson/implementation/newton_raphson.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/newton_raphson/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Gradient Descent | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/gradient_descent.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/gradient_descent/implementation/gradient_descent.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/gradient_descent/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
+Start with [what a system looks like and when it can be solved](notes/2_systems_of_equations/systems_of_equations.md).
 
-### Systems Of Equations
+| Method | The idea | |
+| --- | --- | --- |
+| **Gaussian elimination** | Clear the unknowns one column at a time | [note](notes/2_systems_of_equations/gaussian_elimination.md)&nbsp;·&nbsp;[code](src/2_systems_of_equations/gaussian_elimination/implementation/gaussian_elimination.py)&nbsp;·&nbsp;[notebook](src/2_systems_of_equations/gaussian_elimination/examples/example.ipynb) |
+| **LU decomposition** | Factor once, then solve for many right-hand sides | [note](notes/2_systems_of_equations/lu_decomposition.md)&nbsp;·&nbsp;[code](src/2_systems_of_equations/lu_decomposition/implementation/lu_decomposition.py)&nbsp;·&nbsp;[notebook](src/2_systems_of_equations/lu_decomposition/examples/example.ipynb) |
+| **Matrix inverse** | How to compute it, and why you rarely should | [note](notes/2_systems_of_equations/inverse_matrix.md)&nbsp;·&nbsp;[code](src/2_systems_of_equations/matrix_inverse/implementation/inverse_matrix.py)&nbsp;·&nbsp;[notebook](src/2_systems_of_equations/matrix_inverse/examples/example.ipynb) |
+| **Jacobi** | Solve every equation using the previous guess | [note](notes/2_systems_of_equations/jacobi_method.md)&nbsp;·&nbsp;[code](src/2_systems_of_equations/jacobi_method/implementation/jacobi_method.py)&nbsp;·&nbsp;[notebook](src/2_systems_of_equations/jacobi_method/examples/example.ipynb) |
+| **Gauss-Seidel** | The same, but use new values immediately | [note](notes/2_systems_of_equations/gauss_seidel.md)&nbsp;·&nbsp;[code](src/2_systems_of_equations/gauss_seidel/implementation/gauss_seidel.py)&nbsp;·&nbsp;[notebook](src/2_systems_of_equations/gauss_seidel/examples/example.ipynb) |
 
-Method | Notes | Implementation | Examples
------- | ----- | -------------- | --------
-| Inverse Matrix | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/inverse_matrix.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/matrix_inverse/implementation/inverse_matrix.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/matrix_inverse/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Gaussian Elimination | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/gaussian_elimination.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/gaussian_elimination/implementation/gaussian_elimination.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/gaussian_elimination/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| LU Decomposition | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/lu_decomposition.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/lu_decomposition/implementation/lu_decomposition.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/lu_decomposition/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Gauss Seidel Method | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/gauss_seidel.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/gauss_seidel/implementation/gauss_seidel.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/gauss_seidel/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Jacobi Method | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/jacobi_method.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/jacobi_method/implementation/jacobi_method.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/jacobi_method/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
+### Derivatives
 
-### Differentiation
+Start with [the comparison of difference formulas](notes/3_differentiation/differentiation.md).
 
-Method | Notes | Implementation | Examples
------- | ----- | -------------- | --------
-| Taylor series | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/3_differentiation/taylor_series.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/3_derivatives/taylor_series/implementation/taylor_series.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/3_derivatives/taylor_series/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Forward difference | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/3_differentiation/forward_difference.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/3_derivatives/forward_difference/implementation/forward_difference.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/3_derivatives/forward_difference/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Backward difference | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/3_differentiation/backward_difference.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/3_derivatives/backward_difference/implementation/backward_difference.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/3_derivatives/backward_difference/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Central difference | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/3_differentiation/central_difference.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/3_derivatives/central_difference/implementation/central_difference.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/3_derivatives/central_difference/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
+| Method | The idea | |
+| --- | --- | --- |
+| **Taylor series** | Rebuild a function from its derivatives at one point | [note](notes/3_differentiation/taylor_series.md)&nbsp;·&nbsp;[code](src/3_derivatives/taylor_series/implementation/taylor_series.py)&nbsp;·&nbsp;[notebook](src/3_derivatives/taylor_series/examples/example.ipynb) |
+| **Forward difference** | The slope to a point just ahead | [note](notes/3_differentiation/forward_difference.md)&nbsp;·&nbsp;[code](src/3_derivatives/forward_difference/implementation/forward_difference.py)&nbsp;·&nbsp;[notebook](src/3_derivatives/forward_difference/examples/example.ipynb) |
+| **Backward difference** | The slope from a point just behind | [note](notes/3_differentiation/backward_difference.md)&nbsp;·&nbsp;[code](src/3_derivatives/backward_difference/implementation/backward_difference.py)&nbsp;·&nbsp;[notebook](src/3_derivatives/backward_difference/examples/example.ipynb) |
+| **Central difference** | Look both ways and the largest error cancels | [note](notes/3_differentiation/central_difference.md)&nbsp;·&nbsp;[code](src/3_derivatives/central_difference/implementation/central_difference.py)&nbsp;·&nbsp;[notebook](src/3_derivatives/central_difference/examples/example.ipynb) |
 
-### Integration
+### Integrals
 
-Method | Notes | Implementation | Examples
------- | ----- | -------------- | --------
-| Midpoint Rule | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/4_integration/midpoint_rule.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/4_integration/midpoint_rule/implementation/midpoint_rule.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/tree/master/src/4_integration/midpoint_rule/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Trapezoidal Rule | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/4_integration/trapezoidal_rule.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/4_integration/trapezoid_rule/implementation/trapezoid_rule.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/tree/master/src/4_integration/trapezoid_rule/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Simpson's Rule | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/4_integration/simpsons_rule.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/4_integration/simpson/implementation/simpson_rule.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/tree/master/src/4_integration/simpson/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Monte Carlo Integration | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/4_integration/monte_carlo.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/4_integration/monte_carlo_integral/implementation/monte_carlo_integral.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/tree/master/src/4_integration/monte_carlo_integral/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
+Start with [one integral solved by every rule](notes/4_integration/integration_introduction.md).
+
+| Method | The idea | |
+| --- | --- | --- |
+| **Midpoint rule** | Rectangles, measured at the center | [note](notes/4_integration/midpoint_rule.md)&nbsp;·&nbsp;[code](src/4_integration/midpoint_rule/implementation/midpoint_rule.py)&nbsp;·&nbsp;[notebook](src/4_integration/midpoint_rule/examples/example.ipynb) |
+| **Trapezoidal rule** | Join the samples with straight lines | [note](notes/4_integration/trapezoidal_rule.md)&nbsp;·&nbsp;[code](src/4_integration/trapezoid_rule/implementation/trapezoid_rule.py)&nbsp;·&nbsp;[notebook](src/4_integration/trapezoid_rule/examples/example.ipynb) |
+| **Simpson's rule** | Join them with parabolas | [note](notes/4_integration/simpsons_rule.md)&nbsp;·&nbsp;[code](src/4_integration/simpson/implementation/simpson_rule.py)&nbsp;·&nbsp;[notebook](src/4_integration/simpson/examples/example.ipynb) |
+| **Monte Carlo** | Average random samples; it pays off in many dimensions | [note](notes/4_integration/monte_carlo.md)&nbsp;·&nbsp;[code](src/4_integration/monte_carlo_integral/implementation/monte_carlo_integral.py)&nbsp;·&nbsp;[notebook](src/4_integration/monte_carlo_integral/examples/example.ipynb) |
 
 ### Matrices
 
-Method | Notes | Implementation | Examples
------- | ----- | -------------- | --------
-| Eigenvalues and Eigenvectors | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/5_matrices/eigenvalues_and_eigenvectors.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/5_matrices/eigenvalues_and_eigenvectors/implementation/eigenvalues_and_eigenvectors.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/tree/master/src/5_matrices/eigenvalues_and_eigenvectors/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Power Method | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/5_matrices/power_method.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/5_matrices/power_method/implementation/power_method.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/tree/master/src/5_matrices/power_method/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| QR Method | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/5_matrices/qr_method.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/5_matrices/qr_method/implementation/qr_method.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/tree/master/src/5_matrices/qr_method/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Eigenvalue Decomposition (EVD) | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/5_matrices/eigen_value_decomposition.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/5_matrices/eigen_value_decomposition/implementation/eigen_value_decomposition.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/tree/master/src/5_matrices/eigen_value_decomposition/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Singular Value Decomposition (SVD) | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/5_matrices/singular_value_decomposition.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/5_matrices/singular_value_decomposition/implementation/singular_value_decomposition.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/tree/master/src/5_matrices/singular_value_decomposition/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
+Start with [the map of eigenvalue methods](notes/5_matrices/matrix_methods.md).
 
-### Regression
+| Method | The idea | |
+| --- | --- | --- |
+| **Eigenvalues and eigenvectors** | The directions a matrix only stretches | [note](notes/5_matrices/eigenvalues_and_eigenvectors.md)&nbsp;·&nbsp;[code](src/5_matrices/eigenvalues_and_eigenvectors/implementation/eigenvalues_and_eigenvectors.py)&nbsp;·&nbsp;[notebook](src/5_matrices/eigenvalues_and_eigenvectors/examples/example.ipynb) |
+| **Power method** | Multiply repeatedly until the largest one dominates | [note](notes/5_matrices/power_method.md)&nbsp;·&nbsp;[code](src/5_matrices/power_method/implementation/power_method.py)&nbsp;·&nbsp;[notebook](src/5_matrices/power_method/examples/example.ipynb) |
+| **Inverse power method** | The same trick aimed at the smallest one | [note](notes/5_matrices/power_method.md)&nbsp;·&nbsp;[code](src/5_matrices/inverse_power_method/implementation/inverse_power_method.py)&nbsp;·&nbsp;[notebook](src/5_matrices/inverse_power_method/examples/example.ipynb) |
+| **QR method** | All the eigenvalues at once | [note](notes/5_matrices/qr_method.md)&nbsp;·&nbsp;[code](src/5_matrices/qr_method/implementation/qr_method.py)&nbsp;·&nbsp;[notebook](src/5_matrices/qr_method/examples/example.ipynb) |
+| **Eigenvalue decomposition** | Turn matrix powers into powers of numbers | [note](notes/5_matrices/eigen_value_decomposition.md)&nbsp;·&nbsp;[code](src/5_matrices/eigen_value_decomposition/implementation/eigen_value_decomposition.py)&nbsp;·&nbsp;[notebook](src/5_matrices/eigen_value_decomposition/examples/example.ipynb) |
+| **Singular value decomposition** | Rotate, stretch, rotate: it works for any matrix | [note](notes/5_matrices/singular_value_decomposition.md)&nbsp;·&nbsp;[code](src/5_matrices/singular_value_decomposition/implementation/singular_value_decomposition.py)&nbsp;·&nbsp;[notebook](src/5_matrices/singular_value_decomposition/examples/example.ipynb) |
 
-Method | Notes | Implementation | Examples
------- | ----- | -------------- | --------
-| Linear Interpolation | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/linear_interpolation.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/linear_interpolation/implementation/linear_interpolation.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/tree/master/src/6_regression/linear_interpolation/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Least Squares | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/least_squares.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/least_squares/implementation/least_squares.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/tree/master/src/6_regression/least_squares/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Cubic Spline | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/cubic_spline_interpolation.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/cubic_spline/implementation/cubic_spline.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/tree/master/src/6_regression/cubic_spline/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Lagrange Polynomial | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/lagrange_polynomial_interpolation.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/lagrange_polynomial/implementation/lagrange_polynomial.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/lagrange_polynomial/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Newton's Polynomial | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/newton_polynomial.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/newton_polynomial/implementation/newton_polynomial.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/newton_polynomial/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Gaussian Interpolation (RBF note, Gauss central-difference code) | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/gaussian_interpolation.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/gaussian_interpolation/implementation/gaussian_interpolation.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/gaussian_interpolation/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Thin Plate Spline Interpolation | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/thin_plate_spline_interpolation.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/thin_plate_spline_interpolation/implementation/thin_plate_spline_interpolation.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/thin_plate_spline_interpolation/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
+### Interpolation and regression
 
-### Ordinary Differential Equations
+Start with [passing through the points](notes/6_regression/interpolation.md); for noisy data, see [fitting a trend](notes/6_regression/regression.md).
 
-Method | Notes | Implementation | Examples
------- | ----- | -------------- | --------
-| Euler's Method | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/7_ordinary_differential_equations/eulers_method.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/7_ordinary_differential_equations/euler/implementation/euler.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/tree/master/src/7_ordinary_differential_equations/euler/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Heun's Method | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/7_ordinary_differential_equations/heuns_method.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/7_ordinary_differential_equations/heun/implementation/heun.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/tree/master/src/7_ordinary_differential_equations/heun/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Runge Kutta | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/7_ordinary_differential_equations/runge_kutta.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/7_ordinary_differential_equations/runge_kutta/implementation/runge_kutta.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/tree/master/src/7_ordinary_differential_equations/runge_kutta/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Picard's Method | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/7_ordinary_differential_equations/picards_method.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/7_ordinary_differential_equations/picard/implementation/picard.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/tree/master/src/7_ordinary_differential_equations/picard/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
+| Method | The idea | |
+| --- | --- | --- |
+| **Linear interpolation** | Connect the dots | [note](notes/6_regression/linear_interpolation.md)&nbsp;·&nbsp;[code](src/6_regression/linear_interpolation/implementation/linear_interpolation.py)&nbsp;·&nbsp;[notebook](src/6_regression/linear_interpolation/examples/example.ipynb) |
+| **Lagrange polynomial** | One polynomial through every point | [note](notes/6_regression/lagrange_polynomial_interpolation.md)&nbsp;·&nbsp;[code](src/6_regression/lagrange_polynomial/implementation/lagrange_polynomial.py)&nbsp;·&nbsp;[notebook](src/6_regression/lagrange_polynomial/examples/example.ipynb) |
+| **Newton polynomial** | The same polynomial, built so that points can be added | [note](notes/6_regression/newton_polynomial.md)&nbsp;·&nbsp;[code](src/6_regression/newton_polynomial/implementation/newton_polynomial.py)&nbsp;·&nbsp;[notebook](src/6_regression/newton_polynomial/examples/example.ipynb) |
+| **Cubic spline** | Many short cubics joined smoothly | [note](notes/6_regression/cubic_spline_interpolation.md)&nbsp;·&nbsp;[code](src/6_regression/cubic_spline/implementation/cubic_spline.py)&nbsp;·&nbsp;[notebook](src/6_regression/cubic_spline/examples/example.ipynb) |
+| **Gaussian interpolation** | A sum of bumps, one per data point | [note](notes/6_regression/gaussian_interpolation.md)&nbsp;·&nbsp;[code](src/6_regression/gaussian_interpolation/implementation)&nbsp;·&nbsp;[notebook](src/6_regression/gaussian_interpolation/examples/example.ipynb) |
+| **Thin plate spline** | The least-bent surface through scattered points | [note](notes/6_regression/thin_plate_spline_interpolation.md)&nbsp;·&nbsp;[code](src/6_regression/thin_plate_spline_interpolation/implementation/thin_plate_spline_interpolation.py)&nbsp;·&nbsp;[notebook](src/6_regression/thin_plate_spline_interpolation/examples/example.ipynb) |
+| **Least squares** | The best fit when no exact one exists | [note](notes/6_regression/least_squares.md)&nbsp;·&nbsp;[code](src/6_regression/least_squares/implementation/least_squares.py)&nbsp;·&nbsp;[notebook](src/6_regression/least_squares/examples/example.ipynb) |
+| **Polynomial regression** | Fit a curve without chasing the noise | [note](notes/6_regression/regression.md)&nbsp;·&nbsp;[code](src/6_regression/polynomial_regression/implementation/polynomial_regression.py)&nbsp;·&nbsp;[notebook](src/6_regression/polynomial_regression/examples/example.ipynb) |
+| **Comparing regressions** | Judge models on data they have not seen | [note](notes/6_regression/regression.md)&nbsp;·&nbsp;[code](src/6_regression/regression_methods_comparison/implementation/regression_methods_comparison.py)&nbsp;·&nbsp;[notebook](src/6_regression/regression_methods_comparison/examples/example.ipynb) |
+
+### Differential equations
+
+Start with [what a solver does and how it goes wrong](notes/7_ordinary_differential_equations/ordinary_differential_equations.md).
+
+| Method | The idea | |
+| --- | --- | --- |
+| **Euler's method** | Follow the current slope for one step | [note](notes/7_ordinary_differential_equations/eulers_method.md)&nbsp;·&nbsp;[code](src/7_ordinary_differential_equations/euler/implementation/euler.py)&nbsp;·&nbsp;[notebook](src/7_ordinary_differential_equations/euler/examples/example.ipynb) |
+| **Heun's method** | Average the slopes at both ends of the step | [note](notes/7_ordinary_differential_equations/heuns_method.md)&nbsp;·&nbsp;[code](src/7_ordinary_differential_equations/heun/implementation/heun.py)&nbsp;·&nbsp;[notebook](src/7_ordinary_differential_equations/heun/examples/example.ipynb) |
+| **Runge-Kutta 4** | Four slopes per step, for far smaller errors | [note](notes/7_ordinary_differential_equations/runge_kutta.md)&nbsp;·&nbsp;[code](src/7_ordinary_differential_equations/runge_kutta/implementation/runge_kutta.py)&nbsp;·&nbsp;[notebook](src/7_ordinary_differential_equations/runge_kutta/examples/example.ipynb) |
+| **Picard's method** | Integrate a guess to get a better guess | [note](notes/7_ordinary_differential_equations/picards_method.md)&nbsp;·&nbsp;[code](src/7_ordinary_differential_equations/picard/implementation/picard.py)&nbsp;·&nbsp;[notebook](src/7_ordinary_differential_equations/picard/examples/example.ipynb) |
+| **Partial differential equations** | Heat, waves and steady states on a grid | [note](notes/7_ordinary_differential_equations/partial_differential_equations.md)&nbsp;·&nbsp;[code](src/7_ordinary_differential_equations/partial_differential_equations/implementation/partial_differential_equations.py)&nbsp;·&nbsp;[notebook](src/7_ordinary_differential_equations/partial_differential_equations/examples/example.ipynb) |
 
 ### Optimization
 
-Method | Notes | Implementation | Examples
------- | ----- | -------------- | --------
-| Convex Optimization | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/convex_optimization.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/8_optimization/convex_optimization/implementation/convex_optimization.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/8_optimization/convex_optimization/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Global Optimization | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/global_optimization.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/8_optimization/global_optimization/implementation/global_optimization.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/8_optimization/global_optimization/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Local Optimization | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/local_optimization.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/8_optimization/local_optimization/implementation/local_optimization.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/8_optimization/local_optimization/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Constrained Optimization | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/constrained_optimization.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/8_optimization/constrained_optimization/implementation/constrained_optimization.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/8_optimization/constrained_optimization/examples/example.ipynb"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
+Start with [the kinds of problem and which method fits](notes/8_optimization/optimization.md).
+
+| Method | The idea | |
+| --- | --- | --- |
+| **Local optimization** | Gradient descent, Newton and BFGS on the same valley | [note](notes/8_optimization/local_optimization.md)&nbsp;·&nbsp;[code](src/8_optimization/local_optimization/implementation/local_optimization.py)&nbsp;·&nbsp;[notebook](src/8_optimization/local_optimization/examples/example.ipynb) |
+| **Convex optimization** | Problems where every local minimum is global | [note](notes/8_optimization/convex_optimization.md)&nbsp;·&nbsp;[code](src/8_optimization/convex_optimization/implementation/convex_optimization.py)&nbsp;·&nbsp;[notebook](src/8_optimization/convex_optimization/examples/example.ipynb) |
+| **Constrained optimization** | The best point you are allowed to reach | [note](notes/8_optimization/constrained_optimization.md)&nbsp;·&nbsp;[code](src/8_optimization/constrained_optimization/implementation/constrained_optimization.py)&nbsp;·&nbsp;[notebook](src/8_optimization/constrained_optimization/examples/example.ipynb) |
+| **Global optimization** | Searching among many local minima | [note](notes/8_optimization/global_optimization.md)&nbsp;·&nbsp;[code](src/8_optimization/global_optimization/implementation/global_optimization.py)&nbsp;·&nbsp;[notebook](src/8_optimization/global_optimization/examples/example.ipynb) |
+
+Notes that go deeper: [line search](notes/8_optimization/line_search.md), [Newton and quasi-Newton methods](notes/8_optimization/newton_and_quasi_newton.md), [Lagrange multipliers and KKT](notes/8_optimization/lagrange_multipliers_and_kkt.md), [linear programming](notes/8_optimization/linear_programming.md), [quadratic programming](notes/8_optimization/quadratic_programming.md), [simulated annealing](notes/8_optimization/simulated_annealing.md) and [genetic algorithms](notes/8_optimization/genetic_algorithms.md).
 
 ### Cryptography
 
-Method | Notes | Implementation | Examples
------- | ----- | -------------- | --------
-| Lagrange Evaluation | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/9_cryptography/lagrange_evaluation.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/9_cryptography/lagrange_evaluation/implementation/lagrange_evaluation.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/9_cryptography/lagrange_evaluation/examples/example.py"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Checksum | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/9_cryptography/checksum.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/9_cryptography/checksum/implementation/checksum.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/9_cryptography/checksum/examples/example.py"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
-| Elliptic Curves | <a href="https://github.com/djeada/Numerical-Methods/blob/master/notes/9_cryptography/elliptic_curves.md"><img src="https://img.icons8.com/color/344/markdown.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/9_cryptography/elliptic_curves/implementation/elliptic_curves.py"><img src="https://img.icons8.com/color/344/python.png" height="50" /> </a> | <a href="https://github.com/djeada/Numerical-Methods/blob/master/src/9_cryptography/elliptic_curves/examples/example.py"><img src="https://img.icons8.com/fluency/344/jupyter.png" height="50" /> </a> |
+The same tools in modular arithmetic. These are for learning, not for protecting real data.
 
-## Additional Notes
+| Method | The idea | |
+| --- | --- | --- |
+| **Checksums** | Catch damaged data, and see what slips through | [note](notes/9_cryptography/checksum.md)&nbsp;·&nbsp;[code](src/9_cryptography/checksum/implementation/checksum.py)&nbsp;·&nbsp;[notebook](src/9_cryptography/checksum/examples/example.ipynb) |
+| **Elliptic curves** | Agree on a secret in public by adding points | [note](notes/9_cryptography/elliptic_curves.md)&nbsp;·&nbsp;[code](src/9_cryptography/elliptic_curves/implementation/elliptic_curves.py)&nbsp;·&nbsp;[notebook](src/9_cryptography/elliptic_curves/examples/example.ipynb) |
+| **Lagrange evaluation** | Split a secret so that any few holders can restore it | [note](notes/9_cryptography/lagrange_evaluation.md)&nbsp;·&nbsp;[code](src/9_cryptography/lagrange_evaluation/implementation/lagrange_evaluation.py)&nbsp;·&nbsp;[notebook](src/9_cryptography/lagrange_evaluation/examples/example.ipynb) |
 
-Overview and supplementary notes that have no standalone implementation:
+## Running the code
 
-- Root finding: [Root Finding](notes/1_root_and_extrema_finding/root_finding.md)
-- Systems of equations: [Systems of Equations](notes/2_systems_of_equations/systems_of_equations.md)
-- Differentiation: [Differentiation](notes/3_differentiation/differentiation.md)
-- Integration: [Introduction to Integration](notes/4_integration/integration_introduction.md)
-- Matrices: [Matrix Methods](notes/5_matrices/matrix_methods.md)
-- Regression: [Regression](notes/6_regression/regression.md)
-- Differential equations: [Ordinary Differential Equations](notes/7_ordinary_differential_equations/ordinary_differential_equations.md), [Partial Differential Equations](notes/7_ordinary_differential_equations/partial_differential_equations.md)
-- Optimization: [Genetic Algorithms](notes/8_optimization/genetic_algorithms.md), [Lagrange Multipliers and KKT](notes/8_optimization/lagrange_multipliers_and_kkt.md), [Line Search](notes/8_optimization/line_search.md), [Linear Programming](notes/8_optimization/linear_programming.md), [Newton and Quasi-Newton](notes/8_optimization/newton_and_quasi_newton.md), [Quadratic Programming](notes/8_optimization/quadratic_programming.md), [Simulated Annealing](notes/8_optimization/simulated_annealing.md)
+You need Python 3.10 or newer.
 
-## References
+```bash
+git clone https://github.com/djeada/Numerical-Methods.git
+cd Numerical-Methods
+python -m venv env
+source env/bin/activate
+pip install -r requirements.txt notebook
+jupyter notebook
+```
 
-### Books
+Then open any `example.ipynb` under `src/`. To call a method from your own script, start in its folder:
 
-- **Burden, Richard L.; Faires, J. Douglas**  
-  *Numerical Analysis, 9th Edition*  
-  [Amazon Link](https://amzn.to/4jcJ6Ku)
+```bash
+cd src/1_root_and_extrema_finding/newton_raphson
+```
 
-- **Epperson, James F.**  
-  *An Introduction to Numerical Methods and Analysis*  
-  [Amazon Link](https://amzn.to/4hZUdWl)
+```python
+from implementation.newton_raphson import newton_raphson
 
-- **Press, William H.; Teukolsky, Saul A.; Vetterling, William T.; Flannery, Brian P.**  
-  *Numerical Recipes: The Art of Scientific Computing, 3rd Edition*  
-  [Amazon Link](https://amzn.to/4liZQ4w)
+newton_raphson(lambda x: x**2 - 2, lambda x: 2 * x, x0=1.0)  # 1.4142135623730951
+```
 
-- **Heath, Michael T.**  
-  *Scientific Computing: An Introductory Survey*  
-  [Amazon Link](https://amzn.to/41YDYE5)
+The implementations favor clarity over speed. For real work, use NumPy and SciPy; the notebooks show how the results compare.
 
-- **Giordano, Nicholas J.; Nakanishi, Hisao**  
-  *Computational Physics*  
-  [Amazon Link](https://amzn.to/4cmFQtN)
+## Checking it
 
-- **Chapra, Steven C.**  
-  *Applied Numerical Methods with MATLAB for Engineers and Scientists*  
-  [Amazon Link](https://amzn.to/42h0Z49)
+```bash
+cd src && python -m pytest                                      # test the implementations
+python notes/3_differentiation/resources/verify_examples.py     # recompute the numbers in a chapter's notes
+python tools/check_docs.py                                      # check links, figures and notebook output
+```
 
-- **LeVeque, Randall J.**  
-  *Finite Difference Methods for Ordinary and Partial Differential Equations*  
-  [Amazon Link](https://amzn.to/3RyCpqm)
+Run the last two from the repository root. Each chapter has its own `verify_examples.py`, and the script behind each generated figure sits in the same `resources` folder.
 
-### Online Resources
+If you find a mistake or an explanation that does not land, please [open an issue](https://github.com/djeada/Numerical-Methods/issues). Pull requests are welcome too. If you change an implementation, add a test; if you change a number in a note, update its check.
+
+## Further reading
+
+- Burden, Richard L.; Faires, J. Douglas, [*Numerical Analysis, 9th Edition*](https://amzn.to/4jcJ6Ku)
+- Epperson, James F., [*An Introduction to Numerical Methods and Analysis*](https://amzn.to/4hZUdWl)
+- Press, William H.; Teukolsky, Saul A.; Vetterling, William T.; Flannery, Brian P., [*Numerical Recipes: The Art of Scientific Computing, 3rd Edition*](https://amzn.to/4liZQ4w)
+- Heath, Michael T., [*Scientific Computing: An Introductory Survey*](https://amzn.to/41YDYE5)
+- Giordano, Nicholas J.; Nakanishi, Hisao, [*Computational Physics*](https://amzn.to/4cmFQtN)
+- Chapra, Steven C., [*Applied Numerical Methods with MATLAB for Engineers and Scientists*](https://amzn.to/42h0Z49)
+- LeVeque, Randall J., [*Finite Difference Methods for Ordinary and Partial Differential Equations*](https://amzn.to/3RyCpqm)
+
+Free online:
 
 - [MIT OpenCourseWare: Linear Algebra](https://ocw.mit.edu/courses/mathematics/18-06-linear-algebra-spring-2010/)
 - [Wikiversity: Cubic Spline Interpolation](https://en.wikiversity.org/wiki/Cubic_Spline_Interpolation)
@@ -170,16 +200,6 @@ Overview and supplementary notes that have no standalone implementation:
 - [Numerical Methods Course Material, NYU](https://math.nyu.edu/~stadler/num1/material/)
 - [Fundamentals of Numerical Computation by Tobin A. Driscoll and Richard J. Braun](https://fncbook.com/)
 
-## Contributing
-
-Contributions are welcome! If you'd like to propose a major change, please open an issue first to discuss your ideas. 
-
-When contributing, ensure you update relevant tests as needed to maintain the integrity of the project.
-
 ## License
 
-This project is licensed under the [MIT License](https://choosealicense.com/licenses/mit/).
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=djeada/Numerical-Methods&type=Date)](https://star-history.com/#djeada/Numerical-Methods&Date)
+[MIT](LICENSE)

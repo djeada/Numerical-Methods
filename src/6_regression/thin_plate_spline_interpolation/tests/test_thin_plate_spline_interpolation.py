@@ -193,3 +193,22 @@ def test_tps_no_implicit_meshgrid_mode():
     z = np.arange(6.0)
     with pytest.raises(ValueError):
         thin_plate_spline_interpolation(gx, gy, z, (0.5, 0.5))
+
+
+def test_tps_nearly_collinear_points_raise_value_error():
+    # The data lie on the plane z = 1 + 2x - y, but the width of the cloud of
+    # points is lost in rounding error.
+    x = np.linspace(0, 10, 8)
+    y = 0.5 * x + 1e-12 * np.array([1, -1, 1, 1, -1, -1, 1, -1])
+    with pytest.raises(ValueError, match="collinear"):
+        thin_plate_spline_interpolation(x, y, 1 + 2 * x - y, (2.0, 7.0))
+
+
+@pytest.mark.filterwarnings("error")
+def test_tps_lists_complex_and_nan():
+    x, y = [0, 1, 0], [0, 0, 1]
+    assert np.isclose(thin_plate_spline_interpolation(x, y, [1, 2, 3], (0.3, 0.3)), 1.9)
+    value = thin_plate_spline_interpolation(x, y, [1, 2j, 3], (0.3, 0.3))
+    assert np.isclose(value, 1.3 + 0.6j)
+    with pytest.raises(ValueError, match="finite"):
+        thin_plate_spline_interpolation(x, [0, 0, np.nan], [1, 2, 3], (0.3, 0.3))

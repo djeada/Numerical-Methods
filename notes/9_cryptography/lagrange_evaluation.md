@@ -1,140 +1,145 @@
 # Lagrange Evaluation for Secret Sharing
 
-Lagrange evaluation is a technique from polynomial interpolation that finds a direct cryptographic application in **Shamir's Secret Sharing**. It allows a secret to be divided into multiple shares such that only a sufficient number of shares can reconstruct the original secret, while any smaller number of shares reveals no information about it.
+A company wants the key to its safe split among five directors so that any three of them can open it, but no two can. Cutting the key into pieces does not work: each piece would give away part of the key, and all of them would be needed. Adi Shamir found in 1979 that the problem is solved by a parabola.
 
-## Mathematical formulation
+Through two points there are infinitely many parabolas. Through three points there is exactly one. So hide the secret in a parabola and hand out points on it. The step that puts the parabola back together is Lagrange's interpolation formula, evaluated at a single place.
 
-Given $n$ data points $(x_0, y_0), (x_1, y_1), \ldots, (x_{n-1}, y_{n-1})$, the Lagrange interpolating polynomial is:
+## The idea in ordinary numbers
 
-$$
-P(x) = \sum_{i=0}^{n-1} y_i \cdot L_i(x)
-$$
+Let the secret be $42$, and hide it as the height of a parabola at $x=0$. The directors receive points of the parabola at $x=1,2,3,\dots$
 
-where each **Lagrange basis polynomial** is defined as:
+![Two points allow many parabolas and many secrets; three points fix one parabola and its value at zero](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/9_cryptography/resources/plots/lagrange_evaluation_parabolas.svg)
 
-$$
-L_i(x) = \prod_{\substack{j=0 \\ j \neq i}}^{n-1} \frac{x - x_j}{x_i - x_j}
-$$
+On the left, two directors compare their points. Parabolas through both can cross the dashed line at any height, and four of them are drawn. Nothing singles out the true one. On the right, a third point settles the matter: only one parabola remains, and it meets the dashed line at $42$.
 
-When working over a finite field $\mathbb{Z}_p$ (integers modulo a prime $p$), division is replaced by multiplication with the modular inverse:
+In general, a polynomial of degree at most $t-1$ is fixed by $t$ points. We get a scheme with **threshold** $t$ by using such a polynomial.
 
-$$
-L_i(x) = \prod_{\substack{j=0 \\ j \neq i}}^{n-1} (x - x_j) \cdot (x_i - x_j)^{-1} \mod p
-$$
+## Evaluating the polynomial at zero
 
-## Shamir's secret sharing
-
-Shamir's Secret Sharing uses Lagrange interpolation over a finite field to split a secret $s$ into $n$ shares with a threshold $t$:
-
-**Share Generation:**
-
-I. Choose a prime $p>\max(s,n)$ for an integer encoding $0\leq s<p$, and a threshold $1\leq t\leq n$.
-II. Construct a random polynomial of degree **at most** $t-1$:
+Given points $(x_1,y_1),\dots,(x_t,y_t)$ with distinct $x_i$, we want the value at $x=0$ of the polynomial through them. Lagrange's idea is to first solve a simpler problem: find a polynomial that equals $1$ at $x_i$ and $0$ at all the other nodes. The zeros dictate its factors, and dividing by the value at $x_i$ fixes the scale:
 
 $$
-f(x) = s + a_1 x + a_2 x^2 + \cdots + a_{t-1} x^{t-1} \mod p
+L_i(x)=\prod_{j\ne i}\frac{x-x_j}{x_i-x_j}.
 $$
 
-Choose $a_1,\ldots,a_{t-1}$ independently and uniformly from all of $\mathbb F_p$, including zero. The highest coefficient is allowed to vanish; forcing it to be nonzero changes the distribution and can compromise perfect secrecy. Coordinates $1,\ldots,n$ are distinct and nonzero modulo $p$ because $n<p$.
-
-III. Compute $n$ shares as points on the polynomial:
+Multiply each $L_i$ by the height $y_i$ and add. At node $x_i$ only one term survives, and it equals $y_i$, so
 
 $$
-\text{share}_i = (i, f(i) \mod p), \quad i = 1, 2, \ldots, n
+P(x)=\sum_{i=1}^{t}y_i\,L_i(x)
 $$
 
-**Secret Reconstruction:**
+passes through all the points. It is the only polynomial of degree at most $t-1$ that does. If there were two, their difference would have $t$ roots but degree at most $t-1$, and only the zero polynomial can do that.
 
-Given at least $t$ shares, reconstruct the secret by evaluating the Lagrange interpolating polynomial at $x = 0$:
-
-$$
-s = P(0) = \sum_{i=0}^{t-1} y_i \cdot L_i(0) \mod p
-$$
-
-### Why reconstruction and privacy both hold
-
-Any $t$ shares at distinct coordinates determine a unique polynomial of degree at most $t-1$ over the field. The same Lagrange argument used over the real numbers applies because each difference $x_i-x_j$ is nonzero modulo the prime and therefore has an inverse. Evaluating that polynomial at zero returns its constant term $s$; share coordinates themselves must be nonzero, since the share at zero would reveal the secret directly.
-
-For privacy, fix $k<t$ observed shares and consider any candidate secret $s'\in\mathbb F_p$. There are exactly $p^{t-1-k}$ coefficient vectors consistent with those shares and constant term $s'$. One way to see the count is to add the constraint $f(0)=s'$: the resulting $k+1$ distinct interpolation constraints leave $t-(k+1)$ free polynomial coefficients. Since all original coefficient vectors are equally likely, every possible secret gives the same probability $p^{-k}$ to the observed shares. Their distribution is independent of the secret.
-
-This is information-theoretic privacy under independent uniform coefficient sampling; it is separate from whether the shares are authentic or the dealer is honest. More than $t$ consistent shares can be checked against the reconstructed polynomial, but unauthenticated corrupted shares are not automatically identified by basic interpolation. See [Shamir, How to Share a Secret](https://dspace.mit.edu/entities/publication/91c51bfc-5678-409c-80c5-44ce8fcdbadf) for the original construction.
-
-## Algorithm steps
-
-**Generating Shares:**
-
-1. Choose a prime $p$ larger than the secret $s$ and larger than $n$.
-2. Generate $t - 1$ random coefficients $a_1, \ldots, a_{t-1}$ in $\mathbb{Z}_p$.
-3. Define the polynomial $f(x) = s + a_1 x + \cdots + a_{t-1} x^{t-1}$.
-4. For each participant $i = 1, \ldots, n$, compute the share $(i, f(i) \mod p)$.
-
-**Reconstructing the Secret:**
-
-1. Collect at least $t$ shares $(x_1, y_1), \ldots, (x_t, y_t)$.
-2. For each share $i$, compute the Lagrange basis $L_i(0)$ in $\mathbb{Z}_p$.
-3. Compute the secret as $s = \sum_{i=1}^{t} y_i \cdot L_i(0) \mod p$.
-
-## Example
-
-Suppose we want to share the secret $s = 42$ with $n = 5$ shares and threshold $t = 3$ using the prime $p = 97$.
-
-**Step 1:** Construct a random polynomial of degree 2:
+The secret is $P(0)$. We never need the coefficients of $P$, only the weights
 
 $$
-f(x) = 42 + 15x + 23x^2 \mod 97
+L_i(0)=\prod_{j\ne i}\frac{-x_j}{x_i-x_j},\qquad s=\sum_{i=1}^{t}y_i\,L_i(0).
 $$
 
-**Step 2:** Generate 5 shares:
+The weights depend only on *which* directors have come together, not on their shares. Computing them directly takes about $t^2$ multiplications.
 
-| Share $i$ | $f(i) \mod 97$ |
-| --- | --- |
-| 1 | $(42 + 15 + 23) \mod 97 = 80$ |
-| 2 | $(42 + 30 + 92) \mod 97 = 67$ |
-| 3 | $(42 + 45 + 207) \mod 97 = 294 \mod 97 = 3$ |
-| 4 | $(42 + 60 + 368) \mod 97 = 470 \mod 97 = 82$ |
-| 5 | $(42 + 75 + 575) \mod 97 = 692 \mod 97 = 13$ |
+## Why ordinary numbers are not good enough
 
-**Step 3:** Reconstruct using any 3 shares, e.g., shares 1, 3, 5:
-
-Using Lagrange interpolation at $x = 0$, we recover $s = 42$.
-
-For the selected coordinates $1,3,5$, the basis weights are
+The picture suggests that two shares reveal nothing. In ordinary arithmetic that is false. Suppose the secret and the coefficients of
 
 $$
-L_1(0)=\frac{(-3)(-5)}{(1-3)(1-5)}=15\cdot8^{-1}\equiv14\pmod{97},
+f(x)=s+a_1x+a_2x^2
 $$
 
-$$
-L_3(0)=\frac{(-1)(-5)}{(3-1)(3-5)}=5\cdot(-4)^{-1}\equiv23\pmod{97},
-$$
+are whole numbers from $0$ to $96$, and we hold the single share $f(1)=s+a_1+a_2=80$. No term is negative, so the secret is at most $80$. Smaller secrets leave more ways to choose $a_1$ and $a_2$, so they are more likely.
+
+With the second share $f(3)=s+3a_1+9a_2=294$ it gets much worse. Subtracting the two equations gives $a_1+4a_2=107$, and substituting $a_1=107-4a_2$ into the first gives
 
 $$
-L_5(0)=\frac{(-1)(-3)}{(5-1)(5-3)}=3\cdot8^{-1}\equiv61\pmod{97}.
+s=3a_2-27.
 $$
 
-Here $8^{-1}\equiv85$ and $(-4)^{-1}\equiv24$ modulo $97$. The weights sum to $98\equiv1$, and
+The secret is a multiple of 3. Since $a_1$ must lie between $0$ and $96$, only $a_2=9,\dots,26$ are possible, and just 18 candidates are left out of 97.
+
+The cure is to calculate modulo a prime $p$, where "large" and "small" lose their meaning. All numbers are taken from $0,\dots,p-1$. Sums and products are reduced modulo $p$, and division by $d$ becomes multiplication by the inverse $d^{-1}$, the number for which $d\,d^{-1}\equiv1\pmod p$. The argument for Lagrange's formula used only addition, multiplication, division by nonzero numbers, and the fact that a nonzero polynomial has no more roots than its degree. All of that remains true modulo a prime.
+
+![Number of polynomials compatible with one share, for every candidate secret: decreasing in ordinary integers, flat modulo 97](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/9_cryptography/resources/plots/lagrange_evaluation_leak.svg)
+
+Both panels count, for every candidate secret, the polynomials that fit the single share $f(1)=80$. On the left, in ordinary integers, the count falls from 81 to nothing. On the right, modulo 97, it is 97 for every candidate. The share has told us nothing.
+
+## A complete example
+
+Share the secret $s=42$ among five people with threshold three, modulo $p=97$.
+
+**Making the shares.** Choose two random coefficients, say $15$ and $23$, and compute $f(x)=42+15x+23x^2$ modulo 97:
+
+| Share $x$ | $42+15x+23x^2$ | modulo $97$ |
+| --: | --: | --: |
+| $1$ | $80$ | $80$ |
+| $2$ | $164$ | $67$ |
+| $3$ | $294$ | $3$ |
+| $4$ | $470$ | $82$ |
+| $5$ | $692$ | $13$ |
+
+The secret sits at $x=0$, so nobody may receive that point.
+
+![The polynomial modulo 97 is a cloud of points; five of them are the shares and the one at zero is the secret](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/9_cryptography/resources/plots/lagrange_evaluation_field.svg)
+
+This is still a parabola as far as algebra is concerned, but the eye cannot continue it from the orange shares to the red secret.
+
+**Recovering the secret.** Shares 1, 3 and 5 meet. Their weights are
 
 $$
-s\equiv80(14)+3(23)+13(61)=1982\equiv42\pmod{97}.
+\begin{aligned}
+L_1(0)&=\frac{(-3)(-5)}{(1-3)(1-5)}=\frac{15}{8}\equiv15\cdot85\equiv14,\\
+L_3(0)&=\frac{(-1)(-5)}{(3-1)(3-5)}=\frac{5}{-4}\equiv5\cdot24\equiv23,\\
+L_5(0)&=\frac{(-1)(-3)}{(5-1)(5-3)}=\frac{3}{8}\equiv3\cdot85\equiv61\pmod{97}.
+\end{aligned}
 $$
 
-The subscripts in this calculation label the selected share coordinates rather than consecutive array indices. All divisions use field inverses, and all three shares must come from the same polynomial and field.
+The inverses are easy to check: $8\cdot85=680=7\cdot97+1$, and $-4\cdot24=-96\equiv1$. As a second check, the weights must add up to 1, because the constant polynomial $1$ is reproduced exactly: $14+23+61=98\equiv1$. Now combine them with the shares:
 
-## Exact arithmetic and reconstruction cost
+$$
+s\equiv80\cdot14+3\cdot23+13\cdot61=1982=20\cdot97+42\equiv42\pmod{97}.
+$$
 
-Only $P(0)$ is needed to recover the secret, so there is no need to expand the interpolant into monomial coefficients. With $t$ selected shares, the direct formula forms $t$ basis weights with $t-1$ factors each, giving $O(t^2)$ field operations in a straightforward evaluation. The weights depend on the chosen coordinates and modulus, rather than the share values.
+Every division is exact, so there is no rounding error, unlike [interpolation in floating point](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/lagrange_polynomial_interpolation.md).
 
-Unlike interpolation in floating point arithmetic, interpolation over $\mathbb F_p$ uses exact field operations. A nonzero denominator has an exact modular inverse; being close to another coordinate in the ordinary real-number sense is not a floating point conditioning issue here. Distinctness is checked modulo $p$, so two different integer labels that represent the same field element cannot be used as distinct nodes.
+## Why two shares reveal nothing
 
-## Advantages
+Suppose two people collude, holding the shares at $x=1$ and $x=3$. Pick any candidate secret $s'$. The three points $(0,s')$, $(1,80)$ and $(3,3)$ determine exactly one polynomial of degree at most two. So each of the 97 candidates is explained by exactly one choice of coefficients, and all choices were equally likely. The colluders are no wiser than before.
 
-- **Information-theoretic security:** Fewer than $t$ shares reveal absolutely no information about the secret, regardless of computational power.
-- **Flexibility:** Shares can be distributed among any number of participants with an adjustable threshold.
-- **Simplicity:** The underlying mathematics relies on polynomial interpolation, which is well understood and efficient.
+The same count works for any threshold. With $k<t$ shares, each candidate secret is compatible with exactly $p^{\,t-1-k}$ polynomials, the same number for all. This is *information-theoretic* secrecy. It does not depend on some problem being hard, and no computer, quantum or otherwise, can get around it.
 
-## Limitations
+The argument needs the coefficients to be uniform over *all* residues, including zero. It is tempting to insist that the leading coefficient be nonzero, so that the polynomial "really" has degree $t-1$. That would leak. With $t=2$ and $f(x)=s+a_1x$, a nonzero $a_1$ means that $f(1)\ne s$, so each shareholder could strike one candidate from the list.
 
-- **Single point of failure during generation:** The dealer who creates the shares temporarily knows the secret and all shares.
-- **No verifiability:** In the basic scheme, participants cannot verify that their shares are consistent (addressed by extensions like Feldman's VSS).
-- **Requires a trusted dealer:** The dealer must be honest; a malicious dealer can distribute invalid shares.
-- **Finite field size:** The prime $p$ must be larger than both the secret and the number of shares.
+A small prime also limits the secrecy, in a different way: there are only 97 possible secrets here, so anyone can guess with a 1 in 97 chance. **Such toy parameters are insecure.** Real use needs a prime larger than, say, a 256-bit key.
+
+## When a share is wrong
+
+The formula always returns a number, whether or not the shares are genuine. If share 3 is misread as $4$ in place of $3$, the shares 1, 3 and 5 give
+
+$$
+42+1\cdot L_3(0)=42+23=65.
+$$
+
+An error of one has become an error of 23, and nothing looks suspicious. The same is true with too few shares: feeding only shares 1 and 2 into the formula returns $93$.
+
+Extra shares help. With five shares there are ten groups of three. Four of them avoid the corrupted share and agree on $42$. The six others return $43,40,65,34,37$ and $52$, all different. Disagreement proves that something is wrong, and the majority points to the truth. This only works against accidents or a few cheaters. A dishonest dealer could also hand out inconsistent shares from the start. *Verifiable* secret sharing, such as Feldman's scheme, publishes extra data against which every share can be checked.
+
+## In code
+
+```python
+result = 0
+for i in range(len(x_data)):
+    basis = lagrange_basis(i, x_data, x, modulus)
+    result = (result + int(y_data[i]) * basis) % modulus
+```
+
+`lagrange_interpolate` works in both worlds: with `modulus` it computes in the finite field, without it in ordinary arithmetic. Python's `pow(d, -1, p)` computes the inverses. If the modulus is not prime, some of them do not exist: modulo $91=7\cdot13$, the difference $8-1=7$ has none. The function then raises a `ValueError`.
+
+`generate_shares` draws coefficients from Python's `secrets` module, which is meant for cryptography, and includes zero as it should. It rejects a modulus that is not prime, or not larger than both the secret and the number of shares; otherwise two people could receive the same point, or someone the point at $x=0$. `reconstruct_secret` rejects repeated shares and a share at $x=0$. It cannot know the threshold, so it is up to the caller to supply enough shares.
+
+- [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/9_cryptography/lagrange_evaluation/implementation/lagrange_evaluation.py)
+- [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/9_cryptography/lagrange_evaluation/examples/example.ipynb)
+
+## When to use it
+
+Secret sharing suits keys that must survive the loss of a few holders without trusting any single one: root signing keys, backup passphrases, the master key of a vault. For a large file, encrypt the file and share only the key, because each share is as long as the secret itself.
+
+The scheme has two weak moments. The dealer knows everything while creating the shares, and whoever reconstructs the secret knows it afterwards. Threshold signature schemes avoid the second by computing with the shares without ever assembling the key. The original paper, [How to Share a Secret](https://dspace.mit.edu/entities/publication/91c51bfc-5678-409c-80c5-44ce8fcdbadf), is two pages long and still the best introduction.

@@ -173,3 +173,30 @@ def test_inverse_power_method_equidistant_eigenvalues():
     x0 = np.array([1.0, 2.0])
     with pytest.raises(ValueError, match="did not converge"):
         inverse_power_method(A, x0=x0)
+
+
+def test_inverse_power_method_real_target_beside_complex_pair():
+    # Eigenvalues 1.0615 and -0.5308 +- 0.3084i: the real one can be found.
+    A = np.array([[0, 1.5, 1], [0.5, 0, 0], [0, 0.8, 0]])
+    eigenvalue, eigenvector = inverse_power_method(A, shift=1.0)
+    assert np.isclose(eigenvalue, 1.0615173515)
+    assert np.allclose(A @ eigenvector, eigenvalue * eigenvector)
+
+
+def test_inverse_power_method_tiny_eigenvalues_are_not_blended():
+    A = np.diag([1, 1e-9, 2e-9])
+    eigenvalue, _ = inverse_power_method(A)
+    assert np.isclose(eigenvalue, 1e-9, rtol=1e-8, atol=0)
+
+
+def test_inverse_power_method_is_deterministic():
+    A = np.array([[4, 1], [2, 3]], dtype=float)
+    first, second = inverse_power_method(A)[1], inverse_power_method(A)[1]
+    assert np.array_equal(first, second)
+
+
+def test_inverse_power_method_shift_next_to_eigenvalue():
+    A = np.array([[2, 1], [1, 2]], dtype=float)
+    eigenvalue, eigenvector = inverse_power_method(A, shift=1 + 1e-14)
+    assert np.isclose(eigenvalue, 1.0)
+    assert np.allclose(A @ eigenvector, eigenvector)

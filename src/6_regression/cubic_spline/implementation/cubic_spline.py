@@ -30,7 +30,19 @@ def cubic_spline(x_data: np.ndarray, y_data: np.ndarray) -> Callable[[float], fl
     Returns
     -------
     Callable that evaluates the spline at any x in [x_data[0], x_data[-1]].
+    It raises ValueError outside that interval.
+
+    Raises
+    ------
+    ValueError
+        If the lengths differ, there are fewer than three points, or x_data is
+        not strictly increasing.
     """
+    # Convert first: differences of unsigned integers never look negative, so a
+    # decreasing x_data would pass the check below.
+    x_data = np.asarray(x_data).astype(float)  # astype copies, so later changes
+    y_data = np.asarray(y_data)  # to the caller's arrays cannot reach the spline
+    y_data = y_data.astype(np.result_type(y_data.dtype, float))
     if x_data.shape[0] != y_data.shape[0]:
         raise ValueError("X and Y vectors must have equal number of elements.")
     if x_data.shape[0] < 3:
@@ -40,13 +52,11 @@ def cubic_spline(x_data: np.ndarray, y_data: np.ndarray) -> Callable[[float], fl
     if not np.all(np.diff(x_data) > 0):
         raise ValueError("X data must be strictly increasing.")
 
-    x_data = x_data.astype(float)
-    y_data = y_data.astype(float)
     n = x_data.shape[0]
     h = np.diff(x_data)
 
     # RHS of the tridiagonal system (coefficient is 6, not 3)
-    alpha = np.zeros(n)
+    alpha = np.zeros_like(y_data)
     for i in range(1, n - 1):
         alpha[i] = 6 * (
             (y_data[i + 1] - y_data[i]) / h[i]
@@ -56,14 +66,14 @@ def cubic_spline(x_data: np.ndarray, y_data: np.ndarray) -> Callable[[float], fl
     # Thomas algorithm — forward sweep
     l = np.ones(n)
     mu = np.zeros(n)
-    z = np.zeros(n)
+    z = np.zeros_like(y_data)
     for i in range(1, n - 1):
         l[i] = 2 * (x_data[i + 1] - x_data[i - 1]) - h[i - 1] * mu[i - 1]
         mu[i] = h[i] / l[i]
         z[i] = (alpha[i] - h[i - 1] * z[i - 1]) / l[i]
 
     # Back-substitution → second derivatives M_i
-    M = np.zeros(n)
+    M = np.zeros_like(y_data)
     for j in range(n - 2, 0, -1):
         M[j] = z[j] - mu[j] * M[j + 1]
 

@@ -23,17 +23,27 @@ def gradient_descent_optimize(
         max_iterations: Maximum number of iterations.
 
     Returns:
-        Approximate minimizer x*.
+        Approximate minimizer x*. A start where the gradient already vanishes
+        is returned unchanged, whether it is a minimum or not.
 
     Raises:
+        ValueError: If the iterates grow without bound.
         ValueError: If the method does not converge.
     """
-    x = x0.astype(float)
-    for _ in range(max_iterations):
-        g = grad_f(x)
-        if np.linalg.norm(g) < tol:
-            return x
-        x = x - learning_rate * g
+    x = np.array(x0, dtype=float)
+    # Divergence ends in overflow; it is reported below, not as a warning.
+    with np.errstate(over="ignore", invalid="ignore"):
+        for iteration in range(max_iterations):
+            g = np.asarray(grad_f(x), dtype=float)
+            norm = np.linalg.norm(g)
+            if not np.isfinite(norm):
+                raise ValueError(
+                    f"Gradient descent diverged after {iteration} iterations. Use a "
+                    "smaller learning_rate, or check that f is bounded below."
+                )
+            if norm < tol:
+                return x
+            x = x - learning_rate * g
     raise ValueError(
         "Gradient descent did not converge within the maximum number of iterations."
     )
@@ -51,7 +61,8 @@ def newtons_method_optimize(
     Newton's method for unconstrained minimization.
 
     Uses exact Hessian information to achieve quadratic convergence
-    near the solution.
+    near the solution. The iteration itself is attracted to any point with
+    zero gradient, so the Hessian is checked once more at the end.
 
     Args:
         f: Objective function.
@@ -66,19 +77,37 @@ def newtons_method_optimize(
 
     Raises:
         ValueError: If the Hessian is singular during iteration.
+        ValueError: If the iterates leave the region where f is defined.
+        ValueError: If the limit is a saddle point or a maximum, recognized by
+            a negative Hessian eigenvalue.
         ValueError: If the method does not converge.
     """
-    x = x0.astype(float)
-    for iteration in range(max_iterations):
-        g = grad_f(x)
-        if np.linalg.norm(g) < tol:
-            return x
-        H = hess_f(x)
-        try:
-            d = np.linalg.solve(H, -g)
-        except np.linalg.LinAlgError:
-            raise ValueError(f"Hessian is singular at iteration {iteration}, x = {x}.")
-        x = x + d
+    x = np.array(x0, dtype=float)
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        for iteration in range(max_iterations):
+            g = np.asarray(grad_f(x), dtype=float)
+            H = np.asarray(hess_f(x), dtype=float)
+            if not (np.all(np.isfinite(g)) and np.all(np.isfinite(H))):
+                raise ValueError(
+                    f"Newton's method diverged: derivatives are not finite at "
+                    f"iteration {iteration}, x = {x}. Start closer to the minimum."
+                )
+            if np.linalg.norm(g) < tol:
+                curvature = np.linalg.eigvalsh(H)
+                if curvature[0] < -1e-8 * np.abs(curvature).max():
+                    raise ValueError(
+                        f"Newton's method converged to x = {x}, which is a saddle "
+                        "point or a maximum: the Hessian has the negative "
+                        f"eigenvalue {curvature[0]:.3g}. Try another start."
+                    )
+                return x
+            try:
+                d = np.linalg.solve(H, -g)
+            except np.linalg.LinAlgError:
+                raise ValueError(
+                    f"Hessian is singular at iteration {iteration}, x = {x}."
+                )
+            x = x + d
     raise ValueError(
         "Newton's method did not converge within the maximum number of iterations."
     )
@@ -94,8 +123,8 @@ def _wolfe_line_search(
     c1: float,
     c2: float,
     alpha_init: float = 1.0,
-    alpha_max: float = 1e6,
-    max_iterations: int = 50,
+    alpha_max: float = 1e10,
+    max_iterations: int = 100,
 ) -> Optional[Tuple[float, float, np.ndarray]]:
     """
     Line search for a step satisfying the strong Wolfe conditions
@@ -122,7 +151,9 @@ def _wolfe_line_search(
     """
 
     def phi(a):
-        return f(x + a * d)
+        # A trial step may leave the domain of f; NaN there means "too far".
+        value = f(x + a * d)
+        return np.inf if np.isnan(value) else value
 
     def dphi(a):
         return grad_f(x + a * d) @ d
@@ -190,7 +221,7 @@ def bfgs(
     positive definite.
 
     Args:
-        f: Objective function.
+        f: Objective function. It may return NaN or inf outside its domain.
         grad_f: Gradient of the objective.
         x0: Initial point.
         tol: Convergence tolerance on the gradient norm.
@@ -201,22 +232,26 @@ def bfgs(
         callback: Optional function called with the iterate after each step.
 
     Returns:
-        Approximate minimizer x*.
+        Approximate minimizer x*. A start where the gradient already vanishes
+        is returned unchanged, whether it is a minimum or not.
 
     Raises:
         ValueError: If c1 and c2 do not satisfy 0 < c1 < c2 < 1.
+        ValueError: If f is not finite at x0.
         ValueError: If the line search fails along a steepest-descent step.
         ValueError: If the method does not converge.
     """
     if not 0.0 < c1 < c2 < 1.0:
         raise ValueError("Wolfe constants must satisfy 0 < c1 < c2 < 1.")
 
-    x = x0.astype(float)
+    x = np.array(x0, dtype=float)
     n = len(x)
     I = np.eye(n)
     H = I.copy()
     fx = f(x)
-    g = grad_f(x)
+    g = np.asarray(grad_f(x), dtype=float)
+    if not np.isfinite(fx):
+        raise ValueError("f must be finite at the starting point x0.")
 
     for _ in range(max_iterations):
         if np.linalg.norm(g) < tol:
@@ -230,16 +265,22 @@ def bfgs(
             d = -g
             slope = g @ d
 
-        result = _wolfe_line_search(f, grad_f, x, d, fx, slope, c1, c2)
+        # Trial points may overflow or leave the domain; the search handles it.
+        with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+            result = _wolfe_line_search(f, grad_f, x, d, fx, slope, c1, c2)
         if result is None and not np.array_equal(H, I):
             # Retry along steepest descent with a fresh Hessian model.
             H = I.copy()
             d = -g
             slope = g @ d
-            result = _wolfe_line_search(f, grad_f, x, d, fx, slope, c1, c2)
+            with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+                result = _wolfe_line_search(f, grad_f, x, d, fx, slope, c1, c2)
         if result is None:
             raise ValueError(
-                "BFGS line search failed to find a step satisfying the Wolfe conditions."
+                "BFGS line search failed to find a step satisfying the Wolfe "
+                f"conditions at x = {x}, where the gradient norm is "
+                f"{np.linalg.norm(g):.3g}. Check that grad_f matches f and that f is "
+                "smooth and bounded below; near a minimum, use a larger tol."
             )
         alpha, fx, g_new = result
 
@@ -248,7 +289,8 @@ def bfgs(
         x = x + s
 
         ys = y @ s
-        if ys > 1e-10:
+        # Skip the update when the curvature is lost in rounding.
+        if ys > 1e-14 * np.linalg.norm(y) * np.linalg.norm(s):
             rho = 1.0 / ys
             V1 = I - rho * np.outer(s, y)
             V2 = I - rho * np.outer(y, s)

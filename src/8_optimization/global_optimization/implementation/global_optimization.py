@@ -1,6 +1,21 @@
 # global_optimization.py
+import itertools
 import numpy as np
-from typing import Callable, Optional, Tuple, List
+from typing import Callable, Optional, Tuple, List, Union
+
+
+def _box(bounds: List[Tuple[float, float]]) -> Tuple[np.ndarray, np.ndarray]:
+    """Split the bounds into arrays of lower and upper limits."""
+    lowers, uppers = np.array(bounds, dtype=float).T
+    if not np.all(lowers <= uppers) or not np.all(np.isfinite(uppers - lowers)):
+        raise ValueError("Each bound must be a finite pair (lower, upper).")
+    return lowers, uppers
+
+
+def _value(f: Callable[[np.ndarray], float], x: np.ndarray) -> float:
+    """f(x), with NaN replaced by infinity so that it never counts as the best."""
+    value = float(f(x))
+    return np.inf if np.isnan(value) else value
 
 
 def grid_search(
@@ -12,39 +27,66 @@ def grid_search(
     Brute-force grid search for global optimization.
 
     Evaluates f at every point on a regular grid over the given bounds
-    and returns the point with the smallest function value.
+    and returns the point with the smallest function value. In n dimensions
+    that takes n_points**n evaluations.
 
     Args:
         f: Objective function mapping an n-dimensional vector to a scalar.
         bounds: List of (lower, upper) bounds for each dimension.
-        n_points: Number of grid points per dimension.
+        n_points: Number of grid points per dimension, at least 2 so that both
+            ends of every interval are included.
 
     Returns:
         Tuple of (best_x, best_f) where best_x is the approximate
         global minimizer and best_f is the corresponding function value.
+
+    Raises:
+        ValueError: If a bound is reversed or infinite, or n_points < 2.
+        ValueError: If f is not finite at any grid point.
     """
-    grids = [np.linspace(lo, hi, n_points) for lo, hi in bounds]
-    mesh = np.meshgrid(*grids, indexing="ij")
-    points = np.stack(mesh, axis=-1).reshape(-1, len(bounds))
+    if n_points < 2:
+        raise ValueError("n_points must be at least 2.")
+    lowers, uppers = _box(bounds)
+    axes = [np.linspace(lo, hi, n_points) for lo, hi in zip(lowers, uppers)]
 
-    best_x = points[0]
-    best_f = f(points[0])
-    for pt in points[1:]:
-        val = f(pt)
-        if val < best_f:
-            best_f = val
-            best_x = pt
+    best_x, best_f = None, np.inf
+    for point in itertools.product(*axes):  # one point at a time, to save memory
+        x = np.array(point)
+        fx = _value(f, x)
+        if fx < best_f:
+            best_x, best_f = x, fx
 
+    if best_x is None:
+        raise ValueError("f is not finite at any grid point.")
     return best_x, best_f
+
+
+def _typical_change(
+    f: Callable[[np.ndarray], float],
+    lowers: np.ndarray,
+    uppers: np.ndarray,
+    sigma: np.ndarray,
+    rng: np.random.Generator,
+    n_pairs: int = 20,
+) -> float:
+    """Mean |f(y) - f(x)| between random points x of the box and proposals y."""
+    changes = []
+    for _ in range(n_pairs):
+        x = rng.uniform(lowers, uppers)
+        y = np.clip(x + sigma * rng.standard_normal(len(x)), lowers, uppers)
+        fx, fy = _value(f, x), _value(f, y)
+        if np.isfinite(fx) and np.isfinite(fy):
+            changes.append(abs(fy - fx))
+    return float(np.mean(changes)) if changes else 1.0
 
 
 def simulated_annealing(
     f: Callable[[np.ndarray], float],
     bounds: List[Tuple[float, float]],
     x0: Optional[np.ndarray] = None,
-    T0: float = 10.0,
-    cooling_rate: float = 0.95,
-    sigma: float = 0.5,
+    T0: Optional[float] = None,
+    cooling_rate: Optional[float] = None,
+    sigma: Optional[Union[float, np.ndarray]] = None,
     max_iterations: int = 10000,
     seed: Optional[int] = None,
 ) -> Tuple[np.ndarray, float]:
@@ -54,29 +96,53 @@ def simulated_annealing(
     Uses a probabilistic acceptance criterion to escape local minima
     by occasionally accepting moves that increase the objective value.
 
+    The defaults adapt to the problem: the step to the size of the box, the
+    starting temperature to the typical change of f in one step, and the
+    cooling to max_iterations.
+
     Args:
         f: Objective function.
         bounds: List of (lower, upper) bounds for each dimension.
-        x0: Initial point, optional. Defaults to center of bounds.
-        T0: Initial temperature.
-        cooling_rate: Multiplicative cooling factor in (0, 1).
-        sigma: Standard deviation of the perturbation.
-        max_iterations: Maximum number of iterations.
-        seed: Random seed for reproducibility.
+        x0: Initial point inside the bounds, optional. Defaults to a random
+            point of the box.
+        T0: Initial temperature, in the units of f. Defaults to the average
+            change |f(y) - f(x)| over 20 random proposals, which costs 40
+            evaluations in addition to max_iterations.
+        cooling_rate: Multiplicative cooling factor in (0, 1], applied after
+            every proposal. Defaults to the factor that brings the temperature
+            down to T0 / 1000 after max_iterations.
+        sigma: Standard deviation of the perturbation, one number or one per
+            dimension. Defaults to 5% of the width of the box.
+        max_iterations: Number of proposals.
+        seed: Random seed for reproducibility. Without it every call gives a
+            different result.
 
     Returns:
-        Tuple of (best_x, best_f).
+        Tuple of (best_x, best_f), the best point visited, which is usually not
+        the last one.
+
+    Raises:
+        ValueError: If a bound is reversed or infinite, x0 lies outside the
+            bounds, or cooling_rate is not in (0, 1].
+        ValueError: If f is not finite at any point visited.
     """
     rng = np.random.default_rng(seed)
-    n = len(bounds)
-    lowers = np.array([lo for lo, hi in bounds])
-    uppers = np.array([hi for lo, hi in bounds])
+    lowers, uppers = _box(bounds)
+    n = len(lowers)
 
-    if x0 is None:
-        x0 = (lowers + uppers) / 2.0
+    x = rng.uniform(lowers, uppers) if x0 is None else np.array(x0, dtype=float)
+    if x.shape != (n,) or np.any(x < lowers) or np.any(x > uppers):
+        raise ValueError("x0 must be a point inside the bounds.")
+    if sigma is None:
+        sigma = 0.05 * (uppers - lowers)
+    if T0 is None:
+        T0 = _typical_change(f, lowers, uppers, sigma, rng)
+    if cooling_rate is None:
+        cooling_rate = 0.001 ** (1.0 / max(max_iterations, 1))
+    if not 0.0 < cooling_rate <= 1.0:
+        raise ValueError("cooling_rate must lie in (0, 1].")
 
-    x = x0.copy()
-    fx = f(x)
+    fx = _value(f, x)
     best_x = x.copy()
     best_f = fx
     T = T0
@@ -84,10 +150,10 @@ def simulated_annealing(
     for _ in range(max_iterations):
         candidate = x + sigma * rng.standard_normal(n)
         candidate = np.clip(candidate, lowers, uppers)
-        fc = f(candidate)
-        delta = fc - fx
+        fc = _value(f, candidate)
 
-        if delta <= 0 or rng.random() < np.exp(-delta / max(T, 1e-300)):
+        # The floor on T avoids 0/0 once the temperature has underflowed
+        if fc <= fx or rng.random() < np.exp(-(fc - fx) / max(T, 1e-300)):
             x = candidate
             fx = fc
 
@@ -97,6 +163,8 @@ def simulated_annealing(
 
         T *= cooling_rate
 
+    if not np.isfinite(best_f):
+        raise ValueError("f is not finite at any point visited; restrict the bounds.")
     return best_x, best_f
 
 
@@ -118,26 +186,33 @@ def genetic_algorithm(
     Args:
         f: Objective function.
         bounds: List of (lower, upper) bounds for each dimension.
-        pop_size: Population size.
+        pop_size: Population size, at least 2.
         n_generations: Number of generations.
         mutation_rate: Probability of mutating each gene.
         crossover_rate: Probability of crossover between two parents.
-        seed: Random seed for reproducibility.
+        seed: Random seed for reproducibility. Without it every call gives a
+            different result.
 
     Returns:
-        Tuple of (best_x, best_f).
+        Tuple of (best_x, best_f), the best individual of any generation.
+
+    Raises:
+        ValueError: If a bound is reversed or infinite, or pop_size < 2.
+        ValueError: If f is not finite at any individual.
     """
+    if pop_size < 2:
+        raise ValueError("pop_size must be at least 2.")
     rng = np.random.default_rng(seed)
-    n = len(bounds)
-    lowers = np.array([lo for lo, hi in bounds])
-    uppers = np.array([hi for lo, hi in bounds])
+    lowers, uppers = _box(bounds)
+    n = len(lowers)
+    widths = uppers - lowers
 
     population = rng.uniform(lowers, uppers, size=(pop_size, n))
-    fitness = np.array([f(ind) for ind in population])
+    fitness = np.array([_value(f, ind) for ind in population])
 
     best_idx = np.argmin(fitness)
     best_x = population[best_idx].copy()
-    best_f = fitness[best_idx]
+    best_f = float(fitness[best_idx])
 
     for _ in range(n_generations):
         # Tournament selection
@@ -159,15 +234,17 @@ def genetic_algorithm(
         # Mutation
         for i in range(pop_size):
             mask = rng.random(n) < mutation_rate
-            new_population[i, mask] += rng.standard_normal(np.sum(mask)) * (uppers[mask] - lowers[mask]) * 0.1
-            new_population[i] = np.clip(new_population[i], lowers, uppers)
+            steps = 0.1 * widths[mask] * rng.standard_normal(np.count_nonzero(mask))
+            new_population[i, mask] += steps
 
-        population = new_population
-        fitness = np.array([f(ind) for ind in population])
+        population = np.clip(new_population, lowers, uppers)
+        fitness = np.array([_value(f, ind) for ind in population])
 
         gen_best_idx = np.argmin(fitness)
         if fitness[gen_best_idx] < best_f:
-            best_f = fitness[gen_best_idx]
+            best_f = float(fitness[gen_best_idx])
             best_x = population[gen_best_idx].copy()
 
+    if not np.isfinite(best_f):
+        raise ValueError("f is not finite at any individual; restrict the bounds.")
     return best_x, best_f

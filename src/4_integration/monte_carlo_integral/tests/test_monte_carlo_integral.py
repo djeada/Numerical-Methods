@@ -174,3 +174,87 @@ def test_monte_carlo_integral_error_scales_as_inverse_sqrt_n():
 
     ratio = rms(1000) / rms(100000)
     assert 5.0 < ratio < 20.0
+
+
+def test_monte_carlo_integral_multidim_vectorized_matches_per_point():
+    bounds = ((0.0, 1.0), (0.0, 2.0), (-1.0, 1.0))
+    calls = []
+
+    def vectorized(p):
+        calls.append(p.shape)
+        return p[:, 0] * p[:, 1] + p[:, 2] ** 2
+
+    a = monte_carlo_integral_multidim(vectorized, bounds, 5000)
+    b = monte_carlo_integral_multidim(lambda p: p[0] * p[1] + p[2] ** 2, bounds, 5000)
+    assert np.isclose(a, b, rtol=1e-12)
+    assert len(calls) == 2  # a small probe, then all points at once
+
+
+@pytest.mark.parametrize("num_samples", [1, 2, 3, 4])
+def test_monte_carlo_integral_multidim_as_many_points_as_dimensions(num_samples):
+    # Given the 3 x 3 array of three points, x[0] + 10 * x[1] also has 3 entries.
+    bounds = ((0.0, 1.0),) * 3
+    a = monte_carlo_integral_multidim(lambda x: x[0] + 10 * x[1], bounds, num_samples)
+    b = monte_carlo_integral_multidim(lambda x: x[:, 0] + 10 * x[:, 1], bounds, num_samples)
+    p = np.random.default_rng(0).random((num_samples, 3))
+    assert np.isclose(a, np.mean(p[:, 0] + 10 * p[:, 1]), rtol=1e-12)
+    assert np.isclose(b, a, rtol=1e-12)
+
+
+def test_monte_carlo_integral_multidim_reducing_per_point_f():
+    bounds = ((0.0, 1.0), (0.0, 1.0))
+    a = monte_carlo_integral_multidim(lambda x: np.sum(x**2), bounds, 1000)
+    b = monte_carlo_integral_multidim(lambda x: np.sum(x**2, axis=1), bounds, 1000)
+    assert np.isclose(a, b, rtol=1e-12)
+
+
+def test_monte_carlo_integral_multidim_integer_first_value():
+    # The first sample gives the int 0; the later values 1.5 must survive.
+    f = lambda p: 0 if p[0] > 0.6 else 1.5
+    result = monte_carlo_integral_multidim(f, ((0.0, 1.0), (0.0, 1.0)), 10000)
+    assert np.isclose(result, 0.9, rtol=0.05)
+
+
+def test_monte_carlo_integral_multidim_one_value_per_point():
+    with pytest.raises(ValueError, match="one number"):
+        monte_carlo_integral_multidim(lambda p: 1.0 * p, ((0.0, 1.0), (0.0, 1.0)), 10)
+
+
+def test_monte_carlo_integral_reversed_limits():
+    f = lambda x: x**2
+    forward = monte_carlo_integral(f, 0.0, 1.0, 100000)
+    backward = monte_carlo_integral(f, 1.0, 0.0, 100000)
+    assert np.isclose(forward, 1 / 3, rtol=1e-2)
+    assert np.isclose(backward, -1 / 3, rtol=1e-2)
+
+
+def test_monte_carlo_integral_infinite_limit():
+    with pytest.raises(ValueError, match="finite"):
+        monte_carlo_integral(lambda x: np.exp(-(x**2)), 0.0, np.inf, 10)
+    with pytest.raises(ValueError, match="finite"):
+        monte_carlo_integral_multidim(lambda p: 1.0, ((0.0, np.inf),), 10)
+
+
+def test_monte_carlo_integral_return_error():
+    x = np.random.default_rng(0).uniform(1.0, 3.0, 500)
+    value, error = monte_carlo_integral(np.log, 1.0, 3.0, 500, return_error=True)
+    assert value == monte_carlo_integral(np.log, 1.0, 3.0, 500)
+    assert np.isclose(error, 2 * np.log(x).std(ddof=1) / np.sqrt(500), rtol=1e-12)
+    # reversed limits: the estimate changes sign, the error does not
+    assert monte_carlo_integral(np.log, 3.0, 1.0, 500, return_error=True)[1] > 0
+    assert monte_carlo_integral(lambda x: 5.0, 0.0, 2.0, 10, return_error=True) == (10.0, 0.0)
+
+
+def test_monte_carlo_integral_multidim_return_error():
+    f = lambda p: p[:, 0] * p[:, 1]
+    bounds = ((0.0, 2.0), (0.0, 1.0))
+    value, error = monte_carlo_integral_multidim(f, bounds, 10000, return_error=True)
+    assert value == monte_carlo_integral_multidim(f, bounds, 10000)
+    # V^2 (E[f^2] - E[f]^2) = 4 (4/9 - 1/4) = 7/9
+    assert np.isclose(error, np.sqrt(7 / 9) / 100, rtol=0.03)
+    assert abs(value - 1.0) < 4 * error
+
+
+def test_monte_carlo_integral_return_error_single_sample():
+    with pytest.raises(ValueError, match="two samples"):
+        monte_carlo_integral(np.sin, 0.0, 1.0, 1, return_error=True)

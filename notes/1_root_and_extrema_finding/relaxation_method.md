@@ -1,242 +1,169 @@
 # Relaxation Method
 
-The relaxation method, commonly referred to as the fixed-point iteration method, is an iterative approach used to find solutions (roots) to nonlinear equations of the form $f(x) = 0$. Instead of directly solving for the root, the method involves rewriting the original equation in the form:
+Type any number into a calculator set to radians and keep pressing the cosine key. The display settles on $0.739085$. You have just solved $x=\cos x$ by repetition alone.
+
+This is fixed-point iteration: write the equation as $x=g(x)$, and feed the output of $g$ back in as the next input. Relaxation adds one adjustable knob. Instead of jumping all the way to $g(x)$, move a chosen fraction $\omega$ of the way. The right fraction can speed up a slow iteration or tame one that diverges.
+
+Everything depends on a single number, the slope of $g$ at the solution. This note shows why, and how to use it.
+
+## From a root to a fixed point
+
+A point $\alpha$ with $g(\alpha)=\alpha$ is a **fixed point** of $g$. To solve $f(x)=0$, rearrange it into $x=g(x)$ and iterate
 
 $$
-x = g(x),
+x_{n+1}=g(x_n).
 $$
 
-where $g(x)$ is a suitable function defined such that a fixed point of $g(x)$ corresponds to a root of $f(x)$. That is, if $\alpha$ is a root of $f(x)$, then $g(\alpha) = \alpha$.
-
-This approach transforms a root-finding problem into a fixed-point problem. If the iteration defined by:
+If the sequence converges and $g$ is continuous, its limit is a fixed point, and so a root of $f$. The rearrangement can be done in many ways, and the choice matters. Take
 
 $$
-x_{n+1} = g(x_n)
+x^2-3x+2=(x-1)(x-2)=0,
 $$
 
-converges, it will do so to the fixed point $\alpha$, which is also the root of the original equation. Relaxation methods can sometimes converge faster than bracket-based methods (like bisection), but they do not come with guaranteed convergence from any starting point. Convergence depends on the properties of the chosen $g(x)$ and the initial guess $x_0$.
-
-**Conceptual Illustration**:
-
-Imagine the line $y = x$ and the curve $y = g(x)$. A fixed point $\alpha$ is a point where the two curves intersect:
-
-![Fixed-point iteration near the intersection with the identity line](https://github.com/user-attachments/assets/6160870c-a9b5-495b-9ba6-ecfa661790b2)
-
-The iteration takes a guess $x_n$, and then maps it to $x_{n+1}=g(x_n)$. If these iterations hone in on the intersection, the sequence converges to the root $\alpha$.
-
-The first task is algebraic: choose a fixed-point equation that is equivalent to the original root problem on the intended domain. The second is numerical: check that its iteration attracts nearby points. Dividing by an expression that can vanish, squaring an equation, or introducing a square root can change the solution set or its domain, so equivalence should be established before a convergence argument is applied.
-
-## Mathematical formulation
-
-**Starting Point:**
-
-Given a nonlinear equation:
+with roots $1$ and $2$. Moving $3x$ to the other side and dividing by $3$ gives one form. Moving $3x-2$ over and dividing by $x$ gives another:
 
 $$
-f(x) = 0
-$$
-we want to find $\alpha$ such that $f(\alpha)=0$.
-
-**Rewriting the Equation:**
-
-We rearrange the equation into a fixed-point form:
-
-$$
-x = g(x)
+g_1(x)=\frac{x^2+2}{3},\qquad g_2(x)=3-\frac2x.
 $$
 
-There can be infinitely many ways to rewrite $f(x)=0$ as $x=g(x)$. A suitable $g(x)$ must be chosen to ensure convergence.
+Both describe the same equation (for $x\ne0$), yet as iterations they behave in opposite ways.
 
-Once we have:
+![Cobweb diagrams for two rearrangements: the first map converges to 1 and leaves 2, the second converges to 2 and leaves 1](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/1_root_and_extrema_finding/resources/plots/relaxation_rearrangements.svg)
 
-$$
-x_{n+1} = g(x_n)
-$$
+These are *cobweb diagrams*. From the current $x$ on the dashed diagonal go vertically to the blue curve, which gives $g(x)$, then horizontally back to the diagonal, which makes that value the new $x$. On the left every orange path ends at $1$, even the one starting at $1.9$, right next to the other root. The red path starts at $2.05$ and leaves for good. On the right the roles are swapped.
 
-if the iteration converges, it must converge to $\alpha$ satisfying $\alpha = g(\alpha)$.
+Compare the steepness of the curves at the black dots. Where the curve is flatter than the diagonal the staircase closes in. Where it is steeper the staircase moves out.
 
-**Convergence Conditions:**
+## Why the slope decides
 
-A key sufficient condition for convergence is that:
+Let $e_n=x_n-\alpha$ be the error. Since $\alpha=g(\alpha)$, the mean value theorem gives
 
 $$
-|g'(x)| < 1 \quad \text{in the neighborhood of } \alpha.
+e_{n+1}=g(x_n)-g(\alpha)=g'(\xi_n)\,e_n
 $$
 
-If the derivative of $g(x)$ in the region around the fixed point is less than 1 in absolute value, the iteration will typically converge.
-
-## Derivation
-
-**Step 1: From root to fixed point problem.**
-
-Suppose we have $f(x)=0$. We isolate $x$ on one side:
+for some $\xi_n$ between $x_n$ and $\alpha$. Close to the fixed point $g'(\xi_n)\approx g'(\alpha)$, so every step multiplies the error by nearly the same factor. The iteration converges locally if
 
 $$
-x = g(x)
+\lvert g'(\alpha)\rvert<1
 $$
 
-If $\alpha$ solves $f(\alpha)=0$, then $g(\alpha)=\alpha$.
+and moves away if $\lvert g'(\alpha)\rvert>1$. A positive slope gives a staircase from one side. A negative slope makes the error change sign each time, and the cobweb becomes a spiral.
 
-**Step 2: Fixed-point iteration.**
+Check this on the example. We have $g_1'(x)=2x/3$, which is $\frac23$ at $x=1$ and $\frac43$ at $x=2$. And $g_2'(x)=2/x^2$, which is $2$ at $x=1$ and $\frac12$ at $x=2$. In each case the root with slope below one is the one that attracts.
 
-Define a sequence $\{x_n\}$ by choosing an initial guess $x_0$ and applying:
+A guarantee for a whole interval, not only for points "close enough", needs two conditions: $g$ maps the closed interval $I$ into itself, so that no iterate escapes, and $\lvert g'\rvert\le q<1$ throughout $I$. Then there is exactly one fixed point in $I$, every start in $I$ reaches it, and $\lvert e_n\rvert\le q^n\lvert e_0\rvert$. For $g_1$ on $[0,1]$ the values stay in $[\frac23,1]$ and $q=\frac23$.
 
-$$
-x_{n+1} = g(x_n).
-$$
+## Worked example
 
-**Step 3: Convergence insight.**
-
-Consider a point $\alpha$ such that $g(\alpha)=\alpha$. If we expand $g$ near $\alpha$:
+Iterate $g_1$ from $x_0=0$:
 
 $$
-g(\alpha + h) \approx g(\alpha) + g'(\alpha)h = \alpha + g'(\alpha)h
+x_1=\frac{0+2}{3}=0.666667,\qquad x_2=\frac{0.444444+2}{3}=0.814815,\qquad x_3=\frac{0.663923+2}{3}=0.887974.
 $$
 
-If $|g'(\alpha)|<1$, then iterating this process will reduce the error $|h|$ at each step, leading to convergence of $x_n$ to $\alpha$.
+| $n$ | $x_n$ | error $1-x_n$ | ratio to previous |
+| --: | --: | --: | --: |
+| 0 | $0.000000$ | $1.000000$ | |
+| 1 | $0.666667$ | $0.333333$ | $0.3333$ |
+| 2 | $0.814815$ | $0.185185$ | $0.5556$ |
+| 3 | $0.887974$ | $0.112026$ | $0.6049$ |
+| 4 | $0.929500$ | $0.070500$ | $0.6293$ |
+| 5 | $0.954656$ | $0.045344$ | $0.6432$ |
+| 6 | $0.970456$ | $0.029544$ | $0.6516$ |
 
-In essence, the choice of $g(x)$ greatly influences the convergence behavior. A poorly chosen $g(x)$ may lead to divergence or very slow convergence.
+The ratios climb toward $g_1'(1)=\frac23$, as predicted. That is slower than bisection, whose factor is $\frac12$.
 
-### A convergence guarantee and an error estimate
+### A small step is not a small error
 
-A useful sufficient condition is to find a closed interval $I=[a,b]$ with $g(I)\subseteq I$ and a uniform bound $|g'(x)|\leq q<1$ throughout $I$. The first condition keeps every iterate in the interval; the second makes $g$ a contraction. There is then a unique fixed point $\alpha$ in $I$, and every $x_0\in I$ converges to it.
-
-The mean value theorem gives
-
-$$
-|x_{n+1}-\alpha|=|g(x_n)-g(\alpha)|\leq q|x_n-\alpha|\leq q^{n+1}|x_0-\alpha|.
-$$
-
-Since the unknown root is unavailable to a stopping test, sum the geometric bound on successive steps instead:
-
-$$
-|x_{n+1}-\alpha|\leq\frac{q}{1-q}|x_{n+1}-x_n|.
-$$
-
-Thus a small step is a certified position-error estimate only when a contraction factor is known. For a relaxed iteration, apply this argument to the relaxed map, with its own contraction factor.
-
-In the worked example, $g(x)=(x^2+2)/3$ maps $[0,1]$ into $[2/3,1]$ and satisfies $|g'(x)|\leq2/3$ there. Starting at zero therefore converges to $1$. At the other fixed point, $g'(2)=4/3$, so the plain iteration is locally unstable. The algebraic rearrangement determines which root is attractive.
-
-## Algorithm steps
-
-**Input:**
-
-- A function $f(x)$ and a corresponding $g(x)$ such that $f(x)=0$ is equivalent to $x=g(x)$.
-- An initial guess $x_0$.
-- Optionally a relaxation factor $\omega$ (see below); if it is not given, it is chosen adaptively at every step.
-- A tolerance $\epsilon >0$ or a maximum number of iterations $n_{\max}$.
-
-**Initialization:**
-
-Set iteration counter $n=0$.
-
-**Iteration:**
-
-**Step 1.** Compute the next approximation (with $\omega = 1$ this is the plain iteration; the general relaxed step is given in the next section):
+The method stops when two successive guesses are close. How close is the root then? Suppose the errors shrink with a factor of at most $q$. The remaining distance is a sum of ever smaller steps, a geometric series, which gives
 
 $$
-x_{n+1} = (1-\omega)\,x_n + \omega\, g(x_n)
+\lvert x_{n+1}-\alpha\rvert\le\frac{q}{1-q}\,\lvert x_{n+1}-x_n\rvert.
 $$
 
-**Step 2.** Check convergence:
+For $q=\frac23$ the factor is $2$, so the error may be twice the last step. With `tol=1e-6` the code stops at $0.99999832$, an error of $1.7\times10^{-6}$. As $q$ approaches one the gap becomes serious. The map $g(x)=\sin x$ has its fixed point at $0$, where the slope is exactly $1$. Started at $x=1$, the code makes 9079 iterations and returns $0.0182$. The step was below $10^{-6}$; the error is eighteen thousand times larger.
 
-- If $|x_{n+1}-x_n|< \epsilon$, stop and return $x_{n+1}$. (The residual $|g(x_{n+1}) - x_{n+1}|$ is not tested separately.)
-- If $n_{\max}$ iterations have been performed without meeting this test, stop with an error (non-convergence).
+## Turning the knob
 
-III. Otherwise, set $n = n+1$ and repeat from step I.
-
-**Output:**
-
-- Approximate root: $x_{n+1}$ (an error is raised instead if the iteration did not converge).
-- Number of iterations performed, if tracked as a diagnostic. The repository function `relaxation_method` returns only the approximate point, rather than a point-and-count pair.
-
-## Relaxation factor
-
-The implementation does not iterate $x_{n+1}=g(x_n)$ directly but a *relaxed* step with a factor $\omega$:
+Now move only a fraction $\omega$ of the way from $x_n$ to $g(x_n)$:
 
 $$
-x_{n+1} = (1-\omega)\,x_n + \omega\, g(x_n).
+x_{n+1}=(1-\omega)x_n+\omega\,g(x_n).
 $$
 
-Every fixed point of $g$ is a fixed point of this map for any $\omega \neq 0$, and the derivative of the relaxed map at $\alpha$ is
+For $\omega\neq0$ this has the same fixed points as $g$. But its slope at $\alpha$ is different. Writing $s=g'(\alpha)$, it is
 
 $$
-1 - \omega\,(1 - g'(\alpha)).
+(1-\omega)+\omega s=1-\omega(1-s).
 $$
 
-So $\omega$ can turn a diverging iteration ($|g'(\alpha)| \geq 1$) into a converging one, by making this derivative small in absolute value.
-
-For a fixed relaxation factor and real slope $s=g'(\alpha)$, the local requirement is $|1-\omega(1-s)|<1$, equivalently $0<\omega(1-s)<2$. If $s<1$, a suitable positive factor can help; if $s>1$, a negative factor is needed. No constant factor makes a slope of exactly $s=1$ contract to first order. This explains both the potential benefit and the limits of relaxation.
-
-- **User-supplied $\omega$:** if a value is passed it is used unchanged at every step.
-- **Adaptive $\omega$ (default):** at each iterate $x_n$ the slope $g'(x_n)$ is estimated with a central difference ($h = 10^{-8}$) and
+This is the new error factor, and we are free to choose $\omega$. Convergence needs $0<\omega(1-s)<2$. The best choice makes the factor zero:
 
 $$
-\omega_n = \begin{cases} -\dfrac{1}{g'(x_n)}, & |g'(x_n)| \geq 1,\\[2mm] 1, & |g'(x_n)| < 1. \end{cases}
+\omega_{\text{best}}=\frac{1}{1-s}.
 $$
 
-Where the plain iteration already contracts ($|g'|<1$) nothing is changed. Where it would not, $\omega_n=-1/g'(x_n)$ gives a relaxed-map derivative $1/g'(x_n)$, of absolute value at most $1$ (strictly less than $1$ when $|g'(x_n)|>1$). This is a heuristic: it uses only local slope information, and for $|g'|=1$ the relaxed-map derivative still has magnitude $1$, so contraction is not established. For example, $g(x)=1-x$ has slope $-1$, the heuristic chooses $\omega=1$, and the plain iteration can alternate forever.
+For $g_1$ at the root $1$, $s=\frac23$ and $\omega_{\text{best}}=3$. We should go *three times* as far as $g$ suggests. The relaxed map is then $-2x+(x^2+2)=1+(x-1)^2$, so the new error is exactly the square of the old one. From $x_0=0.5$ the errors are $0.5,\ 0.25,\ 0.0625,\ 0.0039,\ 0.000015$ in size, which is quadratic convergence out of a plain rearrangement.
 
-## Example
+![Iterations needed against the relaxation factor, falling to a sharp minimum at 3 and rising steeply near 0 and 6](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/1_root_and_extrema_finding/resources/plots/relaxation_omega.svg)
 
-**Given Equation:**
+The dots count iterations for $g_1$ from $x_0=0.9$. Plain iteration needs 27, and $\omega=3$ needs 4. The method works for every $\omega$ between $0$ and $6$, but the count shoots up at both ends, where the factor approaches one in size.
 
-$$
-x^2 - 3x + 2 = 0
-$$
-
-This equation factors as $(x-1)(x-2)=0$, so the roots are $x=1$ and $x=2$.
-
-**Choose a Fixed-Point Form:**
-
-We can rearrange the equation to:
+There is a familiar face behind the best choice. If $s$ is updated at every step, $\omega=1/(1-g'(x_n))$ turns the iteration into
 
 $$
-x = \frac{x^2 + 2}{3}
+x_{n+1}=x_n-\frac{x_n-g(x_n)}{1-g'(x_n)},
 $$
 
-Thus:
+which is [Newton's method](https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/newtons_method.md) for $x-g(x)=0$.
+
+### Rescuing a divergent iteration
+
+Solve $x^3+x-1=0$ by iterating $g(x)=1-x^3$. The root is $\alpha=0.682328$ and the slope there is $-3\alpha^2=-1.397$, too steep.
+
+![Left: the plain cobweb spirals outward to a cycle between 0 and 1. Right: with omega 0.4 it settles in a few steps](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/1_root_and_extrema_finding/resources/plots/relaxation_rescue.svg)
+
+Starting at $0.5$, plain iteration gives $0.875,\ 0.330,\ 0.964,\ 0.104,\ 0.999$ and ends up swinging between $0$ and $1$. The overshoot calls for shorter steps, and $\omega_{\text{best}}=1/2.397=0.417$. With $\omega=0.4$ the error factor is $1-0.4\cdot2.397=0.041$, and the guesses are $0.65,\ 0.68015,\ 0.682234,\ 0.682324$. The right panel shows why: mixing in some of the diagonal has bent the curve until it is nearly flat at the crossing.
+
+If $s>1$, the best $\omega$ is negative. That is the only way to make $g_1$ find its other root, $2$. If $s=1$ exactly, no constant $\omega$ helps.
+
+## In code
+
+```python
+gx = func(x)
+if omega is None:
+    delta = 1e-8 * max(1.0, np.abs(x))
+    f_prime = (func(x + delta) - func(x - delta)) / (2 * delta)
+    w = -1.0 / f_prime if np.abs(f_prime) >= 1 else 1.0
+else:
+    w = omega
+x_new = (1 - w) * x + w * gx
+if max(1.0, np.abs(w)) * np.abs(gx - x) < tol + 4 * np.finfo(float).eps * np.abs(x):
+    return x_new
+```
+
+`relaxation_method` takes the map $g$, not $f$. Pass `omega=1` for plain iteration or any other value for a fixed factor.
+
+If `omega` is left out, the slope is estimated by a central difference with $\delta=10^{-8}$ (scaled up with $\lvert x\rvert$ when $\lvert x\rvert>1$) at every step, which raises the cost to three evaluations of $g$ per iteration. Where $\lvert g'\rvert<1$ the code iterates plainly. Otherwise it uses $\omega=-1/g'$, for which the error factor is
 
 $$
-g(x) = \frac{x^2 + 2}{3}
+1+\frac{1-g'}{g'}=\frac{1}{g'}.
 $$
 
-**Initial Guess:**
+That is smaller than one in size whenever $\lvert g'\rvert>1$, so the steep fixed point is made attractive. It is a safe choice rather than the fastest. For $g_1$ started at $2.5$ the default finds the root $2$, which plain iteration cannot do, with error factor $\frac34$ and 42 iterations. For $1-x^3$ it needs 38 iterations, where a fixed $\omega=0.4$ needs 6.
 
-Let $x_0=0$.
+It can also change which solution you get. From $1.6$, plain iteration of $g_1$ goes to $1$, but the default goes to $2$. That follows from the rule above: at $1.6$ the slope is $1.07$, so the code treats the nearby steep fixed point as the target and walks toward it, away from $g(x)$. Both numbers solve the equation. If you want the solution that plain iteration would find, say so with `omega=1`.
 
-**Iteration 1:**
+The stopping test needs some care once $\omega$ is adjustable. The step has length $\lvert\omega\rvert\,\lvert g(x)-x\rvert$, so a small $\omega$ makes it short *anywhere*. With $\omega=10^{-6}$ the first step of $g_1$ from $0$ is only $6.7\times10^{-7}$ long, and a test of the step alone would accept that point as the solution. The code therefore demands that the mismatch $\lvert g(x)-x\rvert$ is below `tol` as well. With such an $\omega$ it keeps going and finally reports that it did not converge.
 
-$$
-x_1 = g(x_0) = g(0) = \frac{0^2 + 2}{3} = \frac{2}{3}\approx0.6667
-$$
+Two more errors are worth knowing. When $g'=-1$ the heuristic does nothing: for $g(x)=1-x$ the guesses alternate between $x_0$ and $1-x_0$ until the iteration limit raises an error, while $\omega=\frac12$ solves the problem in one step. And when the guesses grow without bound, as on the red path in the first figure, the code stops as soon as they overflow and says that the method diverges.
 
-**Iteration 2:**
+- [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/relaxation_method/implementation/relaxation_method.py)
+- [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/relaxation_method/examples/example.ipynb)
 
-$$
-x_2 = g(x_1) = g(0.6667) = \frac{(0.6667)^2 + 2}{3} = \frac{0.4444 + 2}{3}\approx
-\frac{2.4444}{3} = 0.8148
-$$
+## When to use it
 
-**Iteration 3:**
+Fixed-point iteration is attractive when the problem already has the form $x=g(x)$ and $g$ is cheap: a self-consistent field, a steady state, an implicit time step with a small step size. It needs no derivative and no bracket, and it extends unchanged to vectors. For large linear systems the same idea, with the same $\omega$, appears as the [Jacobi](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/jacobi_method.md) and [Gauss-Seidel](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/gauss_seidel.md) methods.
 
-$$
-x_3 = g(x_2) = g(0.8148) = \frac{(0.8148)^2 +2}{3} = \frac{0.6639+2}{3}\approx
-\frac{2.6639}{3} = 0.8880
-$$
-
-Repeating this process, we observe $x_n$ approaching one of the roots (in this case, it will move closer to $x=1$, depending on the behavior of $g(x)$ near that root).
-
-## Advantages
-
-1. **Flexible formulation** allows the relaxation method to work by simply rewriting the equation in fixed-point form $x = g(x)$ and iterating, making it conceptually straightforward.
-2. **Potentially faster than bisection**, the method can converge more quickly when $g(x)$ is well-chosen, particularly if $|g'(x)| < 1$ near the root.
-3. **Broad applicability** makes the method suitable for nonlinear equations that do not require derivatives, although convergence often depends on the properties of $g(x)$.
-4. **Straightforward implementation** is achieved by directly iterating $x_{n+1} = g(x_n)$, provided an appropriate $g(x)$ is identified.
-
-## Limitations
-
-1. **No guaranteed convergence** means the method may fail if $|g'(x)| \geq 1$ in the vicinity of the root, unlike bracketing methods that ensure convergence under certain conditions.
-2. **Sensitive to the choice of $g(x)$**, as some transformations of $f(x) = 0$ into $x = g(x)$ promote convergence while others lead to divergence.
-3. **Initial guess importance** highlights that a poor starting point can result in divergence or very slow convergence, making the method less robust in such cases.
-4. **Dependent on continuity and differentiability**, with standard convergence theory requiring $g(x)$ to be continuous and differentiable, limiting its applicability for problems that do not meet these conditions.
+Estimate the slope before you trust it: watch the ratio of successive steps, which tends to $g'(\alpha)$. If that ratio is close to one, adjust $\omega$ or change method. For a single scalar equation given as $f(x)=0$, the [secant method](https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/secant_method.md) is usually less work. Take care, too, that a rearrangement does not change the problem. Squaring both sides can add solutions, and dividing by an expression can lose the root where it vanishes.

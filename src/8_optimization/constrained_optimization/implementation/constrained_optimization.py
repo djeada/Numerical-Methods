@@ -15,14 +15,19 @@ def _pivot(tableau: np.ndarray, basis: List[int], row: int, col: int) -> None:
 def _simplex_iterations(
     tableau: np.ndarray,
     basis: List[int],
-    allowed_cols: int,
+    unit: np.ndarray,
+    cost_size: float,
     tol: float,
     max_iterations: int,
 ) -> bool:
     """
     Run primal simplex pivots on a tableau whose last row holds the reduced
     costs (already priced out against the basis) and whose last column holds
-    the right-hand side. Only the first ``allowed_cols`` columns may enter.
+    the right-hand side.
+
+    ``unit[j]`` is the natural size of variable j: 1 for the unknowns, and the
+    size of its row for a slack or artificial. Comparing entries in these
+    units makes every decision independent of how the data are scaled.
 
     Dantzig's rule is used, falling back to Bland's rule after a run of
     degenerate pivots to prevent cycling.
@@ -34,37 +39,36 @@ def _simplex_iterations(
     Raises:
         ValueError: If max_iterations pivots are not enough.
     """
-    m = tableau.shape[0] - 1
     degenerate_run = 0
 
     for _ in range(max_iterations):
-        reduced_costs = tableau[-1, :allowed_cols]
-        if degenerate_run >= 10:
-            candidates = np.flatnonzero(reduced_costs < -tol)
-            pivot_col = int(candidates[0]) if candidates.size else -1
-        else:
-            pivot_col = int(np.argmin(reduced_costs)) if allowed_cols else -1
-            if pivot_col >= 0 and reduced_costs[pivot_col] >= -tol:
-                pivot_col = -1
-        if pivot_col < 0:
+        reduced_costs = tableau[-1, :-1]
+        improving = np.flatnonzero(reduced_costs * unit < -tol * cost_size)
+        if improving.size == 0:
             return True
+        if degenerate_run >= 10:
+            pivot_col = int(improving[0])
+        else:
+            pivot_col = int(improving[np.argmin(reduced_costs[improving])])
 
-        column = tableau[:m, pivot_col]
-        rhs = tableau[:m, -1]
-        rows = np.flatnonzero(column > tol)
+        column = tableau[:-1, pivot_col]
+        rows = np.flatnonzero(column * unit[pivot_col] > tol * unit[basis])
         if rows.size == 0:
             return False
 
-        ratios = rhs[rows] / column[rows]
+        ratios = tableau[rows, -1] / column[rows]
         best = ratios.min()
-        ties = rows[ratios <= best + tol]
+        ties = rows[ratios <= best + tol * abs(best)]
         pivot_row = int(min(ties, key=lambda r: basis[r]))
 
-        degenerate_run = degenerate_run + 1 if best <= tol else 0
+        before = tableau[-1, -1]
         _pivot(tableau, basis, pivot_row, pivot_col)
+        progress = abs(tableau[-1, -1] - before) > 1e-12 * abs(before)
+        degenerate_run = 0 if progress else degenerate_run + 1
 
     raise ValueError(
-        "Simplex method did not converge within the maximum number of iterations."
+        "Simplex method did not converge within the maximum number of "
+        "iterations; increase max_iterations."
     )
 
 
@@ -97,7 +101,7 @@ def linear_programming(
         c: Cost vector (n,).
         A_ub: Inequality constraint matrix (m x n), optional.
         b_ub: Inequality constraint vector (m,), optional. May be negative.
-        tol: Tolerance for optimality and pivot checks.
+        tol: Relative tolerance for optimality and pivot checks.
         max_iterations: Maximum number of simplex pivots per phase.
         A_eq: Equality constraint matrix (p x n), optional.
         b_eq: Equality constraint vector (p,), optional.
@@ -106,7 +110,7 @@ def linear_programming(
         Tuple of (optimal_x, optimal_value).
 
     Raises:
-        ValueError: If the constraint data have inconsistent shapes.
+        ValueError: If the data have inconsistent shapes or are not finite.
         ValueError: If the problem is infeasible.
         ValueError: If the problem is unbounded.
         ValueError: If the method does not converge.
@@ -130,6 +134,11 @@ def linear_programming(
     b_eq = np.zeros(0) if b_eq is None else np.asarray(b_eq, dtype=float)
     if A_ub.shape != (len(b_ub), n) or A_eq.shape != (len(b_eq), n):
         raise ValueError("Constraint matrices and vectors have inconsistent shapes.")
+    if not all(np.all(np.isfinite(v)) for v in (c, A_ub, b_ub, A_eq, b_eq)):
+        raise ValueError(
+            "The data must be finite; leave out a constraint instead of "
+            "giving it an infinite bound."
+        )
 
     m_ub, m_eq = len(b_ub), len(b_eq)
     m = m_ub + m_eq
@@ -164,6 +173,10 @@ def linear_programming(
         tableau[i, n_struct + k] = 1.0
         basis[i] = n_struct + k
 
+    row_size = np.max(np.abs(A[:, :n]), axis=1, initial=0.0)
+    row_size[row_size == 0.0] = 1.0
+    unit = np.concatenate([np.ones(n), row_size[:m_ub], row_size[artificial_rows]])
+
     def price_out(cost: np.ndarray) -> None:
         tableau[-1, :] = 0.0
         tableau[-1, : len(cost)] = cost
@@ -172,14 +185,20 @@ def linear_programming(
                 tableau[-1] -= tableau[-1, b_idx] * tableau[i]
 
     if n_art:
-        # Phase I: minimize the sum of artificial variables
+        # Phase I: minimize the sum of artificial variables, each measured in
+        # the units of its own row
         cost1 = np.zeros(n_struct + n_art)
-        cost1[n_struct:] = 1.0
+        cost1[n_struct:] = 1.0 / unit[n_struct:]
         price_out(cost1)
-        _simplex_iterations(tableau, basis, n_struct + n_art, tol, max_iterations)
+        _simplex_iterations(tableau, basis, unit, 1.0, tol, max_iterations)
 
-        feas_tol = 1e-8 * (1.0 + np.max(np.abs(b)))
-        if -tableau[-1, -1] > feas_tol:
+        # An artificial left above rounding level means a violated constraint
+        values = np.zeros(n_struct + n_art)
+        values[basis] = tableau[:m, -1]
+        x_max = np.max(np.abs(values[:n]), initial=0.0)
+        rounding = 1e-9 * (np.abs(A) @ np.abs(values[:n_struct]) + b)
+        rounding += 1e-14 * row_size * x_max
+        if np.any(values[n_struct:] > rounding[artificial_rows]):
             raise ValueError("The linear program is infeasible.")
 
         # Drive remaining (zero-level) artificials out of the basis; a row
@@ -187,10 +206,11 @@ def linear_programming(
         keep_rows = []
         for i in range(m):
             if basis[i] >= n_struct:
-                usable = np.flatnonzero(np.abs(tableau[i, :n_struct]) > 1e-9)
-                if usable.size == 0:
+                entries = np.abs(tableau[i, :n_struct]) * unit[:n_struct]
+                if entries.max() <= 1e-9 * unit[basis[i]]:
                     continue
-                _pivot(tableau, basis, i, int(usable[0]))
+                tableau[i, -1] = 0.0
+                _pivot(tableau, basis, i, int(np.argmax(entries)))
             keep_rows.append(i)
         tableau = np.vstack([tableau[keep_rows], tableau[-1:]])
         basis = [basis[i] for i in keep_rows]
@@ -200,12 +220,15 @@ def linear_programming(
     cost2 = np.zeros(n_struct)
     cost2[:n] = c
     price_out(cost2)
-    if not _simplex_iterations(tableau, basis, n_struct, tol, max_iterations):
+    cost_size = np.max(np.abs(c), initial=0.0)
+    if not _simplex_iterations(
+        tableau, basis, unit[:n_struct], cost_size, tol, max_iterations
+    ):
         raise ValueError("The linear program is unbounded.")
 
     x = np.zeros(n_struct)
     for i, b_idx in enumerate(basis):
-        x[b_idx] = tableau[i, -1]
+        x[b_idx] = max(tableau[i, -1], 0.0)  # remove rounding below zero
     x = x[:n]
     return x, float(c @ x)
 
@@ -223,10 +246,23 @@ def _lagrangian_hessian_fd(
         step = 1e-6 * max(1.0, abs(x[j]))
         e = np.zeros(n)
         e[j] = step
-        gp = grad_f(x + e) + grad_h(x + e).T @ lam
-        gm = grad_f(x - e) + grad_h(x - e).T @ lam
+        gp = np.asarray(grad_f(x + e)) + grad_h(x + e).T @ lam
+        gm = np.asarray(grad_f(x - e)) + grad_h(x - e).T @ lam
         H[:, j] = (gp - gm) / (2.0 * step)
     return 0.5 * (H + H.T)
+
+
+def _tangent_curvature(H: np.ndarray, J: np.ndarray) -> float:
+    """
+    Smallest curvature d^T H d over unit vectors d with J d = 0, the directions
+    tangent to the constraints. Infinite if the constraints fix the point.
+    """
+    _, sizes, Vt = np.linalg.svd(J)
+    rank = int(np.sum(sizes > 1e-10 * sizes.max(initial=0.0)))
+    Z = Vt[rank:].T  # orthonormal basis of the null space of J
+    if Z.shape[1] == 0:
+        return np.inf
+    return float(np.linalg.eigvalsh(Z.T @ H @ Z)[0])
 
 
 def lagrange_multiplier_minimize(
@@ -247,8 +283,10 @@ def lagrange_multiplier_minimize(
     The Newton step uses the Hessian of the Lagrangian
     L(x, lam) = f(x) + lam^T h(x), so convergence is quadratic near a
     regular solution. A backtracking line search on the KKT residual norm
-    globalizes the iteration. Newton's method finds KKT points; it does not
-    distinguish minima from other stationary points.
+    globalizes the iteration. Newton's method is attracted to every KKT point,
+    maxima and saddles included, so the result is accepted only if the
+    Lagrangian does not curve downward along any direction tangent to the
+    constraints.
     Multipliers are initialized by a least-squares fit to the stationarity
     condition at x0.
 
@@ -262,9 +300,10 @@ def lagrange_multiplier_minimize(
         f: Objective function.
         grad_f: Gradient of the objective (returns n-vector).
         h: Equality constraint function (returns p-vector).
-        grad_h: Jacobian of h (returns p x n matrix).
+        grad_h: Jacobian of h (returns p x n matrix; a plain n-vector is
+            accepted for a single constraint).
         x0: Initial guess for x (n-vector).
-        tol: Convergence tolerance.
+        tol: Convergence tolerance on the norm of the KKT residual.
         max_iterations: Maximum number of iterations.
         hess_lagrangian: Optional function (x, lam) -> (n x n) Hessian of
             the Lagrangian, i.e. hess f(x) + sum_i lam_i hess h_i(x). If
@@ -275,56 +314,81 @@ def lagrange_multiplier_minimize(
         Tuple of (optimal_x, lagrange_multipliers).
 
     Raises:
+        ValueError: If grad_h does not return a p x n matrix.
+        ValueError: If the KKT matrix is singular, or so close to singular that
+            the iteration stalls away from a solution.
+        ValueError: If the point found is a constrained maximum or saddle.
         ValueError: If the method does not converge.
     """
-    x = x0.astype(float)
+    x = np.array(x0, dtype=float)
     n = len(x)
     p = len(h(x))
+
+    def jacobian(x):
+        J = np.atleast_2d(np.asarray(grad_h(x), dtype=float))
+        if J.shape != (p, n):
+            raise ValueError(f"grad_h must return a {p} x {n} matrix, got {J.shape}.")
+        return J
+
+    def kkt_residual(x, lam):
+        """[grad_f + J_h^T lam; h(x)], zero at a KKT point."""
+        return np.concatenate([grad_f(x) + jacobian(x).T @ lam, h(x)])
+
+    def lagrangian_hessian(x, lam):
+        if hess_lagrangian is not None:
+            return np.asarray(hess_lagrangian(x, lam), dtype=float)
+        return _lagrangian_hessian_fd(grad_f, jacobian, x, lam)
+
     # Least-squares multiplier estimate: argmin ||grad_f + J_h^T lam||
-    lam = np.linalg.lstsq(grad_h(x).reshape(p, n).T, -grad_f(x), rcond=None)[0]
+    gradient = np.asarray(grad_f(x), dtype=float)
+    lam = np.linalg.lstsq(jacobian(x).T, -gradient, rcond=None)[0]
 
     for iteration in range(max_iterations):
-        gf = grad_f(x)
-        hx = h(x)
-        Jh = grad_h(x)
-
-        # KKT residual: [grad_f + J_h^T lambda; h(x)]
-        residual = np.concatenate([gf + Jh.T @ lam, hx])
-        if np.linalg.norm(residual) < tol:
+        residual = kkt_residual(x, lam)
+        norm = np.linalg.norm(residual)
+        J = jacobian(x)
+        H = lagrangian_hessian(x, lam)
+        if norm < tol:
+            curvature = _tangent_curvature(H, J)
+            if curvature < -1e-6 * np.linalg.norm(H, 2):
+                raise ValueError(
+                    f"Converged to x = {x} with multipliers {lam}, which is not a "
+                    "minimum: the Lagrangian has curvature "
+                    f"{curvature:.3g} along the constraints. Try another start."
+                )
             return x, lam
 
-        # Build KKT system
-        # [H   J_h^T] [dx  ]   [-grad_f - J_h^T lam]
-        # [J_h   0  ] [dlam] = [-h(x)              ]
-        if hess_lagrangian is not None:
-            H = np.asarray(hess_lagrangian(x, lam), dtype=float)
-        else:
-            H = _lagrangian_hessian_fd(grad_f, grad_h, x, lam)
-        KKT = np.block([[H, Jh.T], [Jh, np.zeros((p, p))]])
-        rhs = -residual
-
+        # Newton step on the KKT conditions
+        # [H   J^T] [dx  ]   [-grad_f - J^T lam]
+        # [J    0 ] [dlam] = [-h(x)            ]
+        KKT = np.block([[H, J.T], [J, np.zeros((p, p))]])
         try:
-            delta = np.linalg.solve(KKT, rhs)
+            delta = np.linalg.solve(KKT, -residual)
         except np.linalg.LinAlgError:
-            raise ValueError(f"KKT system is singular at iteration {iteration}.")
+            raise ValueError(
+                f"KKT system is singular at iteration {iteration}, x = {x}. Remove "
+                "redundant constraints or try another start."
+            )
+        dx, dlam = delta[:n], delta[n:]
 
-        dx = delta[:n]
-        dlam = delta[n:]
-
-        # Line search with step size reduction
+        # Halve the step until the residual falls. Along an exact Newton
+        # direction it falls at the rate norm, so a short enough step always
+        # passes unless the KKT matrix is numerically singular.
         alpha = 1.0
-        for _ in range(50):
+        while True:
             x_new = x + alpha * dx
             lam_new = lam + alpha * dlam
-            new_residual = np.concatenate(
-                [grad_f(x_new) + grad_h(x_new).T @ lam_new, h(x_new)]
-            )
-            if np.linalg.norm(new_residual) < np.linalg.norm(residual):
+            new_norm = np.linalg.norm(kkt_residual(x_new, lam_new))
+            if new_norm <= (1.0 - 1e-4 * alpha) * norm:
                 break
             alpha *= 0.5
-
-        x = x + alpha * dx
-        lam = lam + alpha * dlam
+            if alpha < 1e-10:
+                raise ValueError(
+                    f"Stalled at x = {x} with KKT residual {norm:.3g}: the KKT "
+                    "matrix is nearly singular there and no step along the "
+                    "Newton direction helps. Try another start."
+                )
+        x, lam = x_new, lam_new
 
     raise ValueError(
         "Lagrange multiplier method did not converge within the maximum number of iterations."

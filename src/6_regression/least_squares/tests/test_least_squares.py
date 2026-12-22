@@ -98,12 +98,9 @@ def test_least_squares_fractional_solution():
 def test_least_squares_high_precision():
     A = np.array([[1.0000001, 1.0000002], [1.0000003, 1.0000004]])
     b = np.array([2.0000003, 2.0000007])
-    x = least_squares(A, b)
-    expected = np.linalg.lstsq(A, b, rcond=None)[0]
-    assert np.allclose(A @ x, A @ expected, atol=1e-12)
-    assert np.isclose(
-        np.linalg.norm(A @ x - b), np.linalg.norm(A @ expected - b), atol=1e-12
-    )
+    # The condition number is 2e14, so A^T A holds no digits of the solution.
+    with pytest.raises(ValueError, match="lstsq"):
+        least_squares(A, b)
 
 
 def test_least_squares_inconsistent_system():
@@ -147,10 +144,47 @@ def test_least_squares_multiple_answers():
         least_squares(A, b)
 
 
-@pytest.mark.skip()
-def test_least_squares_highly_correlated():
+def test_least_squares_proportional_columns_rejected():
     A = np.array([[1, 1.0001], [2, 2.0002], [3, 3.0003]])
     b = np.array([2.0001, 4.0002, 6.0003])
-    x = least_squares(A, b)
-    expected = np.linalg.lstsq(A, b, rcond=None)[0]
-    assert np.allclose(x, expected, atol=1e-8)
+    with pytest.raises(ValueError, match="dependent"):
+        least_squares(A, b)
+
+
+@pytest.mark.filterwarnings("error")
+def test_least_squares_nearly_dependent_columns_rejected():
+    A = np.array([[1, 1], [1, 1 + 1e-8], [1, 1 - 1e-8]])
+    with pytest.raises(ValueError, match="QR or SVD"):
+        least_squares(A, A @ [1, 2])
+
+
+def test_least_squares_accepted_solutions_are_accurate():
+    # Whatever passes the condition test must have about three correct digits.
+    t = np.linspace(0, 1, 50)
+    for degree in range(1, 14):
+        V = np.vander(t, degree + 1, increasing=True)
+        try:
+            x = least_squares(V, V.sum(axis=1))
+        except ValueError:
+            assert degree > 6
+        else:
+            assert np.allclose(x, 1, atol=1e-3)
+
+
+@pytest.mark.parametrize("unit", [1e9, 1e-9, 1e-200])
+def test_least_squares_does_not_depend_on_column_units(unit):
+    A = np.array([[1, 1], [1, 2], [1, 3], [1, 4.0]]) * [1, unit]
+    x = least_squares(A, A[:, 0] * 5 + A[:, 1] / unit * 2)
+    assert np.allclose(x * [1, unit], [5, 2], rtol=1e-10)
+
+
+def test_least_squares_lists_and_complex():
+    assert np.allclose(least_squares([[1, 0], [1, 1], [1, 2]], [1, 3, 5]), [1, 2])
+    A = np.array([[1, 1j], [1, 2], [0, 1]])
+    b = np.array([1, 2j, 3])
+    assert np.allclose(least_squares(A, b), np.linalg.lstsq(A, b, rcond=None)[0])
+
+
+def test_least_squares_rejects_nan():
+    with pytest.raises(ValueError, match="finite"):
+        least_squares([[1, np.nan], [1, 2], [1, 3]], [1, 2, 3])

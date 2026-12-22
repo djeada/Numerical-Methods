@@ -162,3 +162,45 @@ def test_central_difference_gradient_high_precision():
     result = central_difference_gradient(f, x, h=1e-10)
     expected = np.array([4.0, 4.0])
     assert np.allclose(result, expected, rtol=1e-6)
+
+
+def test_central_difference_gradient_accepts_integer_points():
+    # x[i] +/- h used to be truncated when x was an integer array.
+    gradient = central_difference_gradient(lambda p: p[0] ** 2 + 3 * p[1], np.array([1, 2]))
+    assert np.allclose(gradient, [2.0, 3.0], atol=1e-4)
+
+
+def test_central_difference_lost_step_raises():
+    # Near 1e12 neighbouring floats are 1e-4 apart, so x + 1e-5 is x again.
+    with pytest.raises(ValueError, match="larger h"):
+        central_difference(lambda x: x**2, 1e12)
+    with pytest.raises(ValueError, match="larger h"):
+        central_difference_gradient(lambda p: p[0] + p[1], np.array([1.0, 1e12]))
+    assert np.isclose(central_difference(lambda x: x**2, 1e12, h=1e4), 2e12, rtol=1e-6)
+
+
+def test_central_difference_divides_by_the_step_really_taken():
+    # Near 1e10 the step 1e-5 is rounded to 0.95e-5.
+    assert central_difference(lambda x: x, 1e10) == 1.0
+    assert np.all(central_difference_gradient(lambda p: p[0], np.array([1e10])) == 1.0)
+
+
+def test_central_difference_single_precision_input():
+    assert np.isclose(central_difference(lambda x: x**2, np.float32(3)), 6.0, rtol=1e-5)
+
+
+def test_central_difference_gradient_of_a_matrix():
+    x = np.array([[1.0, 2.0], [3.0, 4.0]])
+    result = central_difference_gradient(lambda m: np.sum(m**2), x)
+    assert np.allclose(result, 2 * x, atol=1e-4)
+
+
+def test_central_difference_gradient_number_of_evaluations():
+    calls = []
+
+    def f(p):
+        calls.append(p)
+        return np.sum(p**2)
+
+    central_difference_gradient(f, np.arange(3.0))
+    assert len(calls) == 6

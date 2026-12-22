@@ -1,249 +1,155 @@
 # Linear Interpolation
 
-Linear interpolation estimates a value between two known points by assuming the function is a straight line over that interval.
+Linear interpolation fills the gap between two known values with a straight line. If a table gives a quantity at $x=2$ and at $x=3$ and you need it at $x=2.5$, take the value halfway between the two entries. Every printed table of logarithms was used this way, and most plotting programs still do it each time they join the dots.
 
-Given two points
+Two samples cannot say how the function behaves between them, so we make the simplest assumption available: it does not bend. This note shows how good that assumption is, how closely a table must be spaced to make it safe, and where it breaks down.
 
-$$
-(x_0,y_0),
-\qquad (x_1,y_1),
-$$
+## The formula
 
-with $x_0\ne x_1$, the interpolated value at a query $x$ is
+Let the known points be $(x_0,y_0)$ and $(x_1,y_1)$ with $x_0<x_1$. First ask how far along the interval the query $x$ lies, as a fraction:
 
 $$
-L(x) = y_0 + \frac{x-x_0}{x_1-x_0}(y_1 - y_0).
+t=\frac{x-x_0}{x_1-x_0}.
 $$
 
-A particularly useful form introduces the normalized coordinate
+At the left end $t=0$, at the right end $t=1$, and halfway $t=\tfrac12$. A straight line covers the same fraction of the height as of the width, so
 
 $$
-t = \frac{x-x_0}{x_1-x_0}.
+L(x)=y_0+t\,(y_1-y_0)=(1-t)\,y_0+t\,y_1.
 $$
 
-Then
+The second form is a weighted average. The weights $1-t$ and $t$ add up to one, and for a query inside the interval both lie between zero and one. Two useful facts follow at once. The result always lies between $y_0$ and $y_1$, so linear interpolation can never overshoot its data. And if each table entry is wrong by at most $\delta$, the result is wrong by at most $(1-t)\delta+t\delta=\delta$ on that account, so errors in the data are not amplified.
+
+## Worked example: reading a logarithm table
+
+Suppose the table contains $\ln 2=0.693147$ and $\ln 3=1.098612$, and we want $\ln 2.5$.
+
+**Step 1: find the fraction.**
 
 $$
-L(x) = (1 - t)y_0 + t y_1.
+t=\frac{2.5-2}{3-2}=0.5.
 $$
 
-When $x$ lies between the endpoints, $0\le t\le1$, so the result is a weighted average of the endpoint values.
-
-![Geometry of linear interpolation](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/linear_interpolation_geometry.svg)
-
-## Geometric interpretation
-
-The slope between the two samples is
+**Step 2: average the two entries.**
 
 $$
-m = \frac{y_1-y_0}{x_1-x_0}.
+L(2.5)=0.5(0.693147)+0.5(1.098612)=0.895880.
 $$
 
-The line through $(x_0,y_0)$ is therefore
+**Step 3: compare.** The exact value is $\ln 2.5=0.916291$, so the estimate is $0.020411$ too small.
+
+![A chord below the curve ln x, and the arch-shaped error between x = 2 and x = 3](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/linear_interpolation_segment.svg)
+
+On the left, the chord runs below the curve for the whole interval, because $\ln x$ bends downward. On the right the gap itself is drawn. It is zero at both nodes and forms an arch in between, close to the violet prediction that we derive next.
+
+## Where the error comes from
+
+Let $f$ be the unknown function, with two continuous derivatives. The error $f(x)-L(x)$ vanishes at $x_0$ and at $x_1$. The simplest function with those two zeros is the product $(x-x_0)(x-x_1)$, so we try to write the error as a multiple of it.
+
+Fix a query $x$ that is not a node, and choose the number $K$ so that
 
 $$
-L(x) = y_0 + m(x - x_0).
+g(s)=f(s)-L(s)-K(s-x_0)(s-x_1)
 $$
 
-This formula is exactly the same as the weighted form above.
+is zero at $s=x$. Then $g$ has three zeros: $x_0$, $x$ and $x_1$. Between two zeros a smooth function must turn around, so $g'$ has at least two zeros. By the same argument $g''$ has at least one, at some point $\xi$. This is Rolle's theorem used twice.
 
-The weights
-
-$$
-1 - t \quad \text{and}\quad t
-$$
-
-sum to one. That has an important consequence: if $x$ is between $x_0$ and $x_1$, then $L(x)$ lies between $y_0$ and $y_1$. A single linear segment cannot overshoot its two endpoint values.
-
-## Worked example
-
-Take
+Now compute $g''$. The straight line has $L''=0$ and the product has second derivative $2$, so $0=g''(\xi)=f''(\xi)-2K$ and $K=\tfrac12 f''(\xi)$. Setting $s=x$ in the definition of $g$ gives
 
 $$
-(x_0,y_0) = (1,2),
-\qquad (x_1,y_1) = (4,5),
+f(x)-L(x)=\frac{f''(\xi)}{2}(x-x_0)(x-x_1).
 $$
 
-and estimate the value at
+Inside the interval the product is negative, so the sign of the error is opposite to the sign of $f''$. A curve that bends upward lies below its chord. One that bends downward, like $\ln x$, lies above it.
+
+For a bound, write $h=x_1-x_0$. The product is largest in size at the midpoint, where it equals $\frac h2\cdot\frac h2=\frac{h^2}{4}$. If $\lvert f''\rvert\le M$ on the interval, then
 
 $$
-x = 2.2.
+\lvert f(x)-L(x)\rvert\le\frac{Mh^2}{8}.
 $$
 
-First compute the normalized position:
+For $\ln x$ we have $f''(x)=-1/x^2$, so on $[2,3]$ the largest curvature is $M=\tfrac14$ and the bound is $\tfrac1{32}=0.03125$. The actual error $0.0204$ respects it. Using the curvature at the midpoint, $1/2.5^2=0.16$, predicts $0.02$, which is within about 2% of the truth.
+
+## Many points: join the dots
+
+With a sorted table $x_0<x_1<\cdots<x_n$, find the interval that contains the query and apply the two-point formula there. The pieces meet at the nodes, so the result is continuous. The slope jumps at each node, so the result has corners.
+
+![Piecewise linear interpolation of sin x with 2, 4 and 8 intervals](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/linear_interpolation_refinement.svg)
+
+The shaded area is the error. With two intervals it is obvious; with eight it is already hard to see. The bound explains why: the width $h$ enters squared, so halving it divides the error by four.
+
+| intervals on $[0,\pi]$ | $h$ | largest error for $\sin x$ | bound $h^2/8$ |
+| --: | --: | --: | --: |
+| $4$ | $0.7854$ | $0.070378$ | $0.077106$ |
+| $8$ | $0.3927$ | $0.018846$ | $0.019277$ |
+| $16$ | $0.1963$ | $0.004792$ | $0.004819$ |
+| $32$ | $0.0982$ | $0.001203$ | $0.001205$ |
+
+The error ratio from one row to the next is $3.73$, then $3.93$, then $3.98$, settling toward $4$.
+
+### How fine must a table be?
+
+The bound can be turned around to design a table. Suppose we want $\ln x$ on $[1,10]$ with an error below $5\times10^{-5}$, enough for four decimals before the entries themselves are rounded. The largest curvature is $1$, at $x=1$, so we need
 
 $$
-t = \frac{2.2-1}{4-1} = \frac{1.2}{3} = 0.4.
+\frac{h^2}{8}\le 5\times10^{-5}\quad\Longrightarrow\quad h\le 0.02,
 $$
 
-Then
+which means $450$ equal intervals.
+
+Most of them are wasted. Near $x=10$ the curvature is a hundred times smaller than near $x=1$, so the spacing there could be ten times wider. If each node is instead a fixed factor $1.02$ beyond the previous one, the interval starting at $x_i$ has $h_i=0.02x_i$ and curvature at most $1/x_i^2$. Its error is at most $0.02^2/8=5\times10^{-5}$ wherever it sits. Now $\ln 10/\ln 1.02\approx116.3$, so $117$ intervals do the work of $450$. Put the nodes where the function bends.
+
+## What it does not do well
+
+The error formula promised second-order accuracy for *values* of a *smooth* function. Drop either word and the convergence slows down.
+
+![Errors against interval width: values of a sine at order 2, slopes at order 1, square root at order one half](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/linear_interpolation_convergence.svg)
+
+The orange line falls two decades for each decade in $h$ and lies on the predicted bound. The violet line shows the slope of the interpolant used as an estimate of $f'$. A chord has one slope for the whole interval while $f'$ keeps changing, so the error shrinks only in proportion to $h$. Never judge a derivative by how good the values look.
+
+The red line is $\sqrt x$ on $[0,1]$. Its second derivative is infinite at $x=0$, so the bound says nothing. On the first interval the chord is $x/\sqrt h$, and the gap $\sqrt x-x/\sqrt h$ is largest at $x=h/4$, where it equals
 
 $$
-L(2.2) = (1 - 0.4)\cdot2 + 0.4\cdot5 = 1.2 + 2 = 3.2.
+\frac{\sqrt h}{2}-\frac{\sqrt h}{4}=\frac{\sqrt h}{4}.
 $$
 
-So
+With $64$ intervals that is still $0.031$. To gain one decimal digit the grid would have to be a hundred times finer. Crowding nodes toward zero, as in the logarithm table, repairs this.
+
+### Outside the table
+
+The formula still returns a number when $x$ is outside $[x_0,x_1]$, but now $t<0$ or $t>1$ and the comfortable properties are gone. Extending the line through $\ln2$ and $\ln3$ to $x=4$ gives $t=2$ and
 
 $$
-\boxed{L(2.2)=3.2}.
+L(4)=-\ln 2+2\ln 3=1.504077,
 $$
 
-The calculation can also be read geometrically: the query is $40\%$ of the way from $x_0$ to $x_1$, so its interpolated value is $40\%$ of the way from $y_0$ to $y_1$.
+against the true $1.386294$. The error is almost six times the one at $2.5$. The weights $-1$ and $2$ still add up to one, but their absolute values add up to three, so table errors may be tripled as well.
 
-## Piecewise linear interpolation
+## In code
 
-For many ordered data points
+The repository function handles a whole sorted table and one query. After validating the input, it does this:
 
-$$
-x_0<x_1<\cdots<x_n,
-$$
+```python
+idx = np.searchsorted(x_data, point) - 1
+if idx < 0 or idx >= len(x_data) - 1:
+    raise ValueError("Point is outside the interpolation range.")
 
-piecewise linear interpolation applies the same two-point formula on each interval.
+x1, x2 = x_data[idx], x_data[idx + 1]
+y1, y2 = y_data[idx], y_data[idx + 1]
+return y1 + (y2 - y1) * (point - x1) / (x2 - x1)
+```
 
-If
+The binary search takes $O(\log n)$ steps, and the rest is constant work. If there are many sorted queries, one pass through both lists avoids repeated searches. The nodes must be strictly increasing, because a repeated node would mean dividing by zero.
 
-$$
-x_i\le x\le x_{i+1},
-$$
+Notice the policy at the edges. This function refuses to extrapolate, whereas `np.interp` silently returns the nearest end value. Both are defensible, but you should know which one you are using.
 
-then
+If the coordinates are huge and close together, such as time stamps in nanoseconds, subtract a common offset while they are still integers. Once two of them have been rounded to the same floating-point number, no later shift can separate them.
 
-$$
-L_i(x) = y_i + \frac{x-x_i}{x_{i+1}-x_i} (y_{i+1} - y_i).
-$$
+- [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/linear_interpolation/implementation/linear_interpolation.py)
+- [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/linear_interpolation/examples/example.ipynb)
 
-The resulting interpolant is continuous because adjacent segments meet at the shared data points.
+## When to use it
 
-However, its derivative is generally discontinuous. On interval $[x_i,x_{i+1}]$,
+Linear interpolation is a good first choice for a dense table, for data that must not overshoot (probabilities, concentrations, anything monotone), and when entries change often, since a changed entry affects only its two neighbouring intervals.
 
-$$
-L_i'(x) = \frac{y_{i+1}-y_i}{x_{i+1}-x_i},
-$$
-
-which is constant on that interval. At an interior node, the slope usually jumps from one secant slope to the next.
-
-## Why grid refinement helps
-
-For a smooth function, shorter intervals usually make the straight-line approximation more accurate.
-
-![Piecewise-linear interpolation improves as the grid is refined](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/linear_interpolation_refinement.svg)
-
-If $f$ is twice continuously differentiable on $[x_i,x_{i+1}]$, the interpolation error satisfies
-
-$$
-f(x) - L_i(x) = \frac{f''(\xi_x)}{2} (x - x_i)(x - x_{i+1})
-$$
-
-for some $\xi_x$ in the interval.
-
-Let
-
-$$
-h_i = x_{i+1} - x_i.
-$$
-
-The product
-
-$$
-|(x - x_i)(x - x_{i+1})|
-$$
-
-is largest at the midpoint and equals $h_i^2/4$ there. Therefore,
-
-$$
-|f(x) - L_i(x)| \le \frac{h_i^2}{8} \max_{\xi\in[x_i,x_{i+1}]} |f''(\xi)|.
-$$
-
-This explains the familiar second-order behavior: if the maximum interval width is reduced by roughly a factor of two, the interpolation error for a smooth function often decreases by roughly a factor of four.
-
-### Deriving the interpolation remainder
-
-For an interior query $x$ that is not a node, choose $C$ so that
-
-$$
-g(t)=f(t)-L_i(t)-C(t-x_i)(t-x_{i+1})
-$$
-
-vanishes at $t=x_i,x,x_{i+1}$. Rolle's theorem applied twice gives a point $\xi_x$ with $g''(\xi_x)=0$. Since $L_i''=0$ and the quadratic product has second derivative $2$, this gives $C=f''(\xi_x)/2$. Evaluating the defining equation at $t=x$ proves the error formula above. At either endpoint the error is zero directly.
-
-For convex $f$, the factor $(x-x_i)(x-x_{i+1})$ is nonpositive, so $f(x)\leq L_i(x)$: the chord lies above the curve. This is also the geometric reason the trapezoidal rule overestimates integrals of convex functions.
-
-The interpolation weights provide a simple stability result. If each endpoint value changes by at most $\delta$ while the nodes remain fixed, the in-interval value changes by at most $(1-t)\delta+t\delta=\delta$. During extrapolation the absolute weights sum to more than one and can amplify those errors.
-
-### Accuracy of values and slopes
-
-The second-order bound above concerns the interpolated **function value**. The slope on a segment is a forward secant difference, so for a smooth function it generally approximates the derivative at the left endpoint only to first order. A small value error therefore does not imply an equally accurate derivative estimate. If the application uses slopes or curvature, choose and assess the interpolation method for those quantities as well as for its values at the nodes.
-
-## Algorithm
-
-For a single query in sorted data:
-
-**Step 1.** Verify that the query lies in the permitted range;
-
-**Step 2.** Locate the interval $[x_i,x_{i+1}]$ containing the query;
-
-**Step 3.** Compute
-
-$$
-t = \frac{x-x_i}{x_{i+1}-x_i};
-$$
-
-**Step 4.** Return
-
-$$
-(1 - t)y_i + t y_{i+1}.
-$$
-
-A binary search locates the interval in $O(\log n)$ time. The interpolation itself is constant-time work.
-
-For many sorted queries, a single pass through the nodes and queries can avoid repeating binary searches.
-
-## Numerical details
-
-The formula
-
-$$
-y_i + t(y_{i+1} - y_i)
-$$
-
-is often preferable in code to separately constructing a slope and intercept. It works directly with the local interval and keeps the calculation compact.
-
-Important checks include:
-
-- reject duplicate nodes because $x_{i+1}-x_i=0$ would cause division by zero;
-- decide how to handle a query exactly equal to a node;
-- decide whether to clamp, reject, or extrapolate out-of-range queries;
-- use a data type with sufficient precision for the scale of the coordinates.
-
-When $x_i$ and $x_{i+1}$ are extremely large but very close together relative to machine precision, the difference $x_{i+1}-x_i$ can lose relative accuracy. Shifting or rescaling coordinates before storing or evaluating them can help. Once two distinct coordinates have already rounded to the same floating point number, a later shift cannot recover their lost separation.
-
-## Extrapolation
-
-If $x$ lies outside $[x_i,x_{i+1}]$, the same formula still produces a number, but then either
-
-$$
-t<0
-\qquad \text{or}
-\qquad t>1.
-$$
-
-The weights are no longer both between zero and one, and the result is linear extrapolation rather than interpolation.
-
-Extrapolation can be reasonable over a short distance when a linear trend is justified, but it should not be treated as automatically reliable.
-
-## Advantages
-
-Linear interpolation is attractive because it is:
-
-- simple to derive and implement;
-- local;
-- inexpensive;
-- exact at the nodes;
-- free from overshoot inside each interval;
-- easy to update when new nodes are added.
-
-## Limitations
-
-Its main limitation is smoothness. The interpolant is only piecewise linear, so corners appear at most interior nodes. If derivatives are important, a cubic spline or another smooth method may be a better choice.
-
-Linear interpolation also ignores curvature inside an interval. A long interval over a highly curved function can produce a noticeable error even though the endpoint values are exact.
+Move to a [cubic spline](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/cubic_spline_interpolation.md) when the samples are sparse and the function is smooth, or when corners are unacceptable, for example if the result will be differentiated. If the values are noisy, joining the dots reproduces the noise faithfully, and [least squares](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/least_squares.md) is the better tool.

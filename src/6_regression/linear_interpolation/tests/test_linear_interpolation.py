@@ -140,3 +140,23 @@ def test_linear_interpolation_multiple_queries():
     expected = [0.5, 2.5, 6.5, 12.5]
     results = [linear_interpolation(x, y, p) for p in points]
     assert np.allclose(results, expected, atol=1e-6)
+
+
+def test_linear_interpolation_accepts_lists_and_narrow_integers():
+    assert np.isclose(linear_interpolation([1, 2], [3, 4], 1.5), 3.5)
+    x = np.array([1, 2], dtype=np.uint8)
+    y = np.array([200, 100], dtype=np.uint8)  # 100 - 200 wraps around in uint8
+    assert np.isclose(linear_interpolation(x, y, 1.5), 150)
+    x = np.array([-100, 100], dtype=np.int8)
+    assert np.isclose(linear_interpolation(x, [0, 100], 50), 75)
+
+
+def test_linear_interpolation_unsigned_decreasing_x_rejected():
+    with pytest.raises(ValueError, match="increasing"):
+        linear_interpolation(np.array([5, 1], dtype=np.uint8), [3, 4], 2)
+
+
+def test_linear_interpolation_keeps_nanosecond_time_stamps_exact():
+    start = 1_700_000_000_000_000_000
+    x = np.array([start, start + 100])
+    assert np.isclose(linear_interpolation(x, [0.0, 1.0], start + 25), 0.25)

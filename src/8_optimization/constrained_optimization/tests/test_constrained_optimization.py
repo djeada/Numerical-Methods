@@ -266,3 +266,138 @@ def test_lagrange_circle_converges_in_few_iterations():
     )
     assert np.allclose(x, np.array([2.0, 1.0]) / np.sqrt(5.0), atol=1e-8)
     assert len(calls) < 40
+
+
+# Second-order conditions and singular KKT matrices
+
+
+def _line_on_circle():
+    # x + y on x^2 + y^2 = 2: minimum at (-1, -1), maximum at (1, 1)
+    return (
+        lambda x: x[0] + x[1],
+        lambda x: np.array([1.0, 1.0]),
+        lambda x: np.array([x @ x - 2.0]),
+        lambda x: 2 * x[None, :],
+    )
+
+
+def test_lagrange_rejects_constrained_maximum():
+    with pytest.raises(ValueError, match="not a minimum"):
+        lagrange_multiplier_minimize(*_line_on_circle(), np.array([1.5, 0.5]))
+
+
+def test_lagrange_rejects_constrained_saddle():
+    # x^2 - y^2 on the plane z = 0
+    with pytest.raises(ValueError, match="not a minimum"):
+        lagrange_multiplier_minimize(
+            lambda x: x[0] ** 2 - x[1] ** 2,
+            lambda x: np.array([2 * x[0], -2 * x[1], 0.0]),
+            lambda x: x[2:],
+            lambda x: np.array([[0.0, 0.0, 1.0]]),
+            np.array([1.0, 1.0, 1.0]),
+        )
+
+
+def test_lagrange_accepts_minimum_with_indefinite_hessian():
+    # x^2 - y^2 on the line y = 0: the downward direction is not allowed
+    x, _ = lagrange_multiplier_minimize(
+        lambda x: x[0] ** 2 - x[1] ** 2,
+        lambda x: np.array([2 * x[0], -2 * x[1]]),
+        lambda x: x[1:],
+        lambda x: np.array([[0.0, 1.0]]),
+        np.array([1.0, 1.0]),
+    )
+    assert np.allclose(x, 0.0, atol=1e-7)
+
+
+def test_lagrange_reports_a_stall_at_a_singular_kkt_matrix():
+    # Distance from (1, 0.5) to the ellipse x^2/4 + y^2 = 1
+    p = np.array([1.0, 0.5])
+    with pytest.raises(ValueError, match="nearly singular"):
+        lagrange_multiplier_minimize(
+            lambda x: np.sum((x - p) ** 2),
+            lambda x: 2 * (x - p),
+            lambda x: np.array([x[0] ** 2 / 4 + x[1] ** 2 - 1]),
+            lambda x: np.array([[x[0] / 2, 2 * x[1]]]),
+            np.array([2.0, -1.0]),
+        )
+
+
+def test_lagrange_input_forms():
+    # Lists, and a gradient vector instead of a 1 x n matrix
+    x, lam = lagrange_multiplier_minimize(
+        None, lambda x: 2 * x, lambda x: [x[0] + x[1] - 1], lambda x: [1, 1], [1, 5]
+    )
+    assert np.allclose(x, 0.5) and np.allclose(lam, -1.0)
+    with pytest.raises(ValueError, match="1 x 2 matrix"):
+        lagrange_multiplier_minimize(
+            None, lambda x: 2 * x, lambda x: [x[0] + x[1] - 1], lambda x: [[1], [1]], [1, 5]
+        )
+
+
+# Linear programs in extreme units, and degenerate ones
+
+
+def _scipy_verdict(c, A, b, A_eq, b_eq):
+    linprog = pytest.importorskip("scipy.optimize").linprog
+    data = dict(A_ub=A, b_ub=b, A_eq=A_eq, b_eq=b_eq, method="highs")
+    ref = linprog(c, **data)
+    if ref.status == 0:
+        return "optimal", ref.fun
+    # HiGHS may answer "infeasible or unbounded"; a zero objective settles which
+    feasible = linprog(0 * c, **data).status == 0
+    return ("unbounded" if feasible else "infeasible"), None
+
+
+@pytest.mark.parametrize(
+    "unit_c, unit_b, unit_rows",
+    [(1, 1, 0), (1, 1e-12, 0), (1, 1e12, 0), (1e12, 1, 0), (1e-12, 1, 0), (1, 1, 6)],
+)
+def test_lp_verdict_does_not_depend_on_units(unit_c, unit_b, unit_rows):
+    # Small integer data give many degenerate corners and ties
+    rng = np.random.default_rng(5)
+    for _ in range(60):
+        n, m = rng.integers(2, 7), rng.integers(2, 8)
+        c = rng.integers(-3, 4, n).astype(float)
+        A = rng.integers(-3, 4, (m, n)).astype(float)
+        b = rng.integers(-1, 4, m).astype(float)
+        A_eq = rng.integers(0, 3, (1, n)).astype(float)
+        b_eq = A_eq @ rng.integers(0, 3, n)
+        verdict, best = _scipy_verdict(c, A, b, A_eq, b_eq)
+        rows = 10.0 ** rng.integers(-unit_rows, unit_rows + 1, m)
+        try:
+            x, value = linear_programming(
+                unit_c * c,
+                rows[:, None] * A,
+                unit_b * rows * b,
+                A_eq=A_eq,
+                b_eq=unit_b * b_eq,
+            )
+        except ValueError as problem:
+            assert verdict in str(problem)
+            continue
+        assert verdict == "optimal"
+        x = x / unit_b
+        assert np.isclose(value / unit_c / unit_b, best, atol=1e-6)
+        assert np.all(A @ x <= b + 1e-6) and np.allclose(A_eq @ x, b_eq, atol=1e-6)
+        assert np.all(x >= 0)
+
+
+def test_lp_small_violation_beside_a_huge_bound_is_infeasible():
+    # x <= 1e12, x >= 1 and x <= 0: the contradiction is small next to 1e12
+    with pytest.raises(ValueError, match="infeasible"):
+        linear_programming([1.0], [[1.0], [-1.0], [1.0]], [1e12, -1.0, 0.0])
+
+
+def test_lp_cycling_example_of_beale():
+    # Dantzig's rule with careless tie-breaking cycles forever on this problem
+    c = [-0.75, 150, -0.02, 6]
+    A = [[0.25, -60, -0.04, 9], [0.5, -90, -0.02, 3], [0, 0, 1, 0]]
+    x, value = linear_programming(c, A, [0, 0, 1])
+    assert np.isclose(value, -0.05)
+    assert np.allclose(x, [0.04, 0, 1, 0])
+
+
+def test_lp_infinite_bound_raises():
+    with pytest.raises(ValueError, match="finite"):
+        linear_programming([1.0], [[1.0]], [np.inf])

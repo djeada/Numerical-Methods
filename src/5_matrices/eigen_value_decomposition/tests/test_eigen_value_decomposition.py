@@ -135,3 +135,45 @@ def test_eigen_decomposition_full_preserves_eigenvalues():
     computed_evals = np.sort_complex(D.diagonal())
     expected_evals = np.sort_complex(np.linalg.eigvals(A))
     assert np.allclose(computed_evals, expected_evals, atol=1e-8)
+
+
+@pytest.mark.parametrize("size", [2, 3, 4])
+@pytest.mark.parametrize("rotate", [False, True])
+def test_eigen_decomposition_defective_matrix_raises(size, rotate):
+    A = np.eye(size) + np.eye(size, k=1)  # a single Jordan block
+    if rotate:  # now rounding errors hide the exact structure
+        Q, _ = np.linalg.qr(np.random.default_rng(0).normal(size=(size, size)))
+        A = Q @ A @ Q.T
+    with pytest.raises(ValueError, match="defective"):
+        eigen_decomposition_full(A)
+
+
+def test_eigen_decomposition_close_to_defective_is_accepted():
+    A = np.array([[1, 1], [0, 1 + 1e-5]])
+    P, D, P_inv = eigen_decomposition_full(A)
+    assert np.allclose(P @ D @ P_inv, A, atol=1e-9)
+
+
+def test_eigen_decomposition_real_factors_for_real_eigenvalues():
+    for factor in eigen_decomposition_full(np.array([[4, 1], [2, 3]])):
+        assert np.isrealobj(factor)
+
+
+def test_eigen_decomposition_repeated_but_diagonalizable():
+    A = np.diag([2.0, 2.0, 5.0])
+    P, D, P_inv = eigen_decomposition_full(A)
+    assert np.allclose(P @ D @ P_inv, A)
+
+
+def test_eigen_decomposition_real_small_nonsymmetric_is_rejected():
+    with pytest.raises(ValueError, match="symmetric"):
+        eigen_decomposition_real_full(1e-9 * np.array([[1, 2], [3, 4]]))
+
+
+def test_eigen_decomposition_real_complex_input():
+    # Symmetric but not Hermitian: eigh would silently use other entries.
+    with pytest.raises(ValueError, match="symmetric"):
+        eigen_decomposition_real_full(np.array([[1, 1j], [1j, 1]]))
+    A = np.array([[2, 1j], [-1j, 2]])
+    P, D, P_inv = eigen_decomposition_real_full(A)
+    assert np.allclose(P @ D @ P_inv, A)

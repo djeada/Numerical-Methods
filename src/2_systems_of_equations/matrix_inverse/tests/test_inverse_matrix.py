@@ -117,3 +117,15 @@ def test_inverse_matrix_non_square():
     A = np.array([[1, 2, 3], [4, 5, 6]], dtype=float)
     with pytest.raises(ValueError):
         inverse_matrix(A)
+
+
+def test_inverse_matrix_badly_scaled_but_invertible():
+    assert np.allclose(inverse_matrix(np.diag([1, 1e-17])), np.diag([1, 1e17]))
+    A = np.array([[1, 1], [1e-17, 2e-17]])
+    assert np.allclose(inverse_matrix(A), [[2, -1e17], [-1, 1e17]], rtol=1e-12)
+
+
+def test_inverse_matrix_many_row_swaps():
+    # Every column order is needed here, so the swaps must be undone correctly.
+    A = np.roll(np.eye(5), 2, axis=0) + 0.01 * np.arange(25).reshape(5, 5)
+    assert np.allclose(inverse_matrix(A), np.linalg.inv(A), rtol=1e-10)

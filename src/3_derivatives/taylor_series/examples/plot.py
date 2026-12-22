@@ -1,75 +1,43 @@
-import numpy as np
+"""Taylor series: the centre decides where the polynomial is good.
+
+The same four terms are spent on cos x around three different centres. Each cubic
+hugs the curve near its own centre and leaves it further away.
+
+Run: python plot.py
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
-from math import factorial
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent), str(HERE.parents[3] / "tools")]
+
+from implementation.taylor_series import taylor_series
+from numviz import C, use_style
+
+def cosine_derivatives(center):
+    """Derivatives of cos at the centre: cos, -sin, -cos, sin, and so on."""
+    return lambda k: np.cos(center + k * np.pi / 2)
 
 
-def taylor_series_approximation(f, df, a, x_range, n_terms):
-    """
-    Compute the Taylor series approximation of a function up to a given number of terms.
-
-    Parameters:
-        f (callable): The function to approximate.
-        df (list of callable): List of derivatives of the function.
-        a (float): The point of expansion.
-        x_range (numpy.ndarray): Range of x values for plotting.
-        n_terms (int): Number of terms in the Taylor series.
-
-    Returns:
-        approx (numpy.ndarray): The approximated values of the function.
-    """
-    approximations = np.zeros((n_terms, len(x_range)))
-    for n in range(n_terms):
-        approximations[n] = (df[n](a) / factorial(n)) * (x_range - a) ** n
-    return approximations
-
-
-def plot_taylor_series(f, df, a, x_range, n_terms):
-    """
-    Plot a function and its Taylor series approximations.
-
-    Parameters:
-        f (callable): The original function.
-        df (list of callable): List of derivatives of the function.
-        a (float): The point of expansion.
-        x_range (numpy.ndarray): Range of x values for plotting.
-        n_terms (int): Number of terms in the Taylor series.
-    """
-    y_true = f(x_range)
-    approximations = taylor_series_approximation(f, df, a, x_range, n_terms)
-
-    plt.figure(figsize=(10, 6))
-    plt.plot(
-        x_range, y_true, label=f"Original function $f(x)$", color="black", linewidth=2
-    )
-
-    partial_sum = np.zeros_like(x_range)
-    for n in range(n_terms):
-        partial_sum += approximations[n]
-        plt.plot(x_range, partial_sum, label=f"Taylor series (n={n})")
-
-    plt.axvline(x=a, color="red", linestyle="--", label=f"Expansion point $a={a}$")
-    plt.title("Taylor Series Approximation")
-    plt.xlabel("x")
-    plt.ylabel("f(x)")
-    plt.legend()
-    plt.grid(True)
+def main():
+    use_style()
+    x = np.linspace(-1.5, 6.5, 500)
+    fig, ax = plt.subplots(figsize=(8, 4.4))
+    ax.plot(x, np.cos(x), color=C.blue, lw=3, label="cos x")
+    for center, colour in ((0.0, C.orange), (2.5, C.aqua), (5.0, C.violet)):
+        p = taylor_series(np.cos, center, 4, x, cosine_derivatives(center))
+        ax.plot(x, p, color=colour, label=f"4 terms around {center:g}")
+        ax.plot(center, np.cos(center), "o", color=colour, mec="white", ms=9)
+        good = x[np.abs(p - np.cos(x)) < 0.05]
+        print(f"centre {center:g}: error below 0.05 from x = {good.min():.2f} to {good.max():.2f}")
+    ax.set(xlabel="x", ylabel="f(x)", ylim=(-3, 2.6), title="Each polynomial knows only its own neighbourhood")
+    ax.legend(loc="lower right")
     plt.show()
 
 
 if __name__ == "__main__":
-    # Define the function and its derivatives
-    f = lambda x: np.exp(x)
-    df = [
-        lambda x: np.exp(x),  # f(x)
-        lambda x: np.exp(x),  # f'(x)
-        lambda x: np.exp(x),  # f''(x)
-        lambda x: np.exp(x),  # f'''(x)
-        lambda x: np.exp(x),  # f''''(x)
-    ]  # One entry per term (all derivatives of exp are exp)
-
-    a = 0  # Point of expansion
-    x_range = np.linspace(-2, 2, 400)  # Range of x values
-    n_terms = 5  # Number of terms in the Taylor series
-
-    # Plot the Taylor series approximation
-    plot_taylor_series(f, df, a, x_range, n_terms)
+    main()

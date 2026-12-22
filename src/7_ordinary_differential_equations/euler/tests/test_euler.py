@@ -228,3 +228,34 @@ def test_euler_method_output_shapes():
     f_vec = lambda t, y: np.array([y[1], -y[0]])
     t, y = euler_method(f_vec, 0.0, np.array([0.0, 1.0]), 1.0, 0.25)
     assert y.shape == (5, 2)
+
+
+def test_euler_method_f_may_return_a_list_or_reuse_an_array():
+    out = np.zeros(2)
+
+    def reusing(t, y):
+        out[0], out[1] = y[1], -y[0]
+        return out
+
+    y0 = np.array([1, 0])
+    _, expected = euler_method(lambda t, y: np.array([y[1], -y[0]]), 0.0, y0, 1.0, 0.1)
+    _, listed = euler_method(lambda t, y: [y[1], -y[0]], 0.0, y0, 1.0, 0.1)
+    _, reused = euler_method(reusing, 0.0, y0, 1.0, 0.1)
+    assert np.array_equal(listed, expected)
+    assert np.array_equal(reused, expected)
+    assert np.array_equal(y0, [1, 0])
+
+
+def test_euler_method_f_changing_its_argument():
+    def in_place(t, y):
+        y *= -2
+        return y
+
+    _, y = euler_method(in_place, 0.0, [1.0], 1.0, 0.1)
+    assert np.array_equal(y, euler_method(lambda t, y: -2 * y, 0.0, [1.0], 1.0, 0.1)[1])
+
+
+def test_euler_method_complex_solution():
+    for start in ([1.0], np.array([1.0 + 0j])):
+        _, y = euler_method(lambda t, y: 1j * y, 0.0, start, 1.0, 0.001)
+        assert abs(y[-1] - np.exp(1j)) < 1e-3

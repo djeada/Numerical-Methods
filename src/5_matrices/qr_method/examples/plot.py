@@ -1,69 +1,53 @@
-import numpy as np
+"""Eigenvalues of random matrices fill a disc, computed with the shifted QR algorithm.
+
+The entries are independent normal numbers divided by sqrt(n). A random real
+matrix has mostly complex eigenvalues, in conjugate pairs, and as n grows they
+spread evenly over the unit disc (the circular law).
+
+Run: python plot.py (from any folder)
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+import numpy as np
+
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[4] / "tools")]
+
+from implementation.qr_method import qr_algorithm_with_shifts  # noqa: E402
+from numviz import C, use_style  # noqa: E402
 
 
-def qr_method_visualization(A, max_iterations=50, tol=1e-8):
-    """
-    Visualize the QR method's iterative transformation of a matrix towards an upper-triangular form.
+def main():
+    use_style()
+    rng = np.random.default_rng(0)
+    n, matrices = 40, 12
+    values = []
+    worst = 0.0
+    for _ in range(matrices):
+        A = rng.normal(size=(n, n)) / np.sqrt(n)
+        computed = qr_algorithm_with_shifts(A)
+        reference = np.linalg.eigvals(A)
+        worst = max(worst, max(np.abs(computed - z).min() for z in reference))
+        values.extend(computed)
+    values = np.array(values)
+    print(f"{len(values)} eigenvalues, largest difference from numpy {worst:.0e}")
+    print(f"real: {np.mean(values.imag == 0):.0%}, inside the unit circle: {np.mean(np.abs(values) <= 1):.0%}")
 
-    Parameters:
-        A (numpy.ndarray): Input square matrix.
-        max_iterations (int): Maximum number of iterations.
-        tol (float): Convergence tolerance for off-diagonal elements.
-    """
-    A_k = A.copy()
-    n = A.shape[0]
-    off_diagonal_norms = []
-
-    fig, axes = plt.subplots(1, 5, figsize=(20, 4))
-    step_intervals = max_iterations // 5
-
-    for i in range(max_iterations):
-        # Perform QR decomposition
-        Q, R = np.linalg.qr(A_k)
-        A_k = R @ Q
-
-        # Compute off-diagonal norm to check convergence
-        off_diag = A_k - np.diag(np.diag(A_k))
-        off_diag_norm = np.linalg.norm(off_diag)
-        off_diagonal_norms.append(off_diag_norm)
-
-        # Stop if off-diagonal elements are sufficiently small
-        if off_diag_norm < tol:
-            print(f"Converged at iteration {i+1}")
-            break
-
-        # Plot progress at specific intervals
-        if i % step_intervals == 0:
-            ax_idx = i // step_intervals
-            axes[ax_idx].imshow(A_k, cmap="viridis", interpolation="nearest")
-            axes[ax_idx].set_title(f"Iteration {i}")
-            axes[ax_idx].axis("off")
-
-    # Final visualization of convergence
-    axes[-1].imshow(A_k, cmap="viridis", interpolation="nearest")
-    axes[-1].set_title(f"Iteration {i+1} (Final)")
-    axes[-1].axis("off")
-
-    plt.suptitle("QR Method: Matrix Evolution Towards Upper-Triangular Form")
-    plt.tight_layout()
-    plt.show()
-
-    # Plot convergence of off-diagonal elements
-    plt.figure(figsize=(8, 6))
-    plt.semilogy(off_diagonal_norms, label="Off-diagonal Norm")
-    plt.xlabel("Iteration")
-    plt.ylabel("Log Scale: Off-diagonal Norm")
-    plt.title("Convergence of Off-diagonal Elements")
-    plt.legend()
-    plt.grid(True)
+    angle = np.linspace(0, 2 * np.pi, 300)
+    real = values.imag == 0
+    fig, ax = plt.subplots(figsize=(6.2, 6.2))
+    ax.plot(np.cos(angle), np.sin(angle), "--", lw=1.5, color=C.gray)
+    ax.plot(values[~real].real, values[~real].imag, ".", color=C.violet, label="complex pairs")
+    ax.plot(values[real].real, values[real].imag, ".", color=C.orange, label="real")
+    ax.set(xlim=(-1.3, 1.3), ylim=(-1.3, 1.45), aspect="equal", xlabel="real part",
+           ylabel="imaginary part", title=f"Eigenvalues of {matrices} random {n} × {n} matrices")
+    ax.legend(loc="upper right", ncol=2)
+    fig.tight_layout()
     plt.show()
 
 
 if __name__ == "__main__":
-    # Example: Input matrix
-    A = np.array([[4, 1, 2], [1, 3, 1], [2, 1, 5]], dtype=float)
-
-    print("Initial Matrix A:")
-    print(A)
-    qr_method_visualization(A)
+    main()

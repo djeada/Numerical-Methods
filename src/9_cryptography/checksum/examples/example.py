@@ -1,45 +1,43 @@
-"""
-Checksum Algorithms — Example
+"""Which accident does each checksum notice?
 
-Demonstrates the Luhn, CRC-32, Fletcher-16, and Adler-32 checksum
-algorithms provided by the checksum module.
+A short message is damaged in three ways. Fletcher-16, Adler-32 and CRC-32 are
+computed before and after. The Luhn check digit then guards a card number.
+
+Run: python example.py
 """
 
-from ..implementation.checksum import (
-    luhn_checksum,
-    luhn_validate,
-    crc32,
-    fletcher16,
-    adler32,
-)
+import sys
+import zlib
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from implementation.checksum import adler32, crc32, fletcher16, luhn_checksum, luhn_validate
 
 
 def main() -> None:
-    # --- Luhn algorithm ---
-    payload = "453957876362148"
-    check_digit = luhn_checksum(payload)
-    full_number = payload + str(check_digit)
-    print(f"Luhn check digit for {payload}: {check_digit}")
-    print(f"Full number: {full_number}")
-    print(f"Valid: {luhn_validate(full_number)}")
-    print()
+    message = b"PAY 1300"
+    accidents = {
+        "two digits swapped": b"PAY 3100",
+        "one digit changed": b"PAY 1800",
+        "+1, -2, +1 on neighbours": b"PAY 2110",
+    }
+    rules = {"Fletcher-16": fletcher16, "Adler-32": adler32, "CRC-32": crc32}
+    print(f"original: {message.decode()}")
+    for name, rule in rules.items():
+        print(f"  {name:<12} {rule(message):#010x}")
+    same = crc32(message) == zlib.crc32(message) and adler32(message) == zlib.adler32(message)
+    print(f"  Adler-32 and CRC-32 agree with zlib: {same}")
 
-    # --- CRC-32 ---
-    data = b"123456789"
-    checksum = crc32(data)
-    print(f"CRC-32 of {data!r}: 0x{checksum:08X}")
-    print()
+    print(f"\n{'accident':<26} {'received':<10}" + "".join(f"{name:>13}" for name in rules))
+    for accident, received in accidents.items():
+        verdicts = ["MISSED" if rule(received) == rule(message) else "noticed" for rule in rules.values()]
+        print(f"{accident:<26} {received.decode():<10}" + "".join(f"{v:>13}" for v in verdicts))
 
-    # --- Fletcher-16 ---
-    data = b"Hello, World!"
-    checksum = fletcher16(data)
-    print(f"Fletcher-16 of {data!r}: 0x{checksum:04X}")
-    print()
-
-    # --- Adler-32 ---
-    data = b"Wikipedia"
-    checksum = adler32(data)
-    print(f"Adler-32 of {data!r}: 0x{checksum:08X}")
+    payload = "7992739871"
+    number = payload + str(luhn_checksum(payload))
+    print(f"\nLuhn check digit of {payload}: {number[-1]}")
+    for text in (number, "79927398731", "79972398713"):
+        print(f"  {text}: {'valid' if luhn_validate(text) else 'rejected'}")
 
 
 if __name__ == "__main__":

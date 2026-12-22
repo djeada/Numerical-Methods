@@ -1,67 +1,51 @@
-import numpy as np
+"""Simpson's rule draws the Cornu spiral, until the grid is too coarse.
+
+Every point of the spiral is a pair of integrals of cos and sin(pi t^2 / 2)
+from 0 to s. The integrand oscillates faster and faster, so a fixed number of
+subintervals works for small s and then fails suddenly.
+
+Run: python plot.py
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+import numpy as np
+from scipy.special import fresnel
+
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[4] / "tools")]
+from implementation.simpson_rule import simpson_rule
+from numviz import C, use_style
 
 
-def simpson_rule(f, a, b, n):
-    """
-    Approximate the integral of f from a to b using Simpson's rule.
+def spiral(s, n):
+    """The point reached at arc length s, with n subintervals."""
+    x = simpson_rule(lambda t: np.cos(np.pi * t**2 / 2), 0, s, n)
+    y = simpson_rule(lambda t: np.sin(np.pi * t**2 / 2), 0, s, n)
+    return x, y
 
-    Parameters:
-        f (callable): Function to integrate.
-        a (float): Lower bound.
-        b (float): Upper bound.
-        n (int): Number of subintervals (must be even).
 
-    Returns:
-        float: Approximate integral.
-    """
-    if n <= 0 or n % 2 != 0:
-        raise ValueError("Number of intervals must be a positive even integer.")
-    x = np.linspace(a, b, n + 1)
-    y = np.array([f(xi) for xi in x])
-    h = (b - a) / n
-    return (h / 3) * (y[0] + y[-1] + 4 * np.sum(y[1:-1:2]) + 2 * np.sum(y[2:-2:2]))
+def main():
+    use_style()
+    s = np.linspace(0, 5, 401)
+    sin_part, cos_part = fresnel(s)
+
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 5), layout="constrained", sharey=True)
+    for ax, n, color in zip(axes, (20, 60), (C.red, C.orange)):
+        points = np.array([spiral(b, n) for b in s])
+        miss = np.hypot(points[:, 0] - cos_part, points[:, 1] - sin_part)
+        bad = np.flatnonzero(miss > 0.01)  # places with a visible error
+        verdict = f"breaks down at s = {s[bad[0]]:.1f}" if bad.size else "good all the way"
+        ax.plot(cos_part, sin_part, color=C.blue, lw=4, alpha=0.4, label="exact")
+        ax.plot(points[:, 0], points[:, 1], color=color, lw=1.4, label="Simpson")
+        ax.set(xlabel="x", aspect="equal", title=f"n = {n}: {verdict}")
+        print(f"n = {n}: {verdict}, largest error {miss.max():.4f}")
+    axes[0].set_ylabel("y")
+    axes[0].legend(loc="lower right")
+    plt.show()
 
 
 if __name__ == "__main__":
-    def f(x):
-        return x * np.sin(x)
-
-    a = 0
-    b = np.pi
-    n = 10  # must be even
-
-    result = simpson_rule(f, a, b, n)
-    exact = np.pi
-    print(f"Simpson's rule result: {result:.10f}")
-    print(f"Exact value: {exact:.10f}")
-
-    # Plot function and parabolic segments
-    x = np.linspace(a - 0.5, b + 0.5, 500)
-    y = f(x)
-
-    fig, ax = plt.subplots(figsize=(8, 6))
-    ax.plot(x, y, "blue", linewidth=2, label="f(x) = x*sin(x)")
-    ax.set_ylim(bottom=0)
-
-    h = (b - a) / n
-    nodes = np.linspace(a, b, n + 1)
-    for i in range(0, n, 2):
-        x0, x1, x2 = nodes[i], nodes[i + 1], nodes[i + 2]
-        xs = np.linspace(x0, x2, 100)
-        # Lagrange interpolation through three points
-        y0, y1, y2 = f(x0), f(x1), f(x2)
-        ys = (
-            y0 * (xs - x1) * (xs - x2) / ((x0 - x1) * (x0 - x2))
-            + y1 * (xs - x0) * (xs - x2) / ((x1 - x0) * (x1 - x2))
-            + y2 * (xs - x0) * (xs - x1) / ((x2 - x0) * (x2 - x1))
-        )
-        ax.fill_between(xs, 0, ys, alpha=0.3, color="orange", edgecolor="black")
-
-    ax.set_xlabel("x")
-    ax.set_ylabel("f(x)")
-    ax.set_title("Simpson's Rule")
-    ax.legend()
-    ax.grid(True)
-    plt.tight_layout()
-    plt.show()
+    main()

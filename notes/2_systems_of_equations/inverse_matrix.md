@@ -1,118 +1,144 @@
 # Matrix Inverse
 
-The inverse of a square matrix $A$ is denoted by $A^{-1}$. When it exists, it is the unique matrix whose product with $A$, on either side, is the identity matrix $I$. Mathematically, this is expressed as:
+A matrix acts on vectors: it takes $\mathbf{x}$ and returns $A\mathbf{x}$. The inverse $A^{-1}$ is the matrix that undoes this action. Apply one after the other, in either order, and every vector comes back unchanged:
 
 $$
-AA^{-1} = A^{-1}A = I
+A^{-1}A=AA^{-1}=I,
 $$
 
-Not all matrices have an inverse. Only square matrices (those with the same number of rows and columns) are eligible to have an inverse, and even then, some do not. A matrix has an inverse if and only if it is non-singular, i.e., its determinant is not zero.
+where $I$ is the identity matrix. With an inverse in hand, the system $A\mathbf{x}=\mathbf{b}$ has a one-line solution: multiply both sides from the left by $A^{-1}$ to get $\mathbf{x}=A^{-1}\mathbf{b}$.
 
-## Mathematical formulation
+That line is excellent algebra and poor computing. This note explains what the inverse is and how to calculate it, and then why you should rarely do so.
 
-For an invertible square matrix $A$ of order $n$, the adjugate formula expresses the inverse as:
+## What the inverse does
 
-$$
-A^{-1} = \frac{1}{\det(A)}\operatorname{adj}(A)
-$$
-
-Here $\det(A)$ is the determinant of $A$, and $\operatorname{adj}(A)$ is its adjugate.
-
-The adjugate is the transpose of the cofactor matrix $C$. Its entries are $c_{ij}=(-1)^{i+j}\det(M_{ij})$, where $M_{ij}$ is the submatrix obtained by deleting row $i$ and column $j$ of $A$. The determinant $\det(M_{ij})$ is the corresponding minor.
-
-## Using the inverse to solve matrix equations
-
-For an invertible coefficient matrix, the inverse gives an algebraic expression for the solution of the following system:
+Follow the unit square through the matrix
 
 $$
-A\boldsymbol{x} = \boldsymbol{b}
+A=\begin{bmatrix}4&7\\2&6\end{bmatrix}.
 $$
 
-Multiply both sides on the left by $A^{-1}$, preserving the order of matrix multiplication:
+![A maps the unit square to a parallelogram of area 10; its inverse maps the square to one of area 0.1](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/inverse_matrix_map_and_undo.svg)
+
+The columns of $A$ are the images of the unit vectors $\mathbf{e}_1=(1,0)$ and $\mathbf{e}_2=(0,1)$, so the square becomes the parallelogram in the middle. Its area is the determinant, $4\cdot6-7\cdot2=10$. The inverse must shrink areas by the same factor, and the right-hand panel shows that it does: the area is $0.1$.
+
+This also shows when no inverse can exist. If the determinant is zero, the parallelogram has collapsed onto a line. Many different points then land on the same spot, and no map can tell which one to send back. A square matrix has an inverse exactly when $\det A\neq0$, or equivalently when its columns are linearly independent. A matrix that is not square has no two-sided inverse at all.
+
+## Computing it: one system per column
+
+Column $j$ of $A^{-1}$ is $A^{-1}\mathbf{e}_j$. Call it $\mathbf{z}_j$. By definition it satisfies
 
 $$
-\implies A^{-1}A\boldsymbol{x} = A^{-1}\boldsymbol{b}
+A\mathbf{z}_j=\mathbf{e}_j,\qquad j=1,\ldots,n.
 $$
 
-$$
-\implies I\boldsymbol{x} = A^{-1}\boldsymbol{b}
-$$
+So inverting a matrix means solving $n$ linear systems that share the same matrix. **Gauss-Jordan elimination** solves them together. Write all the right-hand sides beside $A$ as one block $[A\mid I]$, and apply row operations until the left half has become the identity. Every row operation is multiplication from the left by some matrix. If the combined effect of all of them, $M$, turns $A$ into $I$, then $MA=I$, so $M=A^{-1}$. The same $M$ has turned the right half $I$ into $MI=A^{-1}$.
+
+The difference from ordinary [Gaussian elimination](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/gaussian_elimination.md) is that entries *above* each pivot are cleared too, so no back substitution remains.
+
+## Worked example
+
+Start with
 
 $$
-\implies \boldsymbol{x} = A^{-1}\boldsymbol{b}
+\left[\begin{array}{rr|rr}4&7&1&0\\2&6&0&1\end{array}\right].
 $$
 
-### Why the adjugate formula works
-
-Cofactor expansion along row $i$ gives $\sum_k a_{ik}c_{ik}=\det(A)$. If the cofactors come from a different row $j\ne i$, the same sum is the determinant of a matrix with two equal rows, and is therefore zero. Thus
+Divide row 1 by its pivot $4$, then subtract twice the new row 1 from row 2:
 
 $$
-(A\operatorname{adj}(A))_{ij}=\sum_k a_{ik}c_{jk}=\det(A)\delta_{ij},
+\left[\begin{array}{rr|rr}1&1.75&0.25&0\\0&2.5&-0.5&1\end{array}\right].
 $$
 
-where $\delta_{ij}$ is $1$ for $i=j$ and $0$ otherwise. Dividing by the nonzero determinant proves the inverse formula.
-
-There is also a computational interpretation: column $j$ of $A^{-1}$ solves $A\mathbf{z}_j=\mathbf{e}_j$, where $\mathbf{e}_j$ is column $j$ of the identity. Gauss–Jordan elimination solves all these right-hand sides together by transforming $[A\mid I]$ to $[I\mid A^{-1}]$. Alternatively, an LU factorization can be reused for the $n$ columns.
-
-When the goal is only $A\mathbf{x}=\mathbf{b}$, solve that system with the factors directly. Forming all columns of $A^{-1}$ computes more information than the solve needs and can destroy sparsity. The adjugate expression is useful for proofs and small examples; determinant size alone is not a reliable numerical conditioning test because it changes strongly under scaling.
-
-## Algorithm steps
-
-**Implementation note:** the formula above (cofactors and adjugate) is shown for theory and for small hand calculations. It is far too expensive and numerically poor for general use, so the code in this repository computes the inverse by **Gauss-Jordan elimination with partial pivoting**: it row-reduces the augmented matrix $[A \mid I]$ to $[I \mid A^{-1}]$ and raises an error if a pivot is (numerically) zero, i.e. $A$ is singular. The steps below describe the adjugate method.
-
-Finding the inverse of a matrix with the adjugate formula is a multi-step process:
-
-1. Check if the matrix is invertible. A matrix is invertible if it is square (has the same number of rows and columns) and its determinant is not zero. If the matrix is not invertible, stop here, the matrix does not have an inverse.
-2. Calculate the matrix of minors. The minor of each element in the matrix is the determinant of the matrix formed by removing the row and column of that element from the original matrix.
-3. Form the matrix of cofactors. Multiply each minor by $(-1)^{i+j}$, where $i$ and $j$ are its row and column indices. This alternating sign pattern converts the minors into cofactors.
-4. Calculate the adjugate of the matrix. The adjugate is simply the transpose of the cofactor matrix.
-5. Finally, the inverse of the original matrix is the adjugate divided by the determinant of the original matrix.
-
-## Example
-
-Consider the following $2\times2$ matrix $A$ and compute its inverse step by step:
+Divide row 2 by $2.5$, then subtract $1.75$ times the new row 2 from row 1:
 
 $$
-A = \begin{bmatrix} 4 & 7 \\
-2 & 6\\ \end{bmatrix}
+\left[\begin{array}{rr|rr}1&0&0.6&-0.7\\0&1&-0.2&0.4\end{array}\right].
 $$
 
-1. First, check if the matrix is invertible. The determinant is $\det(A)=4\cdot6-7\cdot2=10$, which is not zero, so the matrix is invertible.
-2. The minor of 4 is the determinant of the matrix that results from removing the row and column of 4 from A, which is just 6. Similarly, the minor of 7 is 2, the minor of 2 is 7, and the minor of 6 is 4.
-3. The cofactor matrix is obtained by multiplying each minor by $(-1)^{i+j}$. The off-diagonal entries get a minus sign, so the cofactor matrix is $\begin{bmatrix} 6 & -2 \\ -7 & 4 \end{bmatrix}$.
-4. The adjugate of A is the transpose of the cofactor matrix, which is $\begin{bmatrix} 6 & -7 \\ -2 & 4 \end{bmatrix}$.
-5. The inverse of A is the adjugate divided by the determinant, resulting in:
+The right half is the inverse. Check it by multiplying:
 
 $$
-A^{-1} = \frac{1}{10} \begin{bmatrix} 6 & -7 \\
--2 & 4\\ \end{bmatrix} = \begin{bmatrix} 0.6 & -0.7 \\
--0.2 & 0.4\\ \end{bmatrix}
-$$
-
-## Checking a computed inverse
-
-For the worked matrix, multiplying in either order gives
-
-$$
-\begin{bmatrix}4&7\\2&6\end{bmatrix}
-\begin{bmatrix}0.6&-0.7\\-0.2&0.4\end{bmatrix}
+\begin{bmatrix}4&7\\2&6\end{bmatrix}\begin{bmatrix}0.6&-0.7\\-0.2&0.4\end{bmatrix}
+=\begin{bmatrix}2.4-1.4&-2.8+2.8\\1.2-1.2&-1.4+2.4\end{bmatrix}
 =\begin{bmatrix}1&0\\0&1\end{bmatrix}.
 $$
 
-In floating point arithmetic, inspect $\|A\widehat B-I\|$ and, when useful, $\|\widehat BA-I\|$ for the computed inverse $\widehat B$. These residuals check the defining identities. Their scale and the conditioning of $A$ still matter when interpreting the accuracy of individual inverse entries; a printed matrix that looks plausible is not itself a verification.
+To solve $A\mathbf{x}=\mathbf{b}$ with $\mathbf{b}=(1,3)$, multiply: $x_1=0.6-2.1=-1.5$ and $x_2=-0.2+1.2=1$. Indeed $4(-1.5)+7(1)=1$ and $2(-1.5)+6(1)=3$.
 
-## Advantages
+## The determinant formula
 
-- The **inverse of a matrix** provides an analytical solution for systems of linear equations of the form $A \mathbf{x} = \mathbf{b}$, where $\mathbf{x} = A^{-1} \mathbf{b}$, offering a direct approach when the inverse is available.
-- Matrix inversion is a **fundamental concept in linear algebra**, with applications ranging from solving systems of equations to transformations in geometry, optimization problems, and control systems.
-- It enables the **characterization of matrix properties**, such as determining whether a matrix is singular (non-invertible) and finding relationships in systems represented by matrices.
-- Inverse matrices are used in **statistical computations**, such as calculating the covariance matrix in multivariate analysis and solving normal equations in least squares problems.
-- The computation of $A^{-1}$ can be performed **once and reused** for multiple right-hand sides $\mathbf{b}$, making it useful in scenarios where multiple systems need solving with the same matrix $A$.
+There is also a closed formula. The **cofactor** $c_{ij}$ is $(-1)^{i+j}$ times the determinant of what remains of $A$ after deleting row $i$ and column $j$. The transposed matrix of cofactors is the **adjugate**, and
 
-## Limitations
+$$
+A^{-1}=\frac{1}{\det A}\operatorname{adj}(A),\qquad \operatorname{adj}(A)_{ij}=c_{ji}.
+$$
 
-- **Not all matrices are invertible.** A matrix must be square (having the same number of rows and columns) and non-singular (having a non-zero determinant) to possess an inverse.
-- **Computational cost is high** for calculating matrix inverses directly. The process involves determinant calculations and can be computationally prohibitive for large matrices, with complexity on the order of $O(n^3)$ for typical methods like Gaussian elimination.
-- Using the inverse to solve $A \mathbf{x} = \mathbf{b}$ is often **less efficient and less numerically stable** than solving the system directly with techniques like LU decomposition or iterative methods, especially for large or sparse systems.
-- Small numerical errors in the computation of the inverse can **magnify errors in the solution**, particularly for ill-conditioned matrices, making direct inversion less desirable in sensitive applications.
-- The process of inversion does not apply to **non-square or singular matrices,** and alternative approaches like pseudo-inverse computation or regularization methods must be employed for such cases.
+To see why, multiply $A$ by its adjugate. The diagonal entry $\sum_k a_{ik}c_{ik}$ is the expansion of $\det A$ along row $i$. An off-diagonal entry $\sum_k a_{ik}c_{jk}$ with $i\ne j$ is the expansion of a determinant in which row $j$ has been replaced by a copy of row $i$; two equal rows make it zero. Hence $A\operatorname{adj}(A)=(\det A)I$.
+
+For a $2\times2$ matrix this is the familiar rule: swap the diagonal, negate the rest, and divide by the determinant. Our example gives
+
+$$
+A^{-1}=\frac{1}{10}\begin{bmatrix}6&-7\\-2&4\end{bmatrix}=\begin{bmatrix}0.6&-0.7\\-0.2&0.4\end{bmatrix}.
+$$
+
+Keep the formula for proofs and for very small matrices. Expanding a single $20\times20$ determinant by cofactors generates $20!\approx2.4\times10^{18}$ products, which is $77$ years at a billion per second. Elimination needs a few thousand operations.
+
+## Why not simply invert?
+
+Three things go wrong when $\mathbf{x}=A^{-1}\mathbf{b}$ is used as an algorithm.
+
+**It is slower.** Gauss-Jordan elimination, organized to skip known zeros, takes about $2n^3$ operations, against $\frac23n^3$ for an [LU factorization](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/lu_decomposition.md). The usual defence is that the inverse can be reused for many right-hand sides. But applying $A^{-1}$ costs $2n^2-n$ operations per vector, exactly as much as the two triangular solves with stored factors. The extra work is never earned back.
+
+**It is less accurate.** The next figure uses random $30\times30$ matrices built to have a prescribed condition number $\kappa(A)$, which measures how strongly the solution reacts to small changes in the data (the [overview](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/systems_of_equations.md) derives it). For each computed solution $\widehat{\mathbf{x}}$ we record the residual $\lVert\mathbf{b}-A\widehat{\mathbf{x}}\rVert/\lVert\mathbf{b}\rVert$, which asks how well the equations are satisfied, and the error relative to the true $\mathbf{x}$.
+
+![Residual of the inverse grows with the condition number while the LU residual stays at rounding level](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/inverse_matrix_residual_vs_solve.svg)
+
+Look at the left panel first. The LU solution satisfies the equations to about sixteen digits no matter how badly conditioned the matrix is. The solution obtained through the inverse does not: at $\kappa=10^{10}$ its residual is about $4\times10^{-8}$, more than a hundred million times larger. The rounding errors made in $A^{-1}$ are fixed before $\mathbf{b}$ is ever seen, so they cannot adapt to it.
+
+The right panel is a fair warning in the other direction. The *error* grows for both methods, because an ill-conditioned problem is sensitive whatever algorithm is used. LU is only slightly ahead there.
+
+**It destroys sparsity.** The inverse of a matrix full of zeros usually has none.
+
+![A tridiagonal matrix with 88 nonzeros has an inverse with 900](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/inverse_matrix_lost_sparsity.svg)
+
+This $30\times30$ matrix couples each unknown only to its neighbours and has $88$ nonzero entries. Every one of the $900$ entries of its inverse is nonzero, because each unknown depends indirectly on every right-hand side. For a million unknowns the matrix needs about 24 megabytes and the inverse 8 terabytes.
+
+## In code
+
+The implementation is Gauss-Jordan elimination with partial pivoting:
+
+```python
+AI = np.hstack((A, np.eye(n)))
+order = np.arange(n)
+for i in range(n):
+    max_row = np.argmax(np.abs(AI[i:, i])) + i
+    AI[[i, max_row], : n + i] = AI[[max_row, i], : n + i]
+    order[[i, max_row]] = order[[max_row, i]]
+    ...                                  # stop if the pivot is only rounding error
+    window = slice(i + 1, n + i + 1)
+    AI[i, window] /= AI[i, i]
+    for j in range(n):
+        if j != i:
+            AI[j, window] -= AI[j, i] * AI[i, window]
+inverse[:, order] = AI[:, n:]
+```
+
+The inner loop visits every row except the pivot row, which is the main difference from Gaussian elimination. The `window` is what brings the cost down to $2n^3$ operations. At stage $i$ the columns left of the pivot are finished, and the last columns of the right half are still an untouched piece of the identity, so only the $n$ columns in between can change.
+
+For the window to stay in one piece, a row swap must leave the untouched piece of the identity alone. The right half then becomes the inverse of the *reordered* matrix $PA$. Since $A^{-1}=(PA)^{-1}P$, the last line only has to put the columns back in order.
+
+`solve_inverse_matrix(A, b)` multiplies the inverse by `b`; it is there to be compared with the better solvers.
+
+- [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/matrix_inverse/implementation/inverse_matrix.py)
+- [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/matrix_inverse/examples/example.ipynb)
+
+To check a computed inverse $B$, look at the largest entries of $AB-I$ and $BA-I$. A small result confirms the identity, but if $A$ is ill-conditioned the individual entries of $B$ may still be inaccurate.
+
+Do not use the determinant as a warning sign. The matrix $0.1I$ of size $100$ has determinant $10^{-100}$ and is trivial to invert, while a matrix with determinant one can be hopelessly ill-conditioned. What matters is the condition number, not the size of $\det A$.
+
+## When you do need it
+
+Sometimes the entries of the inverse are themselves the answer. In statistics, the diagonal of $(X^{\top}X)^{-1}$ gives the variances of fitted coefficients. In graphics, a $4\times4$ camera matrix is inverted once and applied to millions of points. In both cases the matrix is small or the inverse is truly wanted.
+
+Otherwise, read $A^{-1}\mathbf{b}$ in a formula as an instruction to *solve*, and write `np.linalg.solve(A, b)`. If the matrix is rectangular or singular, no inverse exists, and a [least-squares](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/least_squares.md) solution is usually what the problem calls for.

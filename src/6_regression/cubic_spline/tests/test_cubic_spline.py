@@ -162,3 +162,19 @@ def test_cubic_spline_matches_scipy_scattered():
         assert np.isclose(
             spline(float(pt)), float(ref(pt)), atol=1e-10
         ), f"Mismatch at {pt}"
+
+
+def test_cubic_spline_accepts_lists():
+    assert np.isclose(cubic_spline([0, 1, 2], [0, 1, 4])(0.5), 0.3125)
+
+
+def test_cubic_spline_unsigned_decreasing_x_rejected():
+    with pytest.raises(ValueError, match="increasing"):
+        cubic_spline(np.array([5, 3, 1], dtype=np.uint8), [0, 1, 4])
+
+
+@pytest.mark.filterwarnings("error")
+def test_cubic_spline_complex_values():
+    x, y = np.arange(4.0), np.array([0, 1 + 2j, 4j, -1])
+    expected = cubic_spline(x, y.real)(1.3) + 1j * cubic_spline(x, y.imag)(1.3)
+    assert np.isclose(cubic_spline(x, y)(1.3), expected)
