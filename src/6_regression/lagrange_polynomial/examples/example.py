@@ -1,48 +1,43 @@
-"""
-Lagrange Polynomial Interpolation — Implementation vs scipy
+"""An interpolating polynomial knows nothing beyond its last node.
 
-Data points: A(-9,-2), B(-5,3), C(-2.5,0), D(4,5), F(7,11)
+Eight samples of a cosine determine a polynomial that is excellent between the
+samples. A short distance outside them it leaves the cosine for good.
+
+Run: python example.py
 """
 
-import numpy as np
-import matplotlib.pyplot as plt
-import scipy.interpolate
 import sys
-import os
+from pathlib import Path
 
-sys.path.insert(
-    0,
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir),
-)
+import matplotlib.pyplot as plt
+import numpy as np
+
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[4] / "tools")]
 from implementation.lagrange_polynomial import lagrange_polynomial
+from numviz import C, use_style
 
-# Data
-x = np.array([-9, -5, -2.5, 4, 7], dtype=float)
-y = np.array([-2, 3, 0, 5, 11], dtype=float)
 
-x_domain = np.linspace(1.1 * x.min(), 1.1 * x.max(), 200)
+def main():
+    use_style()
+    nodes = np.linspace(0, 7, 8)
+    x = np.linspace(-2, 9, 400)
+    p = np.array([lagrange_polynomial(nodes, np.cos(nodes), q) for q in x])
+    error = np.abs(p - np.cos(x))
+    inside = (x >= 0) & (x <= 7)
+    print(f"largest error between the nodes: {error[inside].max():.3f}")
+    print(f"error at x = 9                 : {error[-1]:.1f}")
 
-# Our implementation (evaluated point-by-point)
-y_impl = np.array([lagrange_polynomial(x, y, xi) for xi in x_domain])
+    fig, ax = plt.subplots(layout="constrained")
+    ax.axvspan(0, 7, color=C.light, alpha=0.35, lw=0)
+    ax.plot(x, np.cos(x), color=C.blue, lw=4, alpha=0.4, label="cos x")
+    ax.plot(x, p, color=C.orange, label="polynomial of degree 7")
+    ax.plot(nodes, np.cos(nodes), "o", color=C.ink, label="samples")
+    ax.set(xlabel="x", ylabel="y", xlim=(-2, 9), ylim=(-3, 4))
+    ax.set_title("Good between the samples, useless outside")
+    ax.legend(loc="upper center", ncol=3)
+    plt.show()
 
-# scipy reference
-y_scipy = scipy.interpolate.BarycentricInterpolator(x, y)(x_domain)
 
-fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 8), height_ratios=[3, 1])
-
-ax1.scatter(x, y, s=120, zorder=5, color="black", label="Data points")
-ax1.plot(x_domain, y_impl, lw=2, label="Implementation")
-ax1.plot(x_domain, y_scipy, "--", lw=2, label="scipy BarycentricInterpolator")
-ax1.set_ylabel("y")
-ax1.set_title("Lagrange Polynomial Interpolation")
-ax1.legend()
-ax1.grid(True, alpha=0.3)
-
-ax2.plot(x_domain, np.abs(y_impl - y_scipy), color="red")
-ax2.set_xlabel("x")
-ax2.set_ylabel("|difference|")
-ax2.set_title(f"Absolute Difference (max = {np.abs(y_impl - y_scipy).max():.2e})")
-ax2.grid(True, alpha=0.3)
-
-plt.tight_layout()
-plt.show()
+if __name__ == "__main__":
+    main()

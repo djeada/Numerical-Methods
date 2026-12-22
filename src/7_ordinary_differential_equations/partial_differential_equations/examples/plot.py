@@ -1,58 +1,44 @@
-import numpy as np
+"""A pulse on a string, reflected again and again at the fixed ends.
+
+The map shows the displacement over position and time. The pulse splits in two,
+and each half turns upside down when it hits an end. Every time unit the halves
+meet again: first inverted, then in the original shape.
+
+Run: python plot.py
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+import numpy as np
+
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[4] / "tools")]
+from implementation.partial_differential_equations import wave_equation_explicit
+from numviz import C, DIVERGING, use_style
 
 
-def heat_equation_explicit(u0, x, t_end, dt, alpha, bc_left=0.0, bc_right=0.0):
-    """Solve 1D heat equation using explicit finite difference method."""
-    nx = len(x)
-    dx = x[1] - x[0]
-    r = alpha * dt / dx**2
+def main():
+    use_style()
+    x = np.linspace(0, 1, 201)
+    pulse = np.exp(-(((x - 0.3) / 0.05) ** 2))
+    pulse[[0, -1]] = 0
+    # Courant number 1: each step moves the wave by exactly one cell.
+    t, _, u = wave_equation_explicit(pulse, np.zeros_like(x), x, 2.0, x[1] - x[0], 1.0)
+    print(f"difference from the start after one period: {np.max(np.abs(u[-1] - pulse)):.1e}")
 
-    u = u0.copy()
-    t = 0.0
-    t_values = [t]
-    u_values = [u.copy()]
-
-    while t < t_end - 1e-9 * dt:
-        h = min(dt, t_end - t)  # shorten the last step so t[-1] == t_end
-        r = alpha * h / dx**2
-        u_new = u.copy()
-        for i in range(1, nx - 1):
-            u_new[i] = u[i] + r * (u[i + 1] - 2 * u[i] + u[i - 1])
-        u_new[0] = bc_left
-        u_new[-1] = bc_right
-        u = u_new
-        t = t_end if t_end - (t + h) <= 1e-9 * dt else t + h
-        t_values.append(t)
-        u_values.append(u.copy())
-
-    return np.array(t_values), x, np.array(u_values)
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11.5, 5), layout="constrained", width_ratios=[1.3, 1])
+    image = left.pcolormesh(x, t, u, cmap=DIVERGING, vmin=-1, vmax=1, rasterized=True)
+    left.set(xlabel="position x", ylabel="time t", title="Reflections flip the sign")
+    left.grid(False)
+    fig.colorbar(image, ax=left, label="displacement u")
+    for time, color in ((0, C.blue), (0.2, C.orange), (0.5, C.aqua), (1, C.violet)):
+        right.plot(x, u[np.argmin(np.abs(t - time))], color=color, label=f"t = {time:g}")
+    right.set(xlabel="position x", ylabel="displacement u", title="Four moments")
+    right.legend(loc="upper right")
+    plt.show()
 
 
 if __name__ == "__main__":
-    nx = 50
-    x = np.linspace(0, 1, nx)
-    u0 = np.sin(np.pi * x)
-
-    alpha = 0.01
-    t_end = 0.5
-    dx = x[1] - x[0]
-    dt = 0.4 * dx**2 / alpha
-
-    t, x_out, u = heat_equation_explicit(u0, x, t_end, dt, alpha)
-
-    plt.figure(figsize=(10, 6))
-
-    n_plots = 5
-    indices = np.linspace(0, len(t) - 1, n_plots, dtype=int)
-
-    for idx in indices:
-        plt.plot(x_out, u[idx, :], label=f"t = {t[idx]:.3f}")
-
-    plt.xlabel("x")
-    plt.ylabel("u(x, t)")
-    plt.title("Heat Equation: $u_0 = \\sin(\\pi x)$ (Explicit Method)")
-    plt.legend()
-    plt.grid(True)
-    plt.tight_layout()
-    plt.show()
+    main()

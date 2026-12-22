@@ -238,3 +238,52 @@ def test_picard_method_output_shapes():
     f_vec = lambda t, y: np.array([y[1], -y[0]])
     t, y = picard_method(f_vec, 0.0, np.array([0.0, 1.0]), 1.0, 0.25)
     assert y.shape == (5, 2)
+
+
+def test_picard_method_f_may_return_a_list_or_reuse_an_array():
+    out = np.zeros(2)
+
+    def reusing(t, y):
+        out[0], out[1] = y[1], -y[0]
+        return out
+
+    y0 = np.array([1, 0])
+    _, expected = picard_method(lambda t, y: np.array([y[1], -y[0]]), 0.0, y0, 1.0, 0.1)
+    _, listed = picard_method(lambda t, y: [y[1], -y[0]], 0.0, y0, 1.0, 0.1)
+    _, reused = picard_method(reusing, 0.0, y0, 1.0, 0.1)
+    assert np.array_equal(listed, expected)
+    assert np.array_equal(reused, expected)
+    assert np.array_equal(y0, [1, 0])
+
+
+def test_picard_method_f_changing_its_argument():
+    def in_place(t, y):
+        y *= -2
+        return y
+
+    _, y = picard_method(in_place, 0.0, [1.0], 1.0, 0.1)
+    assert np.array_equal(y, picard_method(lambda t, y: -2 * y, 0.0, [1.0], 1.0, 0.1)[1])
+
+
+def test_picard_method_complex_solution():
+    for start in ([1.0], np.array([1.0 + 0j])):
+        _, y = picard_method(lambda t, y: 1j * y, 0.0, start, 1.0, 0.001)
+        assert abs(y[-1] - np.exp(1j)) < 1e-3
+
+
+@pytest.mark.parametrize("size", [1e-9, 1e12])
+def test_picard_method_tolerance_follows_the_solution(size):
+    f = lambda t, y: -y
+    _, y = picard_method(f, 0.0, [size], 1.0, 0.1)
+    _, unit = picard_method(f, 0.0, [1.0], 1.0, 0.1)
+    assert np.allclose(y / size, unit, rtol=1e-12, atol=0)
+
+
+@pytest.mark.filterwarnings("error")
+def test_picard_method_divergence_is_reported_without_warnings():
+    # h L / 2 = 3
+    with pytest.raises(ValueError, match="smaller h"):
+        picard_method(lambda t, y: -60 * y, 0.0, [1.0], 1.0, 0.1)
+    # h L / 2 = 1.05: grows slowly and never overflows
+    with pytest.raises(ValueError, match="smaller h"):
+        picard_method(lambda t, y: -21 * y, 0.0, [1.0], 1.0, 0.1)

@@ -121,3 +121,51 @@ def test_secant_small_scale_function():
     root = secant_method(f, 0.0, 5.0)
     expected = 2.0
     assert np.isclose(root, expected, atol=1e-6)
+
+
+def test_secant_stuck_on_a_flat_stretch_raises():
+    # The iterates stop moving at 0.18, where x^10 - 1 is about -1.
+    f = lambda x: x**10 - 1
+    with pytest.raises(ValueError, match="not a root"):
+        secant_method(f, 0, 1.3)
+    assert np.isclose(secant_method(f, 0.9, 1.3), 1.0, atol=1e-8)
+
+
+def test_secant_running_into_a_decaying_tail_raises():
+    with pytest.raises(ValueError, match="not a root"):
+        secant_method(lambda x: x * np.exp(-x), 2.0, 3.0)
+
+
+def test_secant_never_returns_a_non_root():
+    f = lambda x: x**10 - 1
+    for x0 in np.linspace(-1.5, 1.5, 21):
+        for x1 in np.linspace(-1.5, 1.5, 21):
+            try:
+                root = secant_method(f, x0, x1, max_iterations=200)
+            except ValueError:
+                continue
+            assert np.isclose(abs(root), 1.0, atol=1e-5)
+
+
+def test_secant_one_evaluation_per_iteration():
+    calls = []
+
+    def f(x):
+        calls.append(float(x))
+        return x**2 - 2
+
+    secant_method(f, 1.0, 2.0, tol=1e-10)
+    # Two starting points, seven steps, one confirmation; no point twice.
+    assert len(calls) == len(set(calls)) == 10
+
+
+def test_secant_double_root_and_large_root():
+    assert np.isclose(secant_method(lambda x: (x - 1) ** 2, 2, 3), 1.0, atol=1e-5)
+    root = secant_method(lambda x: x * x - 3e20, 1e10, 3e10, tol=1e-12)
+    assert np.isclose(root, np.sqrt(3) * 1e10, atol=0, rtol=1e-14)
+
+
+def test_secant_start_at_the_root():
+    f = lambda x: x**2 - 2
+    assert np.isclose(secant_method(f, np.sqrt(2), 2.0), np.sqrt(2), atol=1e-15)
+    assert np.isclose(secant_method(f, 2.0, np.sqrt(2)), np.sqrt(2), atol=1e-15)

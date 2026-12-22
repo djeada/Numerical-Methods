@@ -1,74 +1,55 @@
-import numpy as np
-import matplotlib.pyplot as plt
+"""Cross-validation gives a slightly different answer for every split.
+
+The same 20 points are divided into five folds in 40 random ways. Each split
+ranks the polynomial degrees anew. The scores of simple models hardly change;
+those of flexible models depend heavily on which points were left out.
+
+Run: python plot.py
+"""
+
 import sys
-import os
+from pathlib import Path
 
-cwd = os.getcwd()
-root_path = os.path.abspath(os.path.join(cwd, os.pardir))
-sys.path.append(root_path)
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.ticker import ScalarFormatter
 
-from implementation.regression_methods_comparison import compare_methods, rank_methods
-
-
-def poly_fit_1(x, y):
-    coeffs = np.polyfit(x, y, 1)
-    return np.polyval(coeffs, x)
-
-
-def poly_fit_2(x, y):
-    coeffs = np.polyfit(x, y, 2)
-    return np.polyval(coeffs, x)
-
-
-def poly_fit_5(x, y):
-    coeffs = np.polyfit(x, y, 5)
-    return np.polyval(coeffs, x)
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[4] / "tools")]
+from implementation.regression_methods_comparison import (
+    cross_validate_methods,
+    polynomial_fit_predict,
+    rank_methods,
+)
+from numviz import C, use_style
 
 
 def main():
-    np.random.seed(42)
-    x_data = np.linspace(0, 5, 20)
-    y_data = np.sin(x_data) + np.random.normal(0, 0.1, size=len(x_data))
+    use_style()
+    rng = np.random.default_rng(42)
+    x = np.linspace(0, 5, 20)
+    y = np.sin(x) + rng.normal(0, 0.2, 20)
+    degrees = np.arange(1, 9)
+    models = {int(d): polynomial_fit_predict(d) for d in degrees}
 
-    methods = {
-        "Linear (deg 1)": poly_fit_1,
-        "Quadratic (deg 2)": poly_fit_2,
-        "Degree 5": poly_fit_5,
-    }
+    splits = [cross_validate_methods(x, y, models, n_folds=5, seed=s) for s in range(40)]
+    scores = np.array([[split[d]["rmse"] for d in models] for split in splits])
+    winners = [rank_methods(split)[0][0] for split in splits]
+    print("degree   median score   best in")
+    for d, median in zip(models, np.median(scores, axis=0)):
+        print(f"{d:6d} {median:14.3f} {winners.count(d):6d} of 40 splits")
 
-    results = compare_methods(x_data, y_data, methods)
-    ranking = rank_methods(results, metric="rmse")
-
-    x_fine = np.linspace(0, 5, 200)
-
-    fig, axes = plt.subplots(1, 2, figsize=(16, 6))
-
-    ax1 = axes[0]
-    ax1.scatter(x_data, y_data, color="black", s=60, zorder=5, label="Data")
-    colors = ["blue", "green", "orange"]
-    degrees = [1, 2, 5]
-    for (name, _), color, deg in zip(methods.items(), colors, degrees):
-        coeffs = np.polyfit(x_data, y_data, deg)
-        y_fine = np.polyval(coeffs, x_fine)
-        rmse = results[name]["rmse"]
-        ax1.plot(x_fine, y_fine, color=color, label=f"{name} (RMSE={rmse:.4f})")
-    ax1.plot(x_fine, np.sin(x_fine), "k--", alpha=0.3, label="sin(x)")
-    ax1.set_xlabel("x")
-    ax1.set_ylabel("y")
-    ax1.set_title("Regression Methods Comparison")
-    ax1.legend()
-    ax1.grid(True)
-
-    ax2 = axes[1]
-    names = [name for name, _ in ranking]
-    scores = [score for _, score in ranking]
-    color_by_name = dict(zip(methods.keys(), colors))
-    ax2.barh(names, scores, color=[color_by_name[n] for n in names])
-    ax2.set_xlabel("RMSE")
-    ax2.set_title("Method Ranking by RMSE")
-    ax2.grid(True, axis="x")
-
-    plt.tight_layout()
+    fig, ax = plt.subplots(layout="constrained")
+    shift = rng.uniform(-0.12, 0.12, scores.shape)
+    ax.plot(degrees + shift, scores, "o", color=C.violet, ms=4, alpha=0.4, mew=0)
+    ax.plot(degrees, np.median(scores, axis=0), "o-", color=C.orange, label="median of 40 splits")
+    ax.plot([], [], "o", color=C.violet, ms=4, label="one split")
+    ax.set_yscale("log")
+    ax.set_yticks([0.2, 0.5, 1, 2, 5])
+    ax.yaxis.set_major_formatter(ScalarFormatter())
+    ax.minorticks_off()
+    ax.set(xlabel="degree", ylabel="cross-validated RMSE", title="Flexible models get an uncertain verdict")
+    ax.legend(loc="upper left")
     plt.show()
 
 

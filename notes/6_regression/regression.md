@@ -1,305 +1,154 @@
 # Regression
 
-Regression models the relationship between one or more predictors and a response variable. Unlike interpolation, regression generally does **not** try to pass exactly through every observation. Instead, it chooses model parameters that balance data fit with a chosen model structure.
+Measure the same thing twice and you get two different numbers. Data from the real world are a pattern plus noise, and a curve forced through every point would describe the noise as faithfully as the pattern. Regression looks for the pattern alone. It chooses a model with a few adjustable parameters and sets them so that the model comes close to the data, without having to touch any of it.
 
-For observations
+This raises a question that [interpolation](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/interpolation.md) never has to answer: how close is close enough? The central theme of this note is that a fit can be *too good*. We follow one small data set from the first straight line to an over-ambitious polynomial and see how to notice when to stop.
 
-$$
-(\mathbf x_i,y_i),
-$$
+## The model and its parameters
 
-a regression model predicts
+We assume that each observation is a true value plus an error,
 
 $$
-\hat y_i = f(\mathbf x_i;\boldsymbol{\theta}).
+y_i=f(x_i)+\text{noise}_i,
 $$
 
-The parameters $\boldsymbol{\theta}$ are estimated by minimizing a loss function or maximizing a likelihood.
+and approximate the unknown $f$ by a model $\hat f(x)$ with parameters $\beta_0,\beta_1,\ldots$. The difference between an observation and its prediction, $r_i=y_i-\hat f(x_i)$, is the *residual*. Ordinary least squares picks the parameters that make $\sum_ir_i^2$ as small as possible.
 
-For ordinary least squares,
-
-$$
-\hat{\boldsymbol{\theta}} = \underset{\boldsymbol{\theta}}{\mathrm{arg\,min}} \;
-\sum_{i=1}^{N} \left[y_i - f(\mathbf x_i;\boldsymbol{\theta}) \right]^2.
-$$
-
-The central question is not just “How closely can the model fit these data?” but “How well does the fitted relationship describe or predict new data?”
-
-![Regression models with different complexity](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/regression_model_complexity.svg)
-
-## Regression versus interpolation
-
-Interpolation imposes exact constraints:
+If the parameters enter linearly, this is *linear regression*, and the best parameters come from one small linear system. The [least squares note](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/least_squares.md) derives it. "Linear" refers to the parameters and not to the curve. A polynomial
 
 $$
-p(x_i) = y_i.
+\hat f(x)=\beta_0+\beta_1x+\beta_2x^2+\cdots+\beta_dx^d
 $$
 
-Regression allows residuals:
+is linear regression with the columns $1,x,x^2,\ldots,x^d$. A model such as $\beta_0e^{-\beta_1x}$ is not, and needs an iterative method.
+
+## One data set, three models
+
+Our data are 30 points drawn from $\sin2\pi x$ on $[0,1]$, with random errors of standard deviation $0.25$ added. In real life we would not know the sine.
+
+![Polynomials of degree 1, 3 and 12 fitted to the same noisy sine data](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/regression_three_models.svg)
+
+The straight line cannot bend, so it misses the wave altogether. This is *underfitting*. The cubic follows the wave closely. The polynomial of degree 12 comes nearer to the data points than either, but look at what it does between and beside them. At the left edge, where the first measurement is at $x=0.081$, it dives to $-50$ at $x=0$. It has used its freedom to chase the noise. This is *overfitting*.
+
+To put numbers on this, use the root-mean-square error $\mathrm{RMSE}=\sqrt{\frac1N\sum r_i^2}$, which has the same units as $y$:
+
+| degree | on the 30 training points | on 1000 new points |
+| --: | --: | --: |
+| $1$ | $0.450$ | $0.515$ |
+| $3$ | $0.211$ | $0.257$ |
+| $5$ | $0.204$ | $0.258$ |
+| $12$ | $0.188$ | $5.851$ |
+
+Judged by the training data, degree 12 is the winner. On new data from the same source it is by far the worst. No model could get much below $0.25$ on new points, because that is the size of the noise itself, and the cubic comes very close.
+
+## Why training error is a bad judge
+
+Raising the degree can never increase the training error, since a polynomial of degree 12 includes every cubic as a special case. So the training error falls whether the extra terms describe something real or not.
+
+The left panel below shows training error as the gray line, sinking gently all the way. The red line, the error on new points, turns upward.
+
+![Training, cross-validation and new-data error against degree, and the bias and variance behind them](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/regression_error_vs_degree.svg)
+
+### Bias and variance
+
+The right panel explains the turn. Imagine repeating the whole experiment many times with fresh noise. At a fixed $x$ the fitted value $\hat f(x)$ changes from one repetition to the next. Let $m$ be its average. A new observation there is $f(x)+e$, where $e$ is noise with variance $\sigma^2$ that is independent of the fit. Split the prediction error into three parts,
 
 $$
-r_i = y_i - \hat y_i.
+f(x)+e-\hat f(x)=e+\bigl(f(x)-m\bigr)+\bigl(m-\hat f(x)\bigr),
 $$
 
-This difference reflects different assumptions.
-
-Use interpolation when the supplied values should be treated as exact samples of an underlying function. Use regression when the observations contain noise, unexplained variation, or measurement error and the goal is to estimate a trend or predictive relationship.
-
-## Linear regression
-
-A model is called **linear regression** when it is linear in its unknown coefficients.
-
-For one predictor,
+then square and average. The first and last parts average to zero and are independent, so the cross terms drop out:
 
 $$
-y = \beta_0 + \beta_1x + \varepsilon,
+\text{expected squared error}=\sigma^2+\underbrace{\bigl(f(x)-m\bigr)^2}_{\text{squared bias}}+\underbrace{\operatorname{Var}\hat f(x)}_{\text{variance}} .
 $$
 
-where $\varepsilon$ represents unexplained variation.
-
-For multiple predictors,
+*Bias* is what the model gets wrong even on average because it is too rigid. *Variance* is how much the fit jitters with the noise. For least squares with $p$ parameters, the variance averaged over the $N$ data points has a simple value:
 
 $$
-y = \beta_0 + \beta_1x_1 + \cdots + \beta_px_p + \varepsilon.
+\frac{\sigma^2p}{N}.
 $$
 
-In matrix form,
+The reason is that the fitted vector is a projection of the data onto a $p$-dimensional space. Noise is spread evenly over all $N$ dimensions, and the projection keeps $p$ of them. Every extra parameter costs $\sigma^2/N$ in variance, useful or not.
+
+The figure shows 2000 simulated repetitions with 30 equally spaced points. For the cubic the formula gives $0.0625\cdot4/30=0.0083$, and the simulation gives $0.0082$. The squared bias drops from $0.22$ for a line to $0.0056$ for a cubic and to almost nothing at degree 5, after which there is nothing left to gain and only variance to pay.
+
+These averages are taken at the data points. Between and beyond them a high-degree fit can be far worse, as the dive to $-50$ showed.
+
+## Judging a model without the truth
+
+In practice there are no 1000 fresh points. *Cross-validation* makes do with the data at hand. Split them into, say, ten groups. Leave one group out, fit on the other nine, and predict the group that was left out. Repeat for each group, so that every point is predicted by a model that has never seen it.
+
+For our data ten-fold cross-validation gives $0.473$ for degree 1, $0.239$ for degree 3, $0.255$ for degree 5 and $10.9$ for degree 12. The smallest value is at degree 3. The violet line in the figure follows the red one closely enough to make the right choice, without using anything but the 30 points.
+
+Two cautions. If the points are related, for example consecutive in time or taken from the same patient, a random split lets information leak between groups. Leave out whole blocks instead. And if you try many models and report the best cross-validation score, that score is a little too optimistic, so keep a final test set that you use only once.
+
+## Look at the residuals
+
+A single number can hide a wrong model. Fit a straight line to the exact values of $y=x^2$ at $x=0,1,\ldots,10$. The result is $\hat y=-15+10x$.
+
+![A line fitted to a parabola, with a high R squared and a clear pattern in the residuals](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/regression_residual_pattern.svg)
+
+The usual summary is the *coefficient of determination*
 
 $$
-\mathbf y = X\boldsymbol{\beta} + \boldsymbol{\varepsilon}.
+R^2=1-\frac{\sum_i(y_i-\hat y_i)^2}{\sum_i(y_i-\bar y)^2},
 $$
 
-Ordinary least squares estimates $\boldsymbol{\beta}$ by minimizing
+the fraction of the variation around the mean $\bar y$ that the model accounts for. Here it is $0.93$, which sounds convincing. The residuals tell the truth: $15,6,-1,-6,-9,-10,-9,-6,-1,6,15$. Random errors do not line up in a perfect arch. The model is missing an $x^2$ term.
+
+Note also that these residuals add up to zero. They always do when the model contains a constant, so a zero average says nothing about the quality of the fit. Plot the residuals against $x$, against the predictions, and against time if there is one. A pattern means that something is missing from the model.
+
+Like training error, $R^2$ cannot fall when columns are added, so it must not be used to choose between models of different size. On new data it can even be negative, when the predictions are worse than simply guessing the mean.
+
+The mean absolute error $\frac1N\sum\lvert r_i\rvert$ is a useful companion to RMSE. It is less dominated by a few large misses, so a large gap between the two hints at outliers.
+
+## Keeping a flexible model in check
+
+Instead of reducing the number of parameters we can keep them all and discourage large values. *Ridge regression* minimizes
 
 $$
-\mathrm{RSS}(\boldsymbol{\beta}) = \|\mathbf y - X\boldsymbol{\beta}\|_2^2.
+\lVert\mathbf y-X\boldsymbol\beta\rVert^2+\lambda\lVert\boldsymbol\beta\rVert^2,
 $$
 
-See [Least Squares](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/least_squares.md) for the linear-algebra derivation and numerical solution methods.
+and setting the gradient to zero gives $(X^\top X+\lambda I)\hat{\boldsymbol\beta}=X^\top\mathbf y$. The constant term is usually left out of the penalty. The added diagonal makes the system solvable even when columns of $X$ are dependent.
 
-## Polynomial regression is still linear regression
+Apply it to the hopeless polynomial of degree 12, written in Legendre polynomials on $[-1,1]$ so that the coefficients have comparable sizes. With $\lambda=0$ the error on new points is $5.851$. With $\lambda=0.3$ it is $0.263$, almost as good as the cubic, while the training error rises only from $0.188$ to $0.198$. With $\lambda=10$ it climbs back to $0.521$, because now the model is too stiff again. The parameter $\lambda$ takes over the role of the degree, and cross-validation can choose it in the same way.
 
-A polynomial model such as
+Replacing the squares in the penalty by absolute values gives the *lasso*, which sets some coefficients exactly to zero and so selects variables. In either case bring the columns to a common scale first, because the penalty treats all coefficients alike. When comparing programs, check whether they divide the sum of squares by $N$, since that changes the meaning of $\lambda$.
 
-$$
-y = \beta_0 + \beta_1x + \beta_2x^2 + \beta_3x^3 + \varepsilon
-$$
+## In the repository
 
-is nonlinear in $x$ but linear in the coefficients $\beta_j$.
+[polynomial_regression](https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/polynomial_regression/implementation/polynomial_regression.py) fits a polynomial through the normal equations, after scaling the columns to unit length, and returns the coefficients starting with the constant. When the powers of $x$ are too much alike, it raises a `ValueError` that suggests shifting and scaling $x$. A cubic in the calendar year from $2000$ to $2020$ is such a case. [regression_methods_comparison](https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/regression_methods_comparison/implementation/regression_methods_comparison.py) scores competing models:
 
-The design matrix is
+```python
+candidates = {f"degree {d}": polynomial_fit_predict(d) for d in (1, 3, 5, 12)}
+scores = cross_validate_methods(x, y, candidates, n_folds=10)
+rank_methods(scores, metric="rmse")
+```
 
-$$
-X =
-\begin{bmatrix}
-1 & x_1 & x_1^2 & x_1^3\\
-1 & x_2 & x_2^2 & x_2^3\\
-\vdots & \vdots & \vdots & \vdots\\
-1 & x_N & x_N^2 & x_N^3
-\end{bmatrix}.
-$$
+The same module has `compare_methods`, which reports *training* error. It is useful for seeing the problem described above, but not for choosing a model.
 
-It can therefore be fit with the same least-squares machinery as a straight line.
+- [Notebook on polynomial regression](https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/polynomial_regression/examples/example.ipynb)
+- [Notebook on comparing models](https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/regression_methods_comparison/examples/example.ipynb)
 
-## Residuals
+## Choosing an approach
 
-For each observation,
+Ordinary least squares, solved by QR, is the starting point when the model is linear in its parameters and the errors are of similar size. Other situations call for something else:
 
-$$
-r_i = y_i - \hat y_i.
-$$
+| situation | choice |
+| --- | --- |
+| some readings are known to be less accurate | weighted least squares |
+| some readings may be plain wrong | a loss that grows more slowly than the square, such as Huber's |
+| many predictors, or nearly dependent ones | ridge regression or the lasso, with $\lambda$ from cross-validation |
+| the formula is nonlinear in its parameters | nonlinear least squares, for example `scipy.optimize.curve_fit` |
+| you want a smooth curve and have no formula in mind | a smoothing spline, not a high-degree polynomial |
+| the response is yes or no | logistic regression, which models a probability |
 
-Residuals are not just leftover errors; they are diagnostic information.
+The [least squares note](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/least_squares.md) covers the first two rows. For nonlinear least squares give the solver sensible starting values, because there may be several local minima.
 
-A useful residual plot can reveal:
+## What a fit cannot tell you
 
-- curvature that the model failed to capture;
-- changing variance;
-- outliers;
-- time dependence;
-- groups or structure missing from the predictors.
+A fitted curve is supported only where there are data. The cubic that was so good on $[0,1]$ predicts $18.6$ at $x=1.5$, where the sine is $0$. Record the range of the data together with the coefficients.
 
-A small average residual is not sufficient. A model can have systematic residual patterns and still have a deceptively good aggregate error metric.
-
-In ordinary least squares with an unpenalized intercept, the residuals sum to zero by the normal equations, regardless of whether the mean model is appropriate. Residual patterns and held-out errors therefore convey information that the mean residual cannot.
-
-## Common error metrics
-
-The residual sum of squares is
-
-$$
-\mathrm{RSS} = \sum_{i=1}^{N}r_i^2.
-$$
-
-Mean squared error is
-
-$$
-\mathrm{MSE} = \frac{1}{N} \sum_{i=1}^{N}r_i^2.
-$$
-
-Root mean squared error is
-
-$$
-\mathrm{RMSE} = \sqrt{\mathrm{MSE}}.
-$$
-
-Mean absolute error is
-
-$$
-\mathrm{MAE} = \frac{1}{N} \sum_{i=1}^{N}|r_i|.
-$$
-
-RMSE penalizes large residuals more heavily. MAE is less dominated by isolated large errors.
-
-## Coefficient of determination
-
-For a model with an intercept, a common summary is
-
-$$
-R^2 = 1 - \frac{ \sum_i(y_i-\hat y_i)^2 }{ \sum_i(y_i-\bar y)^2 }.
-$$
-
-An $R^2$ near one indicates that the fitted model explains a large fraction of the variation around the sample mean.
-
-However, $R^2$ does not establish causality, does not guarantee useful predictions, and generally increases when additional predictors are added even if they provide little real value.
-
-The $R^2$ formula requires nonzero variation in the response; it is undefined when all $y_i$ are equal. Its usual monotonicity applies to nested ordinary least-squares fits on the same training data. Out-of-sample $R^2$ can be negative when predictions are worse than the evaluation-set mean.
-
-## Underfitting and overfitting
-
-A model that is too simple can miss important structure. This is **underfitting**.
-
-A model that is too flexible can adapt to random noise in the training data. This is **overfitting**.
-
-The training error usually decreases as model flexibility increases. Predictive error on unseen data often follows a different pattern: it decreases at first, then can increase once the model starts fitting noise.
-
-![Training and held-out error as polynomial degree increases](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/regression_train_validation_error.svg)
-
-This is why model selection should use held-out data, cross-validation, or another out-of-sample assessment rather than training error alone.
-
-## Train, validation, and test data
-
-A common predictive workflow divides data conceptually into:
-
-- **training data** for fitting parameters;
-- **validation data** or cross-validation folds for selecting model complexity and hyperparameters;
-- **test data** for a final estimate of generalization performance.
-
-Repeatedly tuning decisions based on the test set makes it function like validation data and can make the final reported performance optimistic.
-
-## Comparing models in the repository code
-
-The module `src/6_regression/regression_methods_comparison` offers two ways to score candidate models:
-
-- `compare_methods` evaluates each model on the same points it was fitted to, so it reports **training error**. For nested model families solved to their least-squares optima, added flexibility cannot increase training RSS. Ranking arbitrary fitted methods by training error alone also risks overfitting, although monotonic improvement is not guaranteed for nonnested models or imperfect optimization.
-- `cross_validate_methods` performs $k$-fold cross-validation: every point is predicted by a model fitted without it, and the pooled held-out predictions are scored with the same metrics. Its output can be passed to the same `rank_methods` function, and this is the ranking to use for choosing between models.
-
-Both rankings are available; the training-error one is kept for illustration and backwards compatibility.
-
-## Bias and variance
-
-Prediction error is often discussed through a bias-variance tradeoff.
-
-A rigid model tends to have:
-
-- higher bias;
-- lower variance across repeated samples.
-
-A highly flexible model tends to have:
-
-- often lower approximation bias when its added flexibility captures the underlying relationship;
-- higher sensitivity to the particular dataset.
-
-Regularization and model selection control this tradeoff.
-
-### Deriving the bias–variance decomposition
-
-At a fixed predictor $\mathbf x$, suppose a new response is $Y=f_*(\mathbf x)+\varepsilon$, with zero-mean noise of variance $\sigma^2$ independent of the training data. The fitted prediction $\widehat f(\mathbf x)$ varies with the training sample. Add and subtract its mean inside the squared prediction error; the cross terms have zero expectation. This gives
-
-$$
-\mathbb E[(Y-\widehat f(\mathbf x))^2]=\sigma^2+\bigl(f_*(\mathbf x)-\mathbb E[\widehat f(\mathbf x)]\bigr)^2+\operatorname{Var}(\widehat f(\mathbf x)).
-$$
-
-The terms are irreducible response noise, squared bias, and variation of the estimator. This is a statement about repeated sampling at a fixed predictor, rather than a decomposition of one observed training residual. Added flexibility may reduce bias while increasing variance, so lower training error need not mean lower prediction error.
-
-For time-ordered observations or grouped samples, validation splits should preserve the deployment structure. Randomly separating related observations can leak information and make held-out performance look better than it will be on future or independent groups. Fit scaling and other preprocessing on the training portion of each split as well.
-
-## Regularization
-
-Ridge regression modifies least squares by adding
-
-$$
-\lambda\|\boldsymbol{\beta}\|_2^2
-$$
-
-to the objective:
-
-$$
-\underset{\boldsymbol{\beta}}{\mathrm{minimize}} \quad \|\mathbf y -
-X\boldsymbol{\beta}\|_2^2 + \lambda\|\boldsymbol{\beta}\|_2^2.
-$$
-
-With an unpenalized intercept handled separately, the penalty discourages very large coefficients and can stabilize correlated or high-dimensional predictors.
-
-Lasso regression uses an $L^1$ penalty:
-
-$$
-\lambda\|\boldsymbol{\beta}\|_1,
-$$
-
-which can drive some coefficients exactly to zero.
-
-### How the loss normalization changes the penalty
-
-With the intercept handled separately and the remaining coefficients collected in $\beta$, differentiating $\|\mathbf y-X\beta\|_2^2+\lambda\|\beta\|_2^2$ gives
-
-$$
-(X^\top X+\lambda I)\widehat\beta=X^\top\mathbf y.
-$$
-
-For $\lambda>0$, the added diagonal term makes this matrix positive definite even when the feature columns are dependent. If the data-fit term is instead divided by $N$, the equivalent normal equations contain $N\lambda I$. The numerical value called “lambda” therefore depends on the objective's normalization. When comparing implementations, compare the full objective and the treatment of the intercept, rather than assuming equal penalty parameters mean equal fits.
-
-## Scaling predictors
-
-Scaling matters when predictors have very different magnitudes, especially under regularization.
-
-For example, a predictor measured in meters and another measured in micrometers produce coefficient scales that are not directly comparable. Standardizing predictors can improve conditioning and make regularization act more uniformly.
-
-## Assumptions and interpretation
-
-Classical linear-regression inference is often introduced with assumptions such as:
-
-- correct functional form for the conditional mean;
-- independent errors;
-- constant error variance;
-- no perfect multicollinearity;
-- additional distributional assumptions when deriving exact small-sample tests.
-
-Prediction can still be useful when some classical inference assumptions are imperfect, but uncertainty estimates and coefficient interpretation need more care.
-
-## Correlation is not causation
-
-A regression coefficient describes an association conditional on the variables included in the model and the modeling assumptions.
-
-It does not, by itself, prove that changing a predictor would cause the response to change. Causal interpretation needs study design or additional causal assumptions.
-
-## Extrapolation
-
-A regression equation can be evaluated outside the observed predictor range, but the result may be unsupported by data.
-
-Polynomial regression is particularly dangerous for extrapolation because higher-order terms can dominate rapidly.
-
-A model should record the range of data on which it was fit and treat predictions far outside that range with caution.
-
-## Practical regression workflow
-
-1. inspect and clean the data;
-2. identify the response and candidate predictors;
-3. visualize relationships;
-4. split or resample data for honest validation;
-5. choose a model family;
-6. fit the model with a numerically stable solver;
-7. inspect residuals and influential observations;
-8. compare candidate models on held-out performance;
-9. quantify uncertainty where needed;
-10. document assumptions and the valid prediction range.
+A coefficient describes how $y$ and $x$ vary *together* in the data, not what would happen if you changed $x$. Ice cream sales predict drownings quite well, and closing the ice cream stand saves nobody. Causes need experiments or additional assumptions, not a better fit.

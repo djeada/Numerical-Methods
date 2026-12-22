@@ -1,242 +1,142 @@
 # Gauss-Seidel Method
 
-Gauss–Seidel is an iterative method for a linear system $A\mathbf x=\mathbf b$, with $A\in\mathbb R^{n\times n}$, unknown vector $\mathbf x=(x_1,\ldots,x_n)^\top$, and given right-hand side $\mathbf b$. It updates one component at a time during a sweep through the equations. Each new component is used immediately in the remaining updates, while components not yet visited retain their previous values. This distinguishes it from Jacobi iteration, which computes a complete new vector from the old one. The immediate reuse often improves convergence on suitable systems, but it does not provide a universal speed or convergence advantage for every matrix or ordering.
+Gauss-Seidel is an iterative method for $A\mathbf{x}=\mathbf{b}$ built on one observation about the [Jacobi method](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/jacobi_method.md). In a Jacobi sweep, every unknown is recomputed from the old values. But by the time we reach the second unknown, we already have a newer value for the first. Why not use it?
 
-Physically and numerically, the idea behind the Gauss-Seidel method can be interpreted as performing a sequence of "relaxations": starting from some initial guess, the method adjusts one variable at a time to satisfy its current equation, immediately using the most recent updates. The residual is the discrepancy $A\mathbf{x}-\mathbf{b}$; its norm need not decrease after every component update or even after every complete sweep. The algorithm is simple to implement and is widely used for large and sparse systems, such as those arising in discretized partial differential equations, engineering simulations, and large-scale scientific computations.
+So Gauss-Seidel works through the equations in order, solves each for its own unknown, and overwrites the old value immediately. The work per sweep is the same as for Jacobi. The number of sweeps is often about half.
 
-![Gauss–Seidel updates using newly computed components](https://github.com/user-attachments/assets/eb1338bd-5923-4e76-a837-4e3dd684678f)
+## The update
 
-## Mathematical formulation
-
-Consider a system of $n$ linear equations with $n$ unknowns:
+Solve equation $i$ for $x_i$. When its turn comes in sweep $k+1$, the unknowns before it have already been renewed and those after it have not:
 
 $$
-A\mathbf{x} = \mathbf{b},
-$$
-where
-
-$$
-A = \begin{bmatrix}
-a_{11} & a_{12} & \cdots & a_{1n} \\
-a_{21} & a_{22} & \cdots & a_{2n} \\
-\vdots & \vdots & \ddots & \vdots \\
-a_{n1} & a_{n2} & \cdots & a_{nn}
-\end{bmatrix}
+x_i^{(k+1)}=\frac{1}{a_{ii}}\Bigl(b_i-\underbrace{\sum_{j<i}a_{ij}x_j^{(k+1)}}_{\text{already new}}-\underbrace{\sum_{j>i}a_{ij}x_j^{(k)}}_{\text{still old}}\Bigr).
 $$
 
-$$
-\mathbf{x} = \begin{bmatrix}
-x_1 \\ x_2 \\ \cdots \\ x_n
-\end{bmatrix}
-$$
+All diagonal entries $a_{ii}$ must be nonzero.
+
+## Worked example
+
+Take
 
 $$
-\mathbf{b} = \begin{bmatrix}
-b_1 \\ b_2 \\ \cdots \\ b_n
-\end{bmatrix}
+\begin{aligned}5x-y&=6,\\7x+8y&=20,\end{aligned}
+\qquad\text{so}\qquad
+x\leftarrow\frac{6+y}{5},\quad y\leftarrow\frac{20-7x}{8}.
 $$
 
-If $A$ is nonsingular (invertible), there exists a unique solution $\mathbf{x}^*$ such that $A\mathbf{x}^* = \mathbf{b}$.
+Start from $(0,0)$.
 
-The Gauss-Seidel method arises from decomposing the matrix $A$ into a lower-triangular part, a strict upper-triangular part, and possibly a diagonal part. One common decomposition is:
+**Sweep 1.** $x=6/5=1.2$. Use it at once: $y=(20-8.4)/8=1.45$.
 
-$$
-A = L + D + U
-$$
+**Sweep 2.** $x=(6+1.45)/5=1.49$, then $y=(20-10.43)/8=1.19625$.
 
-where:
+**Sweep 3.** $x=(6+1.19625)/5=1.43925$, then $y=(20-10.07475)/8=1.240656$.
 
-- $D$ is the diagonal part of $A$ (i.e., $D = \text{diag}(a_{11}, a_{22}, \ldots, a_{nn})$),
-- $L$ is the strictly lower-triangular part (elements below the diagonal),
-- $U$ is the strictly upper-triangular part (elements above the diagonal).
+The exact solution is $x=\frac{68}{47}\approx1.446809$, $y=\frac{58}{47}\approx1.234043$. For comparison, the last column shows the error of Jacobi on the same system.
 
-Another way to write the update rule is to solve each equation for the unknown on its diagonal in terms of the other unknowns. The Gauss-Seidel iteration formula is typically given as:
+| sweep | $x$ | $y$ | largest error | Jacobi's error |
+| --: | --: | --: | --: | --: |
+| 0 | 0.000000 | 0.000000 | 1.446809 | 1.446809 |
+| 1 | 1.200000 | 1.450000 | 0.246809 | 1.265957 |
+| 2 | 1.490000 | 1.196250 | 0.043191 | 0.253191 |
+| 3 | 1.439250 | 1.240656 | 0.007559 | 0.221543 |
+| 4 | 1.448131 | 1.232885 | 0.001323 | 0.044309 |
+| 5 | 1.446577 | 1.234245 | 0.000231 | 0.038770 |
 
-$$
-x_i^{(k+1)} = \frac{b_i - \sum_{j=1}^{i-1} a_{ij} x_j^{(k+1)} - \sum_{j=i+1}^{n} a_{ij} x_j^{(k)}}{a_{ii}},
-$$
-for $i = 1, 2, \ldots, n$.
+After the first sweep, each Gauss-Seidel error is $0.175$ times the previous one. Jacobi needs two sweeps for the same reduction.
 
-In other words, when computing $x_i^{(k+1)}$, all the updated values $x_1^{(k+1)}, \ldots, x_{i-1}^{(k+1)}$ are already used, while $x_{i+1}^{(k)}, \ldots, x_n^{(k)}$ remain from the previous iteration.
+![Gauss-Seidel moves along one axis at a time and lands on a line each time; Jacobi moves diagonally](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/gauss_seidel_path.svg)
 
-## Derivation
+The geometry is easy to read. Updating $x$ means sliding horizontally until equation 1 holds, that is, until we hit its line. Updating $y$ means sliding vertically onto the line of equation 2. The path is a sequence of right angles around the crossing point. Jacobi computes both slides from the same corner and applies them together, so it generally lands on neither line.
 
-Starting from the linear system $A\mathbf{x} = \mathbf{b}$, write the $i$-th equation explicitly:
+## How the error evolves
 
-$$
-a_{ii} x_i + \sum_{\substack{j=1 \\ j \neq i}}^{n} a_{ij} x_j = b_i.
-$$
-
-Rearranging for $x_i$, we get:
+Split the matrix as $A=D+L+U$, with $D$ its diagonal, $L$ the part strictly below and $U$ the part strictly above. (These are pieces of $A$ itself, not the factors of an LU decomposition.) The update, with all new values collected on the left, reads
 
 $$
-x_i = \frac{b_i - \sum_{j \neq i} a_{ij} x_j}{a_{ii}}.
+(D+L)\,\mathbf{x}^{(k+1)}=\mathbf{b}-U\mathbf{x}^{(k)} .
 $$
 
-The essence of the Gauss-Seidel method is to "sweep" through the equations in a certain order (usually $i = 1, 2, \ldots, n$), and for each $i$-th equation, replace $x_i$ with the newly computed value. The key difference from the Jacobi method is that as soon as we compute $x_i^{(k+1)}$, we use this updated value in subsequent computations within the same iteration step $k+1$. Thus, for the iteration step $k+1$:
-
-- When computing $x_1^{(k+1)}$, we use only old values $x_2^{(k)}, \ldots, x_n^{(k)}$.
-- When computing $x_2^{(k+1)}$, we use the newly updated $x_1^{(k+1)}$ and old values $x_3^{(k)}, \ldots, x_n^{(k)}$.
-- This pattern continues until $x_n^{(k+1)}$ is computed using $x_1^{(k+1)}, x_2^{(k+1)}, \ldots, x_{n-1}^{(k+1)}$.
-
-The process is essentially a fixed-point iteration. Under certain conditions, such as $A$ being strictly diagonally dominant or symmetric positive definite, this iteration converges to the true solution $\mathbf{x}^*$.
-
-### Matrix iteration and convergence
-
-Using the splitting $A=D+L+U$, collect all the newly updated components on the left:
+The exact solution satisfies the same equation with $\mathbf{x}^*$ in both places. Subtracting removes $\mathbf{b}$, and the error $\mathbf{e}^{(k)}=\mathbf{x}^{(k)}-\mathbf{x}^*$ obeys
 
 $$
-(D+L)\mathbf{x}^{(k+1)}=\mathbf{b}-U\mathbf{x}^{(k)}.
+\mathbf{e}^{(k+1)}=T_{GS}\,\mathbf{e}^{(k)},\qquad T_{GS}=-(D+L)^{-1}U .
 $$
 
-Provided the diagonal entries are nonzero, this lower-triangular system can be solved by one forward sweep. The iteration matrix is $T_{GS}=-(D+L)^{-1}U$; the inverse is notation for analysis, not a matrix to form in the algorithm. Subtracting the exact solution gives
+As for Jacobi, the iteration converges from every start exactly when the spectral radius $\rho(T_{GS})$, the largest eigenvalue magnitude, is below one. The inverse here is only notation; a sweep solves the triangular system by forward substitution without ever forming it. In the example,
 
 $$
-\mathbf{e}^{(k+1)}=T_{GS}\mathbf{e}^{(k)},\qquad \mathbf{e}^{(k)}=T_{GS}^{\,k}\mathbf{e}^{(0)}.
+T_{GS}=\begin{bmatrix}0&\frac15\\0&-\frac{7}{40}\end{bmatrix},\qquad \rho(T_{GS})=\frac{7}{40}=0.175 .
 $$
 
-Convergence from every starting vector holds exactly when the spectral radius $\rho(T_{GS})$, the largest eigenvalue magnitude, is less than one. Strict diagonal dominance and symmetric positive definiteness are useful sufficient conditions. For an SPD matrix, the same updates can be viewed as exact coordinate minimizations of $\tfrac12\mathbf{x}^\top A\mathbf{x}-\mathbf{b}^\top\mathbf{x}$, which has a unique minimum.
+That is the factor we found in the table. The eigenvalue is negative, which is why the iterates land alternately on either side of the solution.
 
-For the two-equation example below,
-
-$$
-T_{GS}=\begin{bmatrix}0&1/5\\0&-7/40\end{bmatrix},\qquad \rho(T_{GS})=7/40=0.175.
-$$
-
-The negative nonzero eigenvalue explains the alternating errors. Variable ordering changes the triangular splitting and can affect convergence. A small change between sweeps should be interpreted together with the residual and the conditioning of $A$.
-
-## Algorithm steps
-
-**Step-by-step procedure:**
-
-**Step 1: Initialization.** Start with an initial guess $\mathbf{x}^{(0)} = (x_1^{(0)}, x_2^{(0)}, \ldots, x_n^{(0)})^\top$. A common choice is $\mathbf{x}^{(0)} = \mathbf{0}$ or a vector of small random values.
-
-**Step 2: Iterative update.** For iteration $k = 0, 1, 2, \ldots$ until convergence:
-
-For $i = 1$ to $n$:
+For any $2\times2$ system the two methods can be compared exactly. The Jacobi matrix has eigenvalues $\pm\sqrt{p}$ and the Gauss-Seidel matrix has eigenvalues $0$ and $p$, with
 
 $$
-x_i^{(k+1)} = \frac{b_i - \sum_{j=1}^{i-1} a_{ij} x_j^{(k+1)} - \sum_{j=i+1}^{n} a_{ij} x_j^{(k)}}{a_{ii}}.
+p=\frac{a_{12}a_{21}}{a_{11}a_{22}}\quad\Longrightarrow\quad \rho(T_{GS})=\rho(T_J)^2 .
 $$
 
-**Step 3: Convergence check.** After completing the update for all $i$, check if the solution has converged. A common convergence criterion is to check the norm of the residual $\|A\mathbf{x}^{(k+1)} - \mathbf{b}\|$ or the difference between successive iterates $\|\mathbf{x}^{(k+1)} - \mathbf{x}^{(k)}\|$. If this measure is less than a prescribed tolerance $\varepsilon$, stop; otherwise, proceed to the next iteration. The implementation uses the difference between successive iterates (2-norm) and raises an error if the iteration cap (`max_iterations`; the old name `max_iter` is a deprecated alias) is reached first.
+One Gauss-Seidel sweep is worth two Jacobi sweeps, and either both methods converge or both diverge. The same square relation holds for tridiagonal matrices and for the standard grids used in heat and potential problems. It does not hold in general, as we shall see.
 
-**Step 4: Output.** Once the loop terminates, $\mathbf{x}^{(k+1)}$ is considered the converged solution.
+## When convergence is guaranteed
 
-## Example
+**Strict diagonal dominance.** Suppose in every row the diagonal outweighs the rest, and let $q<1$ be the largest ratio $\sum_{j\ne i}\lvert a_{ij}\rvert/\lvert a_{ii}\rvert$. If the old error components are at most $E$, the first new one is at most $qE$, which is less than $E$. The second new component mixes the first new error and old errors, all at most $E$, so it too is at most $qE$. Continuing down the rows, every component shrinks at least by the factor $q$ per sweep. This is the bound we had for Jacobi.
 
-**Given System:**
-
-$$
-\begin{aligned}
-  5x - y &= 6, \\
-  7x + 8y &= 20.
-\end{aligned}
-$$
-
-This can be expressed in matrix form as:
+**Symmetric positive definite matrices.** These satisfy $A=A^\top$ and $\mathbf{v}^\top A\mathbf{v}>0$ for every nonzero $\mathbf{v}$. No dominance is needed. The reason is that solving the system is the same as finding the lowest point of the bowl
 
 $$
-A = \begin{bmatrix} 5 & -1 \\
-7 & 8 \end{bmatrix}, \quad
-\mathbf{x} = \begin{bmatrix} x \\ y \end{bmatrix}, \quad
-\mathbf{b} = \begin{bmatrix} 6 \\ 20 \end{bmatrix}
+\varphi(\mathbf{x})=\tfrac12\mathbf{x}^\top A\mathbf{x}-\mathbf{b}^\top\mathbf{x},
 $$
 
-We have two equations:
+because the partial derivative of $\varphi$ with respect to $x_i$ is exactly $(A\mathbf{x}-\mathbf{b})_i$. Solving equation $i$ for $x_i$ makes that derivative zero, so each update moves to the lowest point along axis $i$. If the update changes $x_i$ by $\delta$, the height drops by $\frac12a_{ii}\delta^2$, and $a_{ii}>0$.
 
-I. $5x - y = 6$
+The bowl has a bottom, so the total drop is finite and the changes $\delta$ must tend to zero. After a sweep, the only reason equation $i$ is not satisfied exactly is that later unknowns moved after its turn. Those moves tend to zero, hence so does the residual $\mathbf{b}-A\mathbf{x}^{(k)}$, and $\mathbf{x}^{(k)}$ approaches the solution.
 
-II. $7x + 8y = 20$
+![Gauss-Seidel descending a quadratic bowl by axis-parallel steps](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/gauss_seidel_energy.svg)
 
-**Step-by-Step Iteration:**
+The contours belong to $\varphi$ for the matrix with rows $(3,2)$ and $(2,3)$. Every segment ends where it touches a contour, the lowest point along that direction. The picture also explains slow convergence: if the valley is long, narrow and diagonal, axis-parallel steps have to be short.
 
-**Initialization**:
+## Three races
 
-$$
-x^{(0)} = 0, y^{(0)} = 0
-$$
+![Error against sweeps for a rod, a positive definite matrix and an unusual third matrix](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/gauss_seidel_three_races.svg)
 
-**Iteration 1** ($k=0$ to $k=1$):
+**The rod (left).** This is the temperature problem from the Jacobi note, $-T_{i-1}+2T_i-T_{i+1}=0$ with $20$ interior points. The spectral radii are $0.98883$ and $0.98883^2=0.97779$, so the Gauss-Seidel line is twice as steep. One decimal digit takes $103$ sweeps instead of $205$. That is better, but still slow, and it keeps getting worse as the grid is refined.
 
-Update $x$:
+**Ones and 0.9s (middle).** The $3\times3$ matrix with $1$ on the diagonal and $0.9$ elsewhere is symmetric positive definite but far from diagonally dominant. Jacobi has $\rho=1.8$ and diverges. Gauss-Seidel has $\rho=0.854$ and converges, as the bowl argument promises.
 
-$$
-x^{(1)} = \frac{6 - (-1)\cdot y^{(0)}}{5} = \frac{6 - 0}{5} = \frac{6}{5} = 1.2.
-$$
-
-Update $y$:
-
-Here, we use the newly computed $x^{(1)} = 1.2$:
+**An odd one (right).** For
 
 $$
-y^{(1)} = \frac{20 - 7 \cdot (1.2)}{8} = \frac{20 - 8.4}{8} = \frac{11.6}{8} = 1.45.
+A=\begin{bmatrix}1&2&-2\\1&1&1\\2&2&1\end{bmatrix}
 $$
 
-After first iteration:
+the roles are reversed. All eigenvalues of the Jacobi matrix are zero, and Jacobi reaches the exact solution in three sweeps. Gauss-Seidel has $\rho=2$ and diverges. Using newer values is a good habit, not a theorem.
 
-$$
-x^{(1)} = 1.2, \quad y^{(1)} = 1.45.
-$$
+## In code
 
-**Iteration 2** ($k=1$ to $k=2$):
+```python
+for _ in range(max_iterations):
+    step = 0.0
+    for i in range(n):
+        new = (b[i] - A[i, :i] @ x[:i] - A[i, i + 1 :] @ x[i + 1 :]) / A[i, i]
+        step = np.maximum(step, np.abs(new - x[i]))
+        x[i] = new
+    steps.append(step)
+    ...                       # return x if the estimated error is small enough
+```
 
-Using $x^{(1)} = 1.2$ and $y^{(1)} = 1.45$:
+A single vector is enough. When equation $i$ is reached, `x[:i]` already holds new values and `x[i + 1:]` still holds old ones, exactly as in the formula. Along the way the loop records the largest change made in the sweep.
 
-Update $x$:
+A small change does not prove a small error when $\rho$ is near one. As the [Jacobi note](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/jacobi_method.md) explains, the implementation compares the changes of successive sweeps, estimates how much is still to come, and stops when that estimate is below `epsilon=1e-8` times the largest component of $\mathbf{x}$. For the rod above, with its hot end at $100$ degrees, this takes $798$ sweeps and leaves an error of $9.4\times10^{-7}$ degrees. After `max_iterations=1000` sweeps, or earlier if the iteration clearly diverges, a `ValueError` is raised. The older argument name `max_iter` still works but is deprecated.
 
-$$
-x^{(2)} = \frac{6 - (-1)\cdot(1.45)}{5} = \frac{6 + 1.45}{5} = \frac{7.45}{5} = 1.49.
-$$
+- [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/gauss_seidel/implementation/gauss_seidel.py)
+- [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/gauss_seidel/examples/example.ipynb)
 
-Update $y$:
+## When to use it
 
-Using $x^{(2)} = 1.49$:
+Choose Gauss-Seidel over Jacobi on a single processor when the matrix is symmetric positive definite or diagonally dominant. It suits large sparse matrices, because a sweep touches only the nonzero entries. For small or dense systems, [LU decomposition](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/lu_decomposition.md) is faster and has no convergence question.
 
-$$
-y^{(2)} = \frac{20 - 7 \cdot (1.49)}{8} = \frac{20 - 10.43}{8} = \frac{9.57}{8} = 1.19625.
-$$
+The price of using new values is that the updates must wait for each other. On a grid this can be mended by colouring the points like a chessboard: red points depend only on black ones, so all red points can be updated in parallel, then all black ones. The order of the unknowns changes the iteration matrix, so different orderings can converge at different speeds.
 
-After second iteration:
-
-$$
-x^{(2)} = 1.49, \quad y^{(2)} = 1.19625.
-$$
-
-**Iteration 3** ($k=2$ to $k=3$):
-
-Using $x^{(2)} = 1.49$ and $y^{(2)} = 1.19625$:
-
-$$
-x^{(3)} = \frac{6 - (-1)\cdot(1.19625)}{5} = \frac{6 + 1.19625}{5} = \frac{7.19625}{5} = 1.43925.
-$$
-
-$$
-y^{(3)} = \frac{20 - 7 \cdot (1.43925)}{8} = \frac{20 - 10.07475}{8} = \frac{9.92525}{8} = 1.24065625.
-$$
-
-After third iteration:
-
-$$
-x^{(3)} \approx 1.43925, \quad y^{(3)} \approx 1.24066.
-$$
-
-If we continue iterating until the changes in $x$ and $y$ are negligible (for example, less than $10^{-4}$), the method converges to approximately:
-
-$$
-x \approx 1.4468, \quad y \approx 1.2340
-$$
-
-(the exact solution is $x = \frac{68}{47}, y = \frac{58}{47}$).
-
-## Advantages of the Gauss-Seidel method
-
-- The Gauss-Seidel method often achieves **faster convergence than the Jacobi method** because it uses the most recent updates of variables during the same iteration, particularly effective for well-conditioned or diagonally dominant systems.
-- **Memory requirements are minimal** since the method only needs storage for the matrix $A$, the vector $\mathbf{b}$, and the current iterate $\mathbf{x}^{(k)}$, making it efficient for large sparse systems.
-- The method’s **ease of implementation** lies in its simple iterative formulas, which avoid the need for complex matrix factorizations and can be adapted for certain parallel computing environments.
-
-## Limitations of the Gauss-Seidel method
-
-- Convergence is not **assured unless specific conditions** are met, such as when $A$ is strictly diagonally dominant or symmetric positive definite, and it can fail or converge very slowly otherwise.
-- Updates in the Gauss-Seidel method are **sequential in nature**, as each variable depends on previously updated variables from the same iteration, which restricts straightforward parallelization.
-- For systems that are ill-conditioned or not sufficiently diagonal dominant, the method can experience a **significant slowdown in convergence**, necessitating the use of alternative techniques or preconditioners for efficiency.
+If Gauss-Seidel converges but too slowly, two improvements are natural. *Successive over-relaxation* moves a little further than each equation asks, by a factor between one and two, and can be dramatically faster on grid problems. For symmetric positive definite systems, the conjugate gradient method replaces the axis-parallel steps by better chosen directions.

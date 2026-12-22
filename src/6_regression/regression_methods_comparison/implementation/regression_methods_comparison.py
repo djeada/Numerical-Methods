@@ -3,6 +3,17 @@ from typing import Dict, List, Tuple, Callable
 
 
 def compute_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, float]:
+    """Measure how far the predictions are from the observations.
+
+    Returns a dictionary with ``rmse``, ``mae``, ``r_squared``, ``max_error`` and
+    ``rss`` (residual sum of squares). R^2 is undefined for constant ``y_true``;
+    it is reported as 1.0 for an exact fit and 0.0 otherwise.
+
+    Raises ValueError if the shapes differ or the arrays are empty.
+    """
+    # Floating point first: differences of unsigned integers would wrap around.
+    y_true = np.asarray(y_true, dtype=float)
+    y_pred = np.asarray(y_pred, dtype=float)
     if y_true.shape != y_pred.shape:
         raise ValueError("y_true and y_pred must have the same shape.")
     if len(y_true) == 0:
@@ -15,11 +26,13 @@ def compute_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, float]:
 
     rmse = float(np.sqrt(rss / n))
     mae = float(np.mean(np.abs(residuals)))
-    if tss > 0:
+    # The mean of equal numbers can be off in the last digit, so a constant y_true
+    # shows up as a sum of squares at rounding level rather than exactly zero.
+    rounding = n * (10 * np.finfo(float).eps * np.max(np.abs(y_true))) ** 2
+    if tss > rounding:
         r_squared = 1.0 - rss / tss
     else:
-        # Constant y_true: R^2 is undefined; report 1.0 only for an exact fit.
-        r_squared = 1.0 if rss == 0 else 0.0
+        r_squared = 1.0 if rss <= rounding else 0.0
     max_error = float(np.max(np.abs(residuals)))
 
     return {
@@ -41,7 +54,13 @@ def compare_methods(
     These are *training* metrics: a more flexible model can always match the
     training points at least as well, so ranking by them favours overfitting.
     Use :func:`cross_validate_methods` for a held-out comparison.
+
+    ``methods`` maps a name to ``method(x_data, y_data)``, which returns its
+    predictions at ``x_data``. The result maps each name to the dictionary of
+    :func:`compute_metrics`. Raises ValueError for mismatched lengths, fewer
+    than two points, or no methods.
     """
+    x_data, y_data = np.asarray(x_data), np.asarray(y_data)
     if x_data.shape[0] != y_data.shape[0]:
         raise ValueError("X and Y vectors must have equal number of elements.")
     if x_data.shape[0] < 2:
@@ -64,7 +83,9 @@ def rank_methods(
     """Sort ``(name, value)`` pairs best first for the chosen metric.
 
     Works on the output of either :func:`compare_methods` (training error)
-    or :func:`cross_validate_methods` (held-out error).
+    or :func:`cross_validate_methods` (held-out error). R^2 is best when large,
+    every other metric when small. A method whose metric is NaN comes last.
+    Raises ValueError for empty results or an unknown metric.
     """
     if len(results) == 0:
         raise ValueError("Results dictionary must not be empty.")
@@ -73,26 +94,33 @@ def rank_methods(
 
     items = [(name, metrics[metric]) for name, metrics in results.items()]
 
-    if metric == "r_squared":
-        items.sort(key=lambda x: x[1], reverse=True)
-    else:
-        items.sort(key=lambda x: x[1])
-
-    return items
+    # NaN compares false with everything and would scramble the order, so the
+    # first part of the key puts it behind all numbers.
+    sign = -1 if metric == "r_squared" else 1
+    return sorted(items, key=lambda item: (np.isnan(item[1]), sign * item[1]))
 
 
 def polynomial_fit_predict(
     degree: int,
 ) -> Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray]:
-    """Return a ``fit_predict(x_train, y_train, x_eval)`` for a polynomial fit."""
+    """Return a ``fit_predict(x_train, y_train, x_eval)`` for a polynomial fit.
+
+    Raises ValueError for a negative degree. The returned function raises it when
+    the training part has fewer than ``degree + 1`` different x values.
+    """
     if degree < 0:
         raise ValueError("Degree must be non-negative.")
 
     def fit_predict(
         x_train: np.ndarray, y_train: np.ndarray, x_eval: np.ndarray
     ) -> np.ndarray:
-        coeffs = np.polyfit(x_train, y_train, degree)
-        return np.polyval(coeffs, x_eval)
+        if len(np.unique(x_train)) < degree + 1:
+            raise ValueError(
+                f"Degree {degree} needs at least {degree + 1} different x values "
+                "to train on. Lower the degree, or use more folds or more data."
+            )
+        # Polynomial.fit maps x to [-1, 1] first, which keeps high degrees accurate.
+        return np.polynomial.Polynomial.fit(x_train, y_train, degree)(x_eval)
 
     return fit_predict
 
@@ -118,7 +146,11 @@ def cross_validate_methods(
 
     ``n_folds`` is clipped to the number of points (leave-one-out). Folds are
     a seeded random partition, identical for every method.
+
+    Raises ValueError for mismatched lengths, fewer than three points, no
+    methods, or ``n_folds < 2``.
     """
+    x_data, y_data = np.asarray(x_data), np.asarray(y_data)
     if x_data.shape[0] != y_data.shape[0]:
         raise ValueError("X and Y vectors must have equal number of elements.")
     if x_data.shape[0] < 3:

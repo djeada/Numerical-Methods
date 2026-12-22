@@ -1,80 +1,60 @@
+"""Bisection sees only signs: three very different functions, one identical search.
+
+All three functions change sign at the same point, so every midpoint is the same.
+
+Run: python plot.py
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
 
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent), str(HERE.parents[3] / "tools")]
 
-def f(x):
-    """Example function: f(x) = x^2 - 4"""
-    return x ** 2 - 4
+from implementation.bisection_search import bisection_search
+from numviz import C, use_style
+
+ROOT = 0.7
+FUNCTIONS = [
+    ("straight line", lambda x: x - ROOT, C.blue),
+    ("almost flat", lambda x: 5 * (x - ROOT) ** 5, C.aqua),
+    ("almost a jump", lambda x: np.arctan(40 * (x - ROOT)) / 2, C.violet),
+]
 
 
-def bisection_method_visualize(func, a, b, tol=1e-6, max_iterations=100):
-    """
-    Visualizes the initial and final steps of the bisection method for root-finding on a single plot.
+def midpoints(f):
+    """Run the search on [0, 2] and return the points it tried after the two ends."""
+    tried = []
 
-    Parameters:
-        func (function): The function to find the root of.
-        a (float): Initial lower bound of the interval.
-        b (float): Initial upper bound of the interval.
-        tol (float): Tolerance for stopping condition.
-        max_iterations (int): Maximum number of iterations allowed.
-    """
-    # Store initial a and b for plotting
-    a_initial, b_initial = a, b
+    def recorded(x):
+        tried.append(x)
+        return f(x)
 
-    # List to store intervals for visualization
-    intervals = [(a, b)]
-    iteration = 0
+    bisection_search(recorded, 0, 2, tol=1e-3)
+    return np.array(tried[2:])
 
-    while (b - a > tol) and (iteration < max_iterations):
-        c = (a + b) / 2.0  # Midpoint
-        if func(a) * func(c) < 0:
-            b = c  # Root is in [a, c]
-        else:
-            a = c  # Root is in [c, b]
-        intervals.append((a, b))
-        iteration += 1
 
-    # Final a and b
-    a_final, b_final = a, b
-
-    # Generate x values for plotting
-    x = np.linspace(a_initial - 1, b_initial + 1, 400)
-    y = func(x)
-
-    # Plot initial and final intervals on the same plot
-    plt.figure(figsize=(8, 6))
-    plt.plot(x, y, label="$f(x) = x^2 - 4$", color="blue")
-    plt.axhline(0, color="black", linewidth=0.5)
-
-    # Initial step
-    plt.scatter(
-        [a_initial, b_initial],
-        [func(a_initial), func(b_initial)],
-        color="red",
-        label="Initial Brackets [a, b]",
-    )
-    c_initial = (a_initial + b_initial) / 2.0
-    plt.scatter(c_initial, func(c_initial), color="green", label="Initial Midpoint c")
-
-    # Final step
-    plt.scatter(
-        [a_final, b_final],
-        [func(a_final), func(b_final)],
-        color="purple",
-        label="Final Brackets [a, b]",
-    )
-    c_final = (a_final + b_final) / 2.0
-    plt.scatter(c_final, func(c_final), color="orange", label="Final Midpoint c")
-
-    plt.title("Bisection Method: Initial and Final Steps")
-    plt.xlabel("x")
-    plt.ylabel("f(x)")
-    plt.legend()
-    plt.grid(True)
+def main():
+    use_style()
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4.3))
+    x = np.linspace(0, 2, 400)
+    left.axhline(0, color=C.gray, lw=1)
+    for size, (name, f, colour) in zip((13, 8, 3), FUNCTIONS):
+        c = midpoints(f)
+        left.plot(x, f(x), color=colour, label=name)
+        right.plot(np.arange(1, len(c) + 1), c, "o", ms=size, color=colour, label=name)
+        print(f"{name:14s}: {len(c)} midpoints, result {c[-1]:.5f}")
+    right.axhline(ROOT, ls="--", color=C.gray, lw=1.3)
+    left.set(xlabel="x", ylabel="f(x)", ylim=(-1, 1.6), title="Three functions with the same root")
+    left.legend(loc="upper left")
+    right.set(xlabel="k", ylabel="midpoint k", title="Their midpoints coincide")
+    right.legend()
+    fig.tight_layout()
     plt.show()
 
 
-# Initial conditions for bisection method
-a = 0
-b = 5
-bisection_method_visualize(f, a, b)
+if __name__ == "__main__":
+    main()

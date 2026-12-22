@@ -100,3 +100,23 @@ def test_solves_system_without_explicit_inverse(monkeypatch):
     monkeypatch.setattr(np.linalg, "inv", forbidden_inverse)
     interpolator = GaussianRBFInterpolator([0, 1, 2], [0, 0.5, 0])
     np.testing.assert_allclose(interpolator([0, 1, 2]), [0, 0.5, 0], atol=1e-12)
+
+
+def test_rejects_interpolant_that_misses_its_data():
+    x = np.linspace(-1, 1, 15)
+    y = np.exp(x) * np.sin(3 * x)
+    for epsilon in (0.1, 0.01, 1e-5):
+        with pytest.raises(ValueError, match="increase epsilon"):
+            GaussianRBFInterpolator(x, y, epsilon)
+    # Ill-conditioned (1e17) but still accurate, so it must be accepted.
+    q = np.linspace(-1, 1, 101)
+    error = GaussianRBFInterpolator(x, y, 1.0)(q) - np.exp(q) * np.sin(3 * q)
+    assert np.max(np.abs(error)) < 1e-4
+
+
+def test_rejects_nodes_that_the_kernel_cannot_separate():
+    with pytest.raises(ValueError, match="too close"):
+        GaussianRBFInterpolator([0, 1e-9, 1], [0, 1, 2])
+    # The limit is relative to the width: the same nodes in other units are fine.
+    s = GaussianRBFInterpolator([0, 1e-9, 2e-9], [0, 0.5, 0], epsilon=1e9)
+    assert np.isclose(s(0.5e-9), 0.312840, atol=1e-6)

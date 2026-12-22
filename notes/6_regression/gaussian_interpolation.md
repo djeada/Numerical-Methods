@@ -1,341 +1,156 @@
 # Gaussian Radial Basis Function Interpolation
 
-Gaussian radial basis function (RBF) interpolation builds a smooth interpolant from Gaussian functions centered at the data sites.
+Imagine placing a soft, bell-shaped bump on every data site. By choosing the height of each bump, positive or negative, you can make their sum pass through all the measurements. That is Gaussian radial basis function (RBF) interpolation.
 
-For one-dimensional nodes
+The recipe never asks how the sites are arranged. They need no order, no grid, and no particular spacing, and the same formula works in one dimension or ten, because a bump only needs to know its *distance* from the query. What you must supply is the width of the bumps. That single number decides whether the method works superbly or fails, and most of this note is about it.
 
-$$
-x_0,\ldots,x_n,
-$$
+One warning about names: the folder of this method in the repository also contains *Gauss's central-difference formulas*, a polynomial method for equally spaced nodes. It is unrelated, and is explained in the [Newton note](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/newton_polynomial.md).
 
-the interpolant has the form
+## A sum of bells
 
-$$
-s(x) = \sum_{j=0}^{n} \lambda_j e^{-\varepsilon^2(x-x_j)^2}
-$$
-
-where the coefficients $\lambda_j$ are chosen so that
+The bump is the Gaussian kernel
 
 $$
-s(x_i) = y_i
+\phi(r)=e^{-(\varepsilon r)^2},
 $$
 
-for every data point.
+where $r$ is the distance from the centre and $\varepsilon>0$ is the *shape parameter*. A large $\varepsilon$ gives a narrow spike and a small one a broad hill. Statisticians write the same curve as $e^{-r^2/(2\sigma^2)}$; the two agree when $\varepsilon=1/(\sqrt2\,\sigma)$, so check which convention a program uses.
 
-Unlike piecewise splines, the representation is global: every basis function can contribute to every query.
-
-![Gaussian radial basis functions centered at the data sites](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/gaussian_rbf_basis_functions.svg)
-
-The figure shows the **unweighted basis functions**, with centers $x_j=0,1,2,3$ and a shared shape parameter $\varepsilon=1.2$. Each curve reaches exactly $1$ at its own center, is symmetric about that center, and tends to zero away from it. The dots at height $1$ mark the peaks; the dots at height $0$ mark the data sites, not the observed values $y_j$.
-
-The individual basis functions do not interpolate the observations. The interpolant $s(x)$ is their weighted sum, and the coefficients $\lambda_j$ need not equal the data values or be positive. The basis functions also need not sum to one.
-
-## The Gaussian kernel
-
-The Gaussian radial basis function is
+With one bump on each of the sites $x_1,\ldots,x_N$, the interpolant is
 
 $$
-\phi(r) = e^{-(\varepsilon r)^2},
+s(x)=\sum_{j=1}^{N}\lambda_j\,e^{-\varepsilon^2(x-x_j)^2}.
 $$
 
-with shape parameter
+The weights $\lambda_j$ follow from the requirement $s(x_i)=y_i$ at every site. That is a linear system
 
 $$
-\varepsilon>0.
+A\boldsymbol\lambda=\mathbf y,\qquad A_{ij}=e^{-\varepsilon^2(x_i-x_j)^2}.
 $$
 
-The distance is
-
-$$
-r = |x - x_j|.
-$$
-
-A larger $\varepsilon$ produces a narrower Gaussian. A smaller $\varepsilon$ produces a broader, flatter Gaussian.
-
-Another common parameterization is
-
-$$
-\phi(r) = e^{-r^2/(2\sigma^2)}.
-$$
-
-The two forms are equivalent when
-
-$$
-\varepsilon = \frac{1}{\sqrt{2}\sigma}.
-$$
-
-When reading code or papers, always check which convention is being used.
-
-## Interpolation system
-
-Applying the condition
-
-$$
-s(x_i) = y_i
-$$
-
-gives
-
-$$
-\sum_{j=0}^{n} \lambda_j e^{-\varepsilon^2(x_i-x_j)^2} = y_i.
-$$
-
-Define the matrix
-
-$$
-A_{ij} = e^{-\varepsilon^2(x_i-x_j)^2}.
-$$
-
-Then the coefficients satisfy
-
-$$
-A\boldsymbol{\lambda} = \mathbf y.
-$$
-
-For distinct data sites and $\varepsilon>0$, the Gaussian kernel is strictly positive definite. In exact arithmetic, the matrix is therefore symmetric positive definite and the interpolation problem has a unique solution.
-
-## Do not form the inverse explicitly
-
-The mathematical identity
-
-$$
-\boldsymbol{\lambda} = A^{-1}\mathbf y
-$$
-
-is useful symbolically, but numerical code should solve the linear system directly.
-
-For a dense symmetric positive-definite matrix, Cholesky factorization is a natural direct method. A generic dense solver is also appropriate for small examples.
-
-Explicitly computing $A^{-1}$ usually costs more, stores more information than needed, and can amplify numerical error.
+In several dimensions replace $(x_i-x_j)^2$ by the squared distance $\lVert\mathbf x_i-\mathbf x_j\rVert^2$. Nothing else changes.
 
 ## Worked example
 
-Use
+Take the data $(0,0)$, $(1,0.5)$, $(2,0)$ and $\varepsilon=1$.
+
+**Step 1: fill the matrix.** Neighbours are at distance $1$ and the outer sites at distance $2$, so the entries are $a=e^{-1}=0.367879$ and $b=e^{-4}=0.018316$:
 
 $$
-(0,0),
-\qquad(1,0.5),
-\qquad(2,0)
+A=\begin{bmatrix}1&a&b\\a&1&a\\b&a&1\end{bmatrix}.
 $$
 
-with
-
-$$
-\varepsilon = 1.
-$$
-
-Then
-
-$$
-A =
-\begin{bmatrix}
-1 & e^{-1} & e^{-4}\\
-e^{-1} & 1 & e^{-1}\\
-e^{-4} & e^{-1} & 1
-\end{bmatrix}.
-$$
-
-Numerically,
-
-$$
-A
-\approx
-\begin{bmatrix}
-1 & 0.367879 & 0.018316\\
-0.367879 & 1 & 0.367879\\
-0.018316 & 0.367879 & 1
-\end{bmatrix}.
-$$
-
-Solving
-
-$$
-A\boldsymbol{\lambda} =
-\begin{bmatrix}
-0\\0.5\\0
-\end{bmatrix}
-$$
-
-gives approximately
-
-$$
-\lambda_0 = -0.246025,
-$$
-
-$$
-\lambda_1 = 0.681015,
-$$
-
-$$
-\lambda_2 = -0.246025.
-$$
-
-Therefore,
-
-$$
-s(x) = -0.246025e^{-x^2} + 0.681015e^{-(x-1)^2} - 0.246025e^{-(x-2)^2}.
-$$
-
-At
-
-$$
-x = 0.5,
-$$
-
-the result is approximately
-
-$$
-\boxed{s(0.5)\approx0.31284}.
-$$
-
-The interpolant still passes through all three supplied data values exactly in exact arithmetic.
-
-## Why the shape parameter matters
-
-The shape parameter affects both the visual shape of the interpolant and the conditioning of the linear system.
-
-![Effect of the Gaussian shape parameter](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/gaussian_rbf_shape_parameter.svg)
-
-When $\varepsilon$ is large, each basis function is narrow. The interpolation matrix becomes closer to the identity if the sites are well separated.
-
-When $\varepsilon$ is small, the basis functions are broad and increasingly similar to one another. The matrix can become severely ill-conditioned even though it remains nonsingular in exact arithmetic.
-
-This creates a classic RBF tradeoff:
-
-- flatter basis functions can produce excellent approximation properties;
-- the corresponding coefficient solve can become numerically difficult.
-
-The value of $\varepsilon$ should not be chosen solely by visual preference.
-
-### Reading the matrix and scaling the shape parameter
-
-In the symmetric three-point example, write $a=e^{-1}$ and $b=e^{-4}$. Symmetry gives $\lambda_0=\lambda_2=u$ and $\lambda_1=v$, so the matrix equations reduce to
+**Step 2: solve.** The data are symmetric, so the outer weights are equal. Call them $u$ and the middle one $v$. The first two equations become
 
 $$
 (1+b)u+av=0,\qquad 2au+v=\tfrac12.
 $$
 
-Thus $v=\tfrac12/[1-2a^2/(1+b)]$ and $u=-av/(1+b)$. This supplies the missing algebra behind the reported coefficients and explains why negative outer coefficients are needed to reproduce the zero endpoint values.
-
-For fixed distinct sites, $\varepsilon\to0$ makes every matrix entry tend to one. The limiting all-ones matrix has rank one, explaining the loss of conditioning for flat Gaussians. As $\varepsilon\to\infty$, off-diagonal entries tend to zero and $A$ tends to the identity, but very narrow kernels can give poor values between the sites despite this favorable matrix conditioning.
-
-The meaningful quantity is the dimensionless distance $\varepsilon|x_i-x_j|$. If coordinates are rescaled as $\widetilde x=cx$ with $c>0$, choose $\widetilde\varepsilon=\varepsilon/c$ to retain the same kernel. In several dimensions, coordinate scaling determines the distance geometry as well as the numerical conditioning.
-
-## Conditioning
-
-The condition number
+The first gives $u=-\frac{a}{1+b}v=-0.361263\,v$. Substituting into the second gives $v\,(1-0.265802)=0.5$, hence
 
 $$
-\kappa(A)
+v=0.681015,\qquad u=-0.246025.
 $$
 
-measures how sensitive the coefficient solution is to perturbations and rounding.
-
-A large condition number means that small numerical errors in $A$ or $\mathbf y$ can lead to much larger relative changes in the computed coefficients.
-
-A useful workflow is to inspect both:
-
-- interpolation accuracy at the nodes;
-- the condition number of the kernel matrix.
-
-Large coefficients with heavy cancellation can be a warning sign even when the final interpolated values still look reasonable.
-
-## Derivatives
-
-The Gaussian interpolant is infinitely differentiable.
-
-The first derivative is
+**Step 3: evaluate.** At $x=0.5$ the distances are $0.5,\,0.5,\,1.5$:
 
 $$
-s'(x) = \sum_{j=0}^{n} - 2\varepsilon^2(x - x_j) \lambda_j e^{-\varepsilon^2(x-x_j)^2}.
+s(0.5)=(-0.246025+0.681015)(0.778801)-0.246025(0.105399)=0.312840.
 $$
 
-The second derivative is
+![Three bells, and the weighted sum that passes through the data](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/gaussian_rbf_sum_of_bells.svg)
+
+The right panel explains the negative weights. The middle bump must be taller than $0.5$, and its skirts reach over the outer sites, where the data say zero. The outer bumps have to pull the curve back down. A weight is not a data value; it is whatever makes the sum come out right.
+
+Look also at the far left and right: the sum returns to zero. Away from the data, a Gaussian interpolant always does, whatever the trend was. At $x=5$ this one returns $-0.00003$. It is not a tool for extrapolation.
+
+It does not reproduce constants either. For data equal to $1$ at all three sites, $\varepsilon=1$ gives $s(0.5)=1.0419$. If the data have an offset or trend, subtract it first, or add a low-degree polynomial to the model as the [thin-plate spline](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/thin_plate_spline_interpolation.md) does.
+
+## Why the system can always be solved
+
+For distinct sites and any $\varepsilon>0$, the matrix $A$ is symmetric and *positive definite*, which means $\mathbf v^\top A\mathbf v>0$ for every nonzero vector $\mathbf v$. The proof uses the fact that a Gaussian is itself a mix of waves with positive amplitudes:
 
 $$
-s''(x) = \sum_{j=0}^{n} \lambda_j
-\left[4\varepsilon^4(x - x_j)^2 - 2\varepsilon^2 \right] e^{-\varepsilon^2(x-x_j)^2}.
+e^{-\varepsilon^2r^2}=\int_{-\infty}^{\infty}g(k)\,e^{ikr}\,dk,\qquad g(k)=\frac{1}{2\varepsilon\sqrt\pi}\,e^{-k^2/(4\varepsilon^2)}>0.
 $$
 
-No explicit derivative-matching equations are needed because there are no piecewise joins.
-
-## Algorithm
-
-I. validate that all data sites are distinct;
-
-II. choose $\varepsilon>0$;
-
-**Step 3.** Construct the dense matrix
+Insert $r=x_i-x_j$ and the double sum turns into a square:
 
 $$
-A_{ij} = e^{-\varepsilon^2(x_i-x_j)^2};
+\mathbf v^\top A\mathbf v=\sum_{i,j}v_iv_j\,e^{-\varepsilon^2(x_i-x_j)^2}=\int_{-\infty}^{\infty}g(k)\,\Bigl\lvert\sum_jv_je^{ikx_j}\Bigr\rvert^2dk .
 $$
 
-**Step 4.** Solve
+This cannot be negative, and it is zero only if the sum of waves is zero for all $k$, which for distinct $x_j$ requires every $v_j=0$. So there is always exactly one solution, and Cholesky factorization can find it. Do not compute $A^{-1}$ to get the weights; solving the system is cheaper and more accurate.
+
+This guarantee holds on paper. In floating-point arithmetic there is a catch.
+
+## Choosing the width
+
+Here is the same data set, eleven samples of $1/(1+25x^2)$, interpolated with three widths.
+
+![Gaussian interpolants with a shape parameter that is too small, about right, and too large](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/gaussian_rbf_three_widths.svg)
+
+With $\varepsilon=30$ the bells are so narrow that they do not reach each other. The interpolant is a bed of nails: right at the sites, near zero in between. With $\varepsilon=5$ neighbouring bells overlap and the curve is good, with a largest error of $0.026$. With $\varepsilon=1$ all the bells are nearly alike and the curve oscillates near the ends with an error of $0.81$. This looks like the Runge phenomenon, and it is: as $\varepsilon\to0$ in one dimension, the Gaussian interpolant tends to the ordinary interpolating polynomial. In the worked example the value $s(0.5)$ climbs from $0.3128$ at $\varepsilon=1$ to $0.3741$ at $\varepsilon=0.1$, heading for $0.375$, the value of the parabola through the three points.
+
+A quick orientation is the product of $\varepsilon$ and the spacing of the sites, because only distances multiplied by $\varepsilon$ enter the formula. In the three panels it is $0.2$, $1$ and $6$. If you change units, $\varepsilon$ must change with them.
+
+### Accuracy against conditioning
+
+For a very smooth function, wide bells are not a danger but an opportunity. The next figure uses $e^x\sin3x$ at 15 equally spaced sites on $[-1,1]$.
+
+![Error and condition number against the shape parameter](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/6_regression/resources/plots/gaussian_rbf_trade_off.svg)
+
+Read both panels from right to left. As the bells widen, the red error falls by five orders of magnitude. Meanwhile the rows of $A$ become more and more alike, since every entry approaches $1$, and the condition number climbs steeply.
+
+| $\varepsilon$ | largest error | condition number of $A$ | largest weight |
+| --: | --: | --: | --: |
+| $10$ | $1.0\times10^{-1}$ | $1.7$ | $1.4$ |
+| $5$ | $5.3\times10^{-2}$ | $52$ | $1.0$ |
+| $3$ | $1.5\times10^{-2}$ | $6.2\times10^{4}$ | $19$ |
+| $2$ | $1.1\times10^{-3}$ | $7.0\times10^{8}$ | $5.5\times10^{3}$ |
+| $1.5$ | $2.9\times10^{-5}$ | $1.6\times10^{12}$ | $2.9\times10^{5}$ |
+
+Near $\varepsilon=1$ the condition number passes $10^{16}$ and the computed weights carry no reliable digits. The error then stops falling, becomes jagged, and finally grows. (The left end of the figure was computed with the bare formula, because the repository class refuses the smallest widths, as explained below.) The weights explain it: at $\varepsilon=1.5$ numbers of size $10^5$ must cancel to produce values of size one. In exact arithmetic the interpolant would stay excellent; it is the *representation* by nearly identical bells that has run out of digits. A sensible target is a condition number no larger than about $10^{12}$.
+
+### Letting the data choose
+
+The red curve is unavailable in practice, since it needs the true function. A substitute is *leave-one-out* error: remove site $k$, interpolate the rest, and see how badly $y_k$ is predicted. Doing this $N$ times sounds expensive, but one solve is enough.
+
+Let $r_k$ be the prediction error at the removed site, and let $\boldsymbol\mu$ hold the weights of the reduced interpolant, with a zero in position $k$. Then $A\boldsymbol\mu$ equals $\mathbf y$ except in row $k$, where it is $y_k-r_k$. Therefore $\boldsymbol\mu=\boldsymbol\lambda-r_kA^{-1}\mathbf e_k$, where $\mathbf e_k$ is the $k$-th unit vector. The $k$-th component must be zero, so
 
 $$
-A\boldsymbol{\lambda} = \mathbf y;
+r_k=\frac{\lambda_k}{(A^{-1})_{kk}}.
 $$
 
-**Step 5.** Evaluate new queries with
+The root mean square of the $r_k$ is the violet dashed line in the figure. It overestimates the true error, but it falls and rises in the same places. Compute it for a range of $\varepsilon$ and take the minimum among those with an acceptable condition number.
 
-$$
-s(x) = \sum_j \lambda_j e^{-\varepsilon^2(x-x_j)^2}.
-$$
+## Noise
 
-## Complexity
+Exact interpolation reproduces measurement errors along with the signal. The usual remedy is to solve $(A+\alpha I)\boldsymbol\lambda=\mathbf y$ with a small $\alpha>0$. The curve then misses the data by $\mathbf y-A\boldsymbol\lambda=\alpha\boldsymbol\lambda$, so large weights are discouraged. The added diagonal also bounds the condition number, which is why a tiny $\alpha$ is sometimes used even for clean data. In statistics the same formula is called kernel ridge regression or the mean of a Gaussian process.
 
-For $N=n+1$ sites, a straightforward dense implementation requires roughly:
+## In code
 
-- $O(N^2)$ memory for the matrix;
-- $O(N^3)$ work for a direct factorization;
-- $O(N)$ work for one scalar query after the coefficients are known.
+The class solves once and keeps the weights:
 
-These costs become important for large datasets. Specialized approximations, local RBF methods, iterative solvers, or fast kernel techniques may then be needed.
+```python
+differences = self.nodes[:, None] - self.nodes[None, :]
+kernel = np.exp(-np.square(self.epsilon * differences))
+self.weights = np.linalg.solve(kernel, values)
+```
 
-## Interpolation is not smoothing
+Calling the object evaluates the sum for one query or a whole array. The code is one-dimensional and uses a general solver.
 
-The system above enforces exact interpolation. If the data are noisy, reproducing every observation may be undesirable.
+The constructor raises `ValueError` when rounding errors have ruined the result. Large weights alone are no reason to refuse, as the figure shows: near $\varepsilon=1$ they are unreliable one by one, but their sum is still accurate. The test is therefore the promise that defines interpolation. The interpolant is evaluated at the sites, and if it misses the data by more than $10^{-5}$ of their size, the solution is rejected. Two sites closer than $10^{-7}/\varepsilon$ are rejected as well. For them $1-(\varepsilon r)^2$ rounds to nearly the same number as $1$, and the matrix can no longer tell them apart. In both cases a larger $\varepsilon$ or fewer sites will help.
 
-Regularized RBF fitting modifies the problem, for example by solving a system of the form
+For several dimensions and optional smoothing use SciPy's `RBFInterpolator` with `kernel="gaussian"`.
 
-$$
-(A + \alpha I)\boldsymbol{\lambda} = \mathbf y,
-$$
+A dense solve costs $O(N^3)$ operations and $O(N^2)$ memory, and each query costs $O(N)$. A few thousand sites are comfortable. Beyond that, build each value from the nearest few dozen sites only, which `RBFInterpolator` does through its `neighbors` argument.
 
-with $\alpha>0$.
+- [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/gaussian_interpolation/implementation/gaussian_rbf.py)
+- [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/6_regression/gaussian_interpolation/examples/example.ipynb)
 
-That is no longer exact interpolation, but it can trade a small data mismatch for improved stability and smoothing.
+## When to use it
 
-The data residual at the sites makes the change explicit: $\mathbf r=\mathbf y-A\boldsymbol\lambda=\alpha\boldsymbol\lambda$. The mismatch is controlled by the regularized system rather than forced to zero. This kernel regularization should also be distinguished from putting a Euclidean coefficient penalty directly on $\|A\boldsymbol\lambda-\mathbf y\|_2^2$: that different objective gives normal equations $(A^\top A+\alpha I)\boldsymbol\lambda=A^\top\mathbf y$. Stating the system or objective prevents the word “regularization” from hiding a change of model.
+Gaussian RBFs are at their best for smooth functions sampled at a moderate number of scattered sites, especially in more than one dimension, and when derivatives are wanted: the interpolant can be differentiated as often as you like by differentiating the bells.
 
-## Higher dimensions
-
-Gaussian RBF interpolation extends directly to points
-
-$$
-\mathbf x_j\in\mathbb R^d.
-$$
-
-Replace the one-dimensional distance by the Euclidean norm:
-
-$$
-r = \|\mathbf x - \mathbf x_j\|_2.
-$$
-
-Then
-
-$$
-s(\mathbf x) = \sum_j \lambda_j e^{-\varepsilon^2\|\mathbf x-\mathbf x_j\|_2^2}.
-$$
-
-This dimension-independent form is one reason RBF interpolation is useful for scattered data.
-
-## Code in this repository
-
-The folder `src/6_regression/gaussian_interpolation` contains two different methods:
-
-- `implementation/gaussian_rbf.py` (`GaussianRBFInterpolator`) implements the Gaussian radial basis function interpolation described in this note, and `examples/plot_gaussian_rbf.py` plots it;
-- `implementation/gaussian_interpolation.py`, together with `examples/example.ipynb` and `examples/plot.py`, implements **Gauss's central-difference formulas** for equally spaced nodes. That is a polynomial interpolant (it reproduces the same polynomial as Lagrange or Newton interpolation) and is unrelated to Gaussian kernels.
-
-The shared folder name is historical; the two should not be confused.
+In one dimension with ordered data a [cubic spline](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/cubic_spline_interpolation.md) is simpler, faster, and has no parameter to tune. In two dimensions the [thin-plate spline](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/thin_plate_spline_interpolation.md) also has no shape parameter. It is less accurate for very smooth functions, and much harder to misuse.

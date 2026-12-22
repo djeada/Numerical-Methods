@@ -1,192 +1,162 @@
 # Gradient Descent
 
-Gradient descent is a first-order method for minimizing a differentiable objective in mathematics, statistics, machine learning, and artificial intelligence. At the current point, the gradient gives the direction of steepest local increase in the Euclidean norm. The method moves in the opposite direction, using a positive step size to control the distance traveled. Each update therefore combines two decisions: which direction reduces the local linear model, and how far that model can be trusted. Its low cost per iteration makes gradient descent useful when the number of variables is large and second derivatives are expensive.
+Imagine standing on a hillside in thick fog, wanting to reach the valley. You cannot see the valley, but you can feel the slope under your feet. So you step in the direction that goes down most steeply, feel again, and repeat.
 
-Because it only requires the gradient of the function rather than its Hessian or other higher-order derivatives, gradient descent is often the method of choice for large-scale optimization problems. For instance, in machine learning, gradient descent is the backbone of training many models, from linear regression to deep neural networks.
+Gradient descent does this for a function of any number of variables. It needs only the gradient, so a step stays cheap even with millions of unknowns, where storing a matrix of second derivatives would be hopeless. The direction is easy. The hard part, and the subject of most of this note, is how long the step should be.
 
-**Conceptual Illustration**:
+## The direction
 
-Imagine the function $f(x)$ as a landscape of hills and valleys. Gradient descent resembles a blindfolded hiker who can feel the slope of the ground beneath their feet. The hiker takes small steps in the direction of the steepest downward slope to eventually reach a valley (a minimum of $f$).
-
-![Gradient descent steps toward an objective minimum](https://github.com/user-attachments/assets/d3695e4a-b711-45ad-afff-ac91a71b0a11)
-
-In higher dimensions (e.g., $x \in \mathbb{R}^n$), this idea generalizes similarly, just with gradients represented as vectors.
-
-## Mathematical formulation
-
-Given a differentiable function $f : \mathbb{R}^n \to \mathbb{R}$, we want to solve:
+Let $f:\mathbb R^n\to\mathbb R$ be differentiable, with gradient $\nabla f(x)$, the vector of its partial derivatives. For a short step in the direction of a unit vector $d$, Taylor's theorem says that $f$ changes by about $\nabla f(x)^\top d$ per unit of length. The Cauchy-Schwarz inequality bounds this from below:
 
 $$
-\min_{x \in \mathbb{R}^n} f(x)
+\nabla f(x)^\top d\ge-\lVert\nabla f(x)\rVert,
 $$
 
-**gradient descent Update Rule**:
-
-At iteration $k$, we have the current approximation $x_k$. The gradient at $x_k$, denoted $\nabla f(x_k)$, points in the direction of greatest increase of $f$. To move towards a minimum, we take a step opposite to the gradient direction:
+with equality exactly when $d$ points opposite to the gradient. No direction goes down faster than $-\nabla f(x)$, which leads to the update
 
 $$
-x_{k+1} = x_k - \alpha \nabla f(x_k)
+x_{k+1}=x_k-\alpha\,\nabla f(x_k).
 $$
 
-where $\alpha > 0$ is the learning rate (also called the step size).
+The number $\alpha>0$ is the **step size**, or learning rate. The distance moved is $\alpha\lVert\nabla f(x_k)\rVert$, so steps become shorter by themselves as the ground levels out.
 
-**Main Components**:
+## Worked example in one dimension
 
-- The **gradient $\nabla f(x)$** collects the first partial derivatives in a vector. Its inner product with a unit direction gives the directional derivative, and its own direction gives the steepest local increase in the Euclidean norm.
-- The **learning rate $\alpha$** controls how far the iterate moves along the negative gradient. A large value can overshoot the minimum or cause divergence; a small value may require many iterations. A useful choice depends on the curvature of the objective, as the derivation below makes precise.
-
-Over successive iterations, provided the learning rate is chosen suitably and the function is well-behaved (e.g., convex), $x_k$ converges to a point $x^*$ where $\nabla f(x^*) = 0$, indicating a critical point, often a minimum.
-
-## Derivation
-
-**Step 1: First-order Taylor expansion.**
-
-Consider the first-order Taylor expansion of $f$ at $x_k$:
+Take $f(x)=x^2$ with $f'(x)=2x$, start at $x_0=5$ and choose $\alpha=0.1$:
 
 $$
-f(x_{k+1}) \approx f(x_k) + \nabla f(x_k)^\top (x_{k+1} - x_k)
+x_1=5-0.1\cdot10=4,\qquad x_2=4-0.1\cdot8=3.2,\qquad x_3=3.2-0.1\cdot6.4=2.56.
 $$
 
-To reduce $f$, we want $x_{k+1}$ to move in a direction that decreases this linear approximation. The direction that maximally decreases $f$ is the opposite of $\nabla f(x_k)$.
-
-**Step 2: Steepest descent.**
-
-The direction of steepest descent is given by $-\nabla f(x_k)$. To decide how far to move in that direction, we introduce the learning rate $\alpha$. Thus, the next iterate is:
+Each value is $0.8$ times the previous one. That is no coincidence, since the update simplifies to
 
 $$
-x_{k+1} = x_k - \alpha \nabla f(x_k)
+x_{k+1}=x_k-2\alpha x_k=(1-2\alpha)\,x_k .
 $$
 
-**Step 3: Convergence considerations.**
+The entire behaviour is in the factor $1-2\alpha$. The iteration converges if it is smaller than one in size, that is for $0<\alpha<1$.
 
-For a convex objective with an $L$-Lipschitz gradient and an attained minimum in $\mathbb R^n$, a fixed step $0<\alpha\leq1/L$ gives the usual convergence guarantee to a minimizer. Under these assumptions, the sequence satisfies:
+| $\alpha$ | factor | $x_1$ | $x_2$ | $x_3$ | $x_4$ | behaviour |
+| --: | --: | --: | --: | --: | --: | :-- |
+| $0.1$ | $0.8$ | $4$ | $3.2$ | $2.56$ | $2.048$ | slow, from one side |
+| $0.45$ | $0.1$ | $0.5$ | $0.05$ | $0.005$ | $0.0005$ | fast |
+| $0.9$ | $-0.8$ | $-4$ | $3.2$ | $-2.56$ | $2.048$ | overshoots each time |
+| $1$ | $-1$ | $-5$ | $5$ | $-5$ | $5$ | swings forever |
+| $1.05$ | $-1.1$ | $-5.5$ | $6.05$ | $-6.655$ | $7.3205$ | diverges |
 
-$$
-\lim_{k \to \infty} x_k = x^*
-$$
+![Iterates on the parabola for four step sizes: creeping, nearly direct, bouncing inward, and bouncing outward](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/1_root_and_extrema_finding/resources/plots/gradient_step_sizes.svg)
 
-where $x^*$ is a minimizer of $f$.
+Compare the first and third panels. They approach at the same speed, one creeping down a single side, the other leaping across the valley. In the fourth the leap is so long that it lands higher than it started. A step size that is slightly too large does not work slightly worse. It does not work.
 
-### Why the step decreases the objective
+## How long may a step be?
 
-For a unit vector $d$, the directional derivative is $\nabla f(x)^\top d$. By the Cauchy–Schwarz inequality,
-
-$$
-\nabla f(x)^\top d \geq -\|\nabla f(x)\|_2,
-$$
-
-with equality at $d=-\nabla f(x)/\|\nabla f(x)\|_2$ when the gradient is nonzero. This is the precise meaning of steepest descent in the Euclidean norm; the direction depends on the norm being used.
-
-The linear Taylor model alone does not determine a safe step length. Suppose the gradient is $L$-Lipschitz, meaning $\|\nabla f(x)-\nabla f(y)\|_2\leq L\|x-y\|_2$. The resulting quadratic upper bound gives
+For a general function, assume the gradient does not change too abruptly: there is a constant $L$ with
 
 $$
-f(x-\alpha\nabla f(x))\leq f(x)-\alpha\left(1-\frac{L\alpha}{2}\right)\|\nabla f(x)\|_2^2.
+\lVert\nabla f(x)-\nabla f(y)\rVert\le L\,\lVert x-y\rVert .
 $$
 
-Thus $0<\alpha<2/L$ guarantees a decrease whenever the gradient is nonzero. The common choice $\alpha\leq1/L$ gives a convenient margin. Convexity makes a stationary point globally optimal; strong convexity also ensures uniqueness and a linear convergence rate. For a nonconvex function, a small gradient establishes approximate stationarity, which may also occur near a saddle point.
-
-For the example $f(x)=x^2$, the update becomes $x_{k+1}=(1-2\alpha)x_k$, so $x_k=(1-2\alpha)^k x_0$. Convergence requires $|1-2\alpha|<1$, or $0<\alpha<1$. With $\alpha=0.1$, the factor is $0.8$, explaining every value in the worked example.
-
-## Algorithm steps
-
-**Input:**
-
-- A differentiable function $f(x)$.
-- A starting point $x_0$.
-- A learning rate $\alpha > 0$.
-- A convergence tolerance $\epsilon > 0$ or a maximum number of iterations $k_{\max}$.
-
-**Initialization:**
-
-Set $k = 0$.
-
-**Iteration:**
-
-**Step 1.** Compute the gradient at the current point:
+If $f$ has second derivatives, $L$ is the largest curvature. So on a step $p$ the slope can grow by at most $L$ per unit of distance. Adding up this growth along the step shows that $f$ lies below a parabola of curvature $L$:
 
 $$
-g_k = \nabla f(x_k).
+f(x+p)\le f(x)+\nabla f(x)^\top p+\frac L2\lVert p\rVert^2 .
 $$
 
-**Step 2.** Check for convergence:
-
-- If $\|g_k\| < \epsilon$, stop and return $x_k$.
-- If $k \geq k_{\max}$, stop without convergence.
-
-**Step 3.** Update the point:
+Insert the step $p=-\alpha\nabla f(x)$ and collect terms:
 
 $$
-x_{k+1} = x_k - \alpha g_k.
+f(x_{k+1})\le f(x_k)-\alpha\Bigl(1-\frac{L\alpha}{2}\Bigr)\lVert\nabla f(x_k)\rVert^2 .
 $$
 
-**Step 4.** Increment $k = k+1$ and repeat from step I.
-
-**Output:**
-
-- Approximate minimum $x_k$.
-- Number of iterations performed, if tracked as a diagnostic. The repository function `gradient_descent` returns only the approximate point, rather than a point-and-count pair.
-
-## Example
-
-**Given Function:**
+The bracket is positive exactly when
 
 $$
-f(x) = x^2.
+0<\alpha<\frac2L,
 $$
 
-We know $f$ is minimized at $x = 0$. Let’s apply gradient descent step-by-step to illustrate how the algorithm converges to $x=0$.
+and then every step reduces $f$ until the gradient is zero. The guaranteed decrease is largest at $\alpha=1/L$, the usual cautious choice. For $x^2$ the curvature is $L=2$, and the limit $2/L=1$ agrees with the table. If $f$ is also convex and has a minimizer, a fixed step $\alpha\le1/L$ converges to one.
 
-**Setup:**
+The assumption matters. For $f(x)=x^4$ the curvature grows without bound, so no single $\alpha$ is safe for every start. From $x_0=5$ with $\alpha=0.1$ the first step goes to $5-0.1\cdot500=-45$, and the second to $36405$.
 
-- Initial guess: $x_0 = 5$.
-- Learning rate: $\alpha = 0.1$.
-- Gradient: $f'(x) = 2x$.
+## Narrow valleys
 
-**Iteration 1:**
-
-- Current point: $x_0 = 5$.
-- Compute gradient: $f'(5) = 2 \cdot 5 = 10$.
-
-Update:
+In several dimensions there is more than one curvature, and a single $\alpha$ has to suit them all. The simplest example is
 
 $$
-x_1 = x_0 - \alpha f'(x_0) = 5 - 0.1 \cdot 10 = 5 - 1 = 4.
+f(x,y)=\tfrac12\bigl(x^2+10y^2\bigr),\qquad\nabla f=(x,\;10y).
 $$
 
-**Iteration 2:**
+Its curvature is $\mu=1$ along $x$ and $L=10$ along $y$. The two coordinates evolve independently, with factors $1-\alpha$ and $1-10\alpha$. The steep direction forces $\alpha<0.2$, and with such a step the shallow direction makes slow progress.
 
-- Current point: $x_1 = 4$.
-- Compute gradient: $f'(4) = 2 \cdot 4 = 8$.
-
-Update:
+The best compromise makes the two factors equal in size, $1-\alpha\mu=-(1-\alpha L)$. This gives
 
 $$
-x_2 = x_1 - \alpha f'(x_1) = 4 - 0.1 \cdot 8 = 4 - 0.8 = 3.2.
+\alpha=\frac{2}{L+\mu},\qquad\text{factor}=\frac{L-\mu}{L+\mu}=\frac{\kappa-1}{\kappa+1},\qquad\kappa=\frac L\mu .
 $$
 
-**Iteration 3:**
+The ratio $\kappa$ is the **condition number**, a measure of how elongated the valley is. In our example $\alpha=2/11$, and the factors are $\frac9{11}$ and $-\frac9{11}$. From $(10,1)$ the iterates are
 
-- Current point: $x_2 = 3.2$.
-- Compute gradient: $f'(3.2) = 2 \cdot 3.2 = 6.4$.
+| $k$ | $x$ | $y$ | $f$ |
+| --: | --: | --: | --: |
+| 0 | $10.0000$ | $1.0000$ | $55.0000$ |
+| 1 | $8.1818$ | $-0.8182$ | $36.8182$ |
+| 2 | $6.6942$ | $0.6694$ | $24.6469$ |
+| 3 | $5.4771$ | $-0.5477$ | $16.4992$ |
+| 4 | $4.4813$ | $0.4481$ | $11.0449$ |
 
-Update:
+The $y$ coordinate changes sign at every step.
+
+![Paths in an elongated valley for three step sizes: a slow crawl, a zigzag, and an oscillation that grows out of the valley](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/1_root_and_extrema_finding/resources/plots/gradient_zigzag.svg)
+
+The top panel uses $\alpha=1/L$. The first step lands on the valley floor, and the rest is a slow walk along it. The middle panel uses the best fixed step, which zigzags but gets further. In the bottom panel $\alpha=0.205$ is just past the limit $2/L=0.2$. The path still approaches the solution in $x$, while the growing oscillation in $y$ ruins it.
+
+Directions of steepest descent are perpendicular to the contour lines. In a round bowl that direction points at the minimum. In a long valley it points mostly at the opposite wall.
+
+![Gradient norm against iterations for condition numbers 2, 10 and 100, with far slower decay for larger values](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/1_root_and_extrema_finding/resources/plots/gradient_conditioning.svg)
+
+For large $\kappa$ the factor is about $1-2/\kappa$, so the number of iterations grows in proportion to $\kappa$. The repository code, started at $(10,1)$ with its default tolerance, needs 83 steps for $\kappa=10$, 922 for $\kappa=100$ and 10362 for $\kappa=1000$, each time with the best fixed step. With $\alpha=1/L$ the counts are 153, 1604 and 16111.
+
+A change of variables can remove the problem. With $v=\sqrt{10}\,y$ the function becomes $\frac12(x^2+v^2)$, a round bowl with $\kappa=1$, which is solved in a single step. This is why data are standardized before a model is fitted by gradient descent, and it is the idea behind *preconditioning*.
+
+## Where it stops
+
+The method halts when the gradient is nearly zero. That happens at minima, but also at saddle points, and which one you reach depends on the start. Consider
 
 $$
-x_3 = x_2 - \alpha f'(x_2) = 3.2 - 0.1 \cdot 6.4 = 3.2 - 0.64 = 2.56.
+f(x,y)=\frac{x^2}{2}+\frac{y^4}{4}-\frac{y^2}{2},
 $$
 
-Continuing this process, we observe that $x_k$ keeps getting closer to 0. Over many iterations, the point will approach the exact minimum at $x = 0$.
+with minima at $(0,\pm1)$ and a saddle at the origin.
 
-## Advantages
+![Contour plot with one path ending at the saddle point and another, started slightly higher, turning off to a minimum](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/1_root_and_extrema_finding/resources/plots/gradient_saddle.svg)
 
-1. **Simplicity and ease of implementation** make gradient descent a popular choice, as it only requires first-order gradients and is straightforward to code.
-2. **Scalability** allows gradient descent to handle problems with large parameter spaces, such as deep learning models with millions of parameters, and advanced variants like stochastic gradient descent enhance its applicability in machine learning.
-3. **No need for second-order information** makes it computationally cheaper than methods requiring Hessians, as it relies solely on first-order derivatives.
-4. **Versatility** enables its application to a wide range of differentiable functions, particularly in complex, high-dimensional optimization problems.
+Starting exactly on the axis at $(1,0)$, the gradient has no $y$ component. The path runs into the saddle and stops there, 132 steps later, with the stopping test satisfied. Starting at $(1,0.05)$, it first heads for the saddle as well, then turns away and finds the minimum. In practice rounding or noise usually provides such a nudge, but the approach to a saddle can look like convergence for a long time. In the same way, a function with several valleys leads you to the bottom of the one you started in.
 
-## Limitations
+On a very flat floor a small gradient does not mean a small error either. For $x^4$ the gradient $4x^3$ is below $10^{-6}$ as soon as $\lvert x\rvert<0.0063$.
 
-1. **Learning rate sensitivity** poses a challenge, as selecting a learning rate $\alpha$ that is too large can cause divergence, while a small $\alpha$ may lead to very slow convergence.
-2. **Local minima and saddle points** in non-convex optimization problems can trap gradient descent, preventing it from finding the global minimum or causing it to plateau.
-3. **Ill-conditioned problems** with elongated contours or ravines can cause inefficient convergence, often requiring preconditioning or adaptive techniques to address the issue.
-4. **Dependence on good initialization** means poor starting points may lead to suboptimal solutions or prolonged convergence, particularly in functions with challenging landscapes.
+## In code
+
+```python
+for _ in range(max_iterations):
+    grad = np.asarray(grad_f(x))
+    if np.linalg.norm(grad) < tol:
+        return x
+    x = x - learning_rate * grad
+    previous, value = value, f(x)
+    rises = rises + 1 if value > previous else 0
+    if rises == MAX_RISES or not (np.all(np.isfinite(x)) and np.isfinite(value)):
+        raise ValueError("Gradient descent diverges. Use a smaller learning_rate.")
+```
+
+The update itself needs only the gradient. `gradient_descent` evaluates $f$ too, once per step, to notice when things go wrong. We proved that $f$ falls at every step if $\alpha<2/L$, so a long series of increases means that $\alpha$ is too large. A single increase may be an overshoot that is soon repaired, or noise in $f$. The code gives up after ten in a row, or as soon as a number overflows. For $x^2$ with $\alpha=1.05$ that happens after ten steps, and for the narrow valley with $\alpha=0.205$ after 17. The swinging case $\alpha=1$ is not caught this way, since $f$ stays the same; it ends with an error after `max_iterations`.
+
+The tolerance is compared with the length of the gradient, so it depends on the units of $f$. For $x^2$ from $5$ with $\alpha=0.1$ and the default `tol=1e-6` it takes 73 steps, as the factor predicts: $\ln(10^{-7})/\ln0.8=72.2$.
+
+- [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/gradient_descent/implementation/gradient_descent.py)
+- [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/gradient_descent/examples/example.ipynb)
+
+## When to use it
+
+Gradient descent is the right tool when there are many variables, the gradient is cheap, and moderate accuracy is enough. Training statistical models is the standard case, usually with gradients estimated from random samples of the data.
+
+To choose $\alpha$, start small and increase it while $f$ keeps falling, or let a [line search](https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/line_search.md) pick the length of every step. When the problem is small or badly conditioned, [Newton and quasi-Newton methods](https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/newton_and_quasi_newton.md) use curvature to straighten out the zigzag and need far fewer steps. In one variable without a derivative, use [golden ratio search](https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/golden_ratio_search.md).

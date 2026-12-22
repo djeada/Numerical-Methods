@@ -1,263 +1,199 @@
 # Gaussian Elimination
 
-Gaussian elimination solves a linear system by applying elementary row operations to its augmented matrix. Each operation preserves the solution set while eliminating a coefficient below a pivot. The process produces an upper-triangular system, which can be solved from the last equation upward by back substitution when the pivots are usable and the solution is unique. The same row-operation framework also helps determine matrix rank and can be extended to compute an inverse. For singular or rectangular systems, row-echelon structure reveals whether equations are dependent or inconsistent, rather than necessarily producing one solution vector.
+Two equations in two unknowns are easy: multiply one equation, subtract it from the other, and an unknown disappears. Gaussian elimination is that same trick applied in a fixed order, so that it works for any number of equations. It removes unknowns one at a time until the last equation contains a single unknown. That one can be read off immediately, and the others follow by working backwards.
 
-From a conceptual viewpoint, Gaussian elimination provides a structured approach to eliminating unknowns step-by-step. Geometrically, each linear equation represents a hyperplane in $n$-dimensional space, and the solution of the system corresponds to the intersection point(s) of these hyperplanes. Gaussian elimination successively "clears out" the variables, enabling a direct path to the solution (or revealing inconsistencies or infinite solution sets if they exist).
+We want the vector $\mathbf{x}$ that satisfies $A\mathbf{x}=\mathbf{b}$, where $A$ is an $n\times n$ matrix of known coefficients and $\mathbf{b}$ holds the $n$ known right-hand sides. For a dense matrix (one with few zeros) of moderate size, this is still the method to use, and it is what a library call such as `numpy.linalg.solve` performs internally.
 
-![Eliminating coefficients to obtain a triangular linear system](https://github.com/user-attachments/assets/54011276-5a17-4666-8fbf-91d92ee9c30e)
+## The one move that does all the work
 
-## Mathematical formulation
-
-Consider a system of $n$ linear equations with $n$ unknowns:
-
-$$
-A\mathbf{x} = \mathbf{b},
-$$
-where
-
-$$
-A = \begin{bmatrix}
-a_{11} & a_{12} & \cdots & a_{1n}\\
-a_{21} & a_{22} & \cdots & a_{2n}\\
-\vdots & \vdots & \ddots & \vdots\\
-a_{n1} & a_{n2} & \cdots & a_{nn}
-\end{bmatrix}
-$$
-
-$$
-\mathbf{x} = \begin{bmatrix} x_1 \\ x_2 \\ \cdots \\ x_n \end{bmatrix}
-$$
-
-$$
-\mathbf{b} = \begin{bmatrix} b_1 \\ b_2 \\ \cdots \\ b_n \end{bmatrix}
-$$
-
-We form the augmented matrix $[A|\mathbf{b}]$:
-
-$$
-[A|\mathbf{b}] = \begin{bmatrix}
-a_{11} & a_{12} & \cdots & a_{1n} & b_1 \\
-a_{21} & a_{22} & \cdots & a_{2n} & b_2 \\
-\vdots & \vdots & \ddots & \vdots & \vdots \\
-a_{n1} & a_{n2} & \cdots & a_{nn} & b_n
-\end{bmatrix}
-$$
-
-The goal of Gaussian elimination is to perform a series of row operations to transform $[A|\mathbf{b}]$ into an upper-triangular form:
-
-$$
-[U|\mathbf{c}] = \begin{bmatrix}
-u_{11} & u_{12} & \cdots & u_{1n} & c_1 \\
-0 & u_{22} & \cdots & u_{2n} & c_2 \\
-\vdots & \vdots & \ddots & \vdots & \vdots \\
-0 & 0 & \cdots & u_{nn} & c_n
-\end{bmatrix}
-$$
-
-where $U$ is an upper-triangular matrix. Once in this form, the solution $\mathbf{x}$ can be found by back substitution.
-
-## Derivation
-
-The derivation of Gaussian elimination closely mirrors the logic of systematic elimination of variables from a set of equations:
-
-**Step 1: Elimination of $x_1$ from equations 2 through $n$.**
-
-Suppose the first pivot (the leading element in the first row) is $a_{11}$. By using row operations, we can eliminate the $x_1$-term from all equations below the first. This is achieved by subtracting suitable multiples of the first row from subsequent rows.
-
-**Step 2: Elimination of $x_2$ from equations 3 through $n$.**
-
-After the first step, the second row now has a leading coefficient (pivot) in the second column. Using this pivot, we eliminate the $x_2$-term from all equations below the second.
-
-**Step 3: Continue this process.** until the last pivot $a_{nn}$ (in the $n$-th row) is in place. If at any stage a pivot is zero, we interchange rows (partial pivoting) to bring a nonzero pivot into the pivot position.
-
-The end result is an upper-triangular system that can be solved starting from the last equation and moving upward (back substitution).
-
-### Elimination multipliers and pivoting
-
-At stage $k$, for an unnormalized pivot row, set $m_{ik}=a_{ik}/a_{kk}$ for each $i>k$ and perform
-
-$$
-R_i\leftarrow R_i-m_{ik}R_k,\qquad b_i\leftarrow b_i-m_{ik}b_k.
-$$
-
-The same row operation must act on the right-hand side to preserve the solution set. Dividing the pivot row by its pivot first is an equivalent convention; the component formulas below use that normalized form.
-
-Partial pivoting selects the largest available magnitude in the current column **before** dividing. For example, $\begin{bmatrix}0&1\\1&1\end{bmatrix}$ is nonsingular but has a zero first pivot; swapping its rows lets elimination proceed. A tiny pivot can similarly create large multipliers and amplify rounding, even when it is not exactly zero.
-
-In exact arithmetic, a reduced row $[0\ \cdots\ 0\mid c]$ with $c\ne0$ proves inconsistency. A zero coefficient row with zero right-hand side introduces a redundant equation; if fewer than $n$ independent pivots remain in a consistent square system, free variables produce infinitely many solutions. Numerical singularity uses a scale-dependent threshold rather than an exact determinant test, so a software rejection can also indicate a nearly singular problem.
-
-For dense matrices, factorization costs about $2n^3/3$ floating point operations, while a triangular solve costs $O(n^2)$. This distinction leads directly to storing and reusing an [LU factorization](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/lu_decomposition.md).
-
-## Algorithm steps
-
-**Input**: An augmented matrix $[A|\mathbf{b}]$ representing the system $A\mathbf{x} = \mathbf{b}$.
-
-**Output**: A solution vector $\mathbf{x}$ if the system has a unique solution. In general the procedure can also reveal no solution or infinitely many solutions (a zero row in the reduced matrix). The implementation handles square systems only and returns just $\mathbf{x}$ (not the triangular matrix); when no usable pivot is found (the largest candidate is not larger than $n\,\varepsilon_{\text{mach}}\max_{ij}|a_{ij}|$) it raises an error for a singular or nearly singular matrix, without distinguishing "no solution" from "infinitely many". The helper `solve_gaussian_elimination` additionally rounds the result to 8 decimals.
-
-**Step-by-Step Procedure**:
-
-**Step 1: Form the augmented matrix.**
-
-$$
-[A|\mathbf{b}] = \begin{bmatrix}
-a_{11} & a_{12} & \cdots & a_{1n} & b_1 \\
-a_{21} & a_{22} & \cdots & a_{2n} & b_2 \\
-\vdots & \vdots & \ddots & \vdots & \vdots \\
-a_{n1} & a_{n2} & \cdots & a_{nn} & b_n
-\end{bmatrix}
-$$
-
-**Step 2: Forward elimination.** (to reach upper-triangular form):
-
-For $i = 1$ to $n$:
-
-II.I. **Partial Pivoting (always performed by the implementation)**: Find the row (pivotRow) below (and including) the current row $i$ that has the largest absolute value in column $i$. Swap the current row $i$ with pivotRow to reduce numerical instability.
-
-II.II. **Pivot Normalization**: Divide the entire $i$-th row by $a_{ii}$ (the pivot) to make the pivot element equal to 1.
-
-II.III. **Elimination**: For each row $j > i$, subtract $a_{ji}$ times the $i$-th row from the $j$-th row to make the elements below the pivot zero.
-
-After these steps, the matrix is in row echelon form:
-
-$$
-[U|\mathbf{c}] = \begin{bmatrix}
-1 & * & \cdots & * & * \\
-0 & 1 & \cdots & * & * \\
-\vdots & \vdots & \ddots & \vdots & \vdots \\
-0 & 0 & \cdots & 1 & *
-\end{bmatrix}
-$$
-
-where $*$ represents arbitrary numbers obtained during the process.
-
-**Step 3: Back substitution.**
-
-Starting from the last equation:
-
-For $i = n$ down to 1:
-
-$$
-x_i = c_i - \sum_{k=i+1}^{n} u_{ik} x_k.
-$$
-
-Since $u_{ii}=1$ after normalization, $x_i$ can be directly computed. (If not normalized, divide by $u_{ii}$.)
-
-This process yields the solution vector $\mathbf{x}$.
-
-## Example
-
-**Given System**:
+Take the system
 
 $$
 \begin{aligned}
-  2x + y - z &= 8, \\
-  -3x - y + 2z &= -11, \\
-  -2x + y + 2z &= -3.
+2x_1+x_2&=5,\\
+x_1+3x_2&=5.
 \end{aligned}
 $$
 
-**Step 1: Augmented matrix.**
+Subtract half of the first equation from the second. The $x_1$ terms cancel and leave $2.5x_2=2.5$, so $x_2=1$. Putting that into the first equation gives $x_1=2$.
+
+Why are we allowed to do this? If a point satisfies both equations, it also satisfies any combination of them, so no solution is lost. And the move can be undone by adding the same multiple back, so no false solution is gained. Swapping two equations is reversible as well. The right-hand side has to take part in every move; changing only the coefficients would change the problem.
+
+![The second line rotates about the solution until it is horizontal](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/gaussian_elimination_rotating_line.svg)
+
+Each equation is a line, and the solution is the point where the lines cross. Watch the orange line: subtracting more of row 1 turns it about the crossing point, which never moves. Elimination stops when the line is horizontal, because a horizontal line states the value of $x_2$ directly.
+
+## The general step
+
+Suppose the first $k-1$ unknowns have already been removed from the lower rows. The diagonal entry $a_{kk}$ is now called the **pivot**. For every row $i$ below it we need a multiplier $m_{ik}$ such that
 
 $$
-[A|\mathbf{b}] = \begin{bmatrix}
-2 & 1 & -1 & 8 \\
--3 & -1 & 2 & -11 \\
--2 & 1 & 2 & -3
-\end{bmatrix}
+a_{ik}-m_{ik}a_{kk}=0
+\quad\Longrightarrow\quad
+m_{ik}=\frac{a_{ik}}{a_{kk}}.
 $$
 
-**Step 2: Forward elimination.**
-
-For this hand calculation, retain the original row order to keep the fractions simple; the implementation with partial pivoting would swap rows 1 and 2 first and reach the same solution by different intermediate matrices. The first pivot in this unpivoted calculation is $a_{11}=2$. Normalize the first row by dividing by 2:
+Subtracting $m_{ik}$ times row $k$ from row $i$ updates the rest of the row and the right-hand side:
 
 $$
-\begin{bmatrix}
-1 & 0.5 & -0.5 & 4 \\
--3 & -1 & 2 & -11 \\
--2 & 1 & 2 & -3
-\end{bmatrix}
+a_{ij}\leftarrow a_{ij}-m_{ik}a_{kj}\quad (j>k),\qquad b_i\leftarrow b_i-m_{ik}b_k.
 $$
 
-Eliminate $x$-terms in row 2 and row 3 using row 1:
-For row 2: Add 3 times row 1:
+After $n-1$ stages everything below the diagonal is zero. Call the resulting upper-triangular matrix $U$, with entries $u_{ij}$, and the resulting right-hand side $\mathbf{c}$. The last row says $u_{nn}x_n=c_n$. Moving upward, each row contains just one unknown that is not yet known:
 
 $$
-(3)R_1 + R_2 \to R_2 \implies
-R_2 = \begin{bmatrix}
-0 & 0.5 & 0.5 & 1
-\end{bmatrix}
+x_i=\frac{1}{u_{ii}}\left(c_i-\sum_{j=i+1}^{n}u_{ij}x_j\right),\qquad i=n,\,n-1,\ldots,1.
 $$
 
-For row 3: Add 2 times row 1:
+This second phase is called **back substitution**.
+
+## Worked example
+
+Solve
 
 $$
-(2)R_1 + R_3 \to R_3 \implies
-R_3 = \begin{bmatrix}
-0 & 2 & 1 & 5
-\end{bmatrix}
+\begin{aligned}
+2x+y-z&=8,\\
+-3x-y+2z&=-11,\\
+-2x+y+2z&=-3.
+\end{aligned}
 $$
 
-Now the matrix is:
+It is convenient to write only the numbers, with the right-hand side in the last column:
 
 $$
-\begin{bmatrix}
-1 & 0.5 & -0.5 & 4 \\
-0 & 0.5 & 0.5 & 1 \\
-0 & 2 & 1 & 5
-\end{bmatrix}
+\left[\begin{array}{rrr|r}2&1&-1&8\\-3&-1&2&-11\\-2&1&2&-3\end{array}\right].
 $$
 
-Next pivot is $a_{22} = 0.5$. Normalize the second row by dividing by 0.5:
+**Remove $x$.** The pivot is $2$, so the multipliers are $m_{21}=-3/2=-1.5$ and $m_{31}=-2/2=-1$. Subtracting a negative multiple means adding: row 2 gains $1.5$ times row 1, and row 3 gains row 1.
 
 $$
-\begin{bmatrix}
-1 & 0.5 & -0.5 & 4 \\
-0 & 1 & 1 & 2 \\
-0 & 2 & 1 & 5
-\end{bmatrix}
+\left[\begin{array}{rrr|r}2&1&-1&8\\0&0.5&0.5&1\\0&2&1&5\end{array}\right]
 $$
 
-Eliminate below the second pivot:
-
-For row 3: subtract 2 times row 2 from row 3:
+**Remove $y$.** The pivot is now $0.5$ and $m_{32}=2/0.5=4$. Row 3 loses four times row 2:
 
 $$
-R_3 - 2R_2 \implies R_3 = \begin{bmatrix}
-0 & 0 & -1 & 1
-\end{bmatrix}
+\left[\begin{array}{rrr|r}2&1&-1&8\\0&0.5&0.5&1\\0&0&-1&1\end{array}\right].
 $$
 
-Now the matrix is in upper-triangular form:
+**Substitute backwards.** Row 3 gives $z=-1$. Row 2 gives $0.5y+0.5(-1)=1$, so $y=3$. Row 1 gives $2x+3+1=8$, so $x=2$.
+
+**Check in the original equations.** $4+3+1=8$, $-6-3-2=-11$ and $-4+3-2=-3$. Always check against the original system, not the reduced one, because a slip during elimination leaves a perfectly consistent but wrong triangle.
+
+## What it costs
+
+Counting the arithmetic explains when the method is affordable. When $r$ rows remain below the pivot, each of them needs one division for its multiplier, then $r$ multiplications and $r$ subtractions. That is $r(2r+1)$ operations. Adding the stages $r=n-1,\ldots,1$ with the standard sums for $r$ and $r^2$ gives
 
 $$
-[U|\mathbf{c}] = \begin{bmatrix}
-1 & 0.5 & -0.5 & 4 \\
-0 & 1 & 1 & 2 \\
-0 & 0 & -1 & 1
-\end{bmatrix}
+\sum_{r=1}^{n-1}(2r^2+r)=\frac{n(n-1)(4n+1)}{6}\approx\frac{2}{3}n^3 .
 $$
 
-**Step 3: Back substitution.**
+![The orange block of entries still to be processed shrinks as columns are cleared](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/gaussian_elimination_shrinking_block.svg)
 
-From the last equation: $-1 \cdot z = 1 \implies z = -1$.
-Substitute $z = -1$ into second equation:
+The picture shows where the power of three comes from. Each stage must rewrite the whole orange block, and there are $n$ stages. Stacked up, the shrinking squares form a pyramid whose volume is one third of a cube.
 
-$y + 1(-1) = 2 \implies y = 3$.
+The right-hand side is much cheaper. Updating it takes $n(n-1)$ operations and back substitution takes $n^2$, together $2n^2-n$. For $n=1000$ the matrix costs $666{,}166{,}500$ operations and the right-hand side $1{,}999{,}000$, about 333 times less. Doubling $n$ makes the elimination roughly eight times more expensive.
 
-Substitute $y = 3, z = -1$ into first equation:
+This imbalance has a practical consequence: if a second right-hand side arrives, it is wasteful to eliminate again. [LU decomposition](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/lu_decomposition.md) keeps the multipliers so that the expensive part is done once.
 
-$x + 0.5(3) -0.5(-1) = 4 \implies x + 1.5 + 0.5 = 4 \implies x = 2$.
+## When the pivot is zero, or almost
 
-The solution is $\mathbf{x} = (2, 3, -1)^\top$.
+The multiplier divides by the pivot, so a zero pivot stops the method. The matrix
 
-## Advantages
+$$
+\begin{bmatrix}0&1\\1&1\end{bmatrix}
+$$
 
-- Gaussian elimination has **general applicability** to any $n \times n$ system of linear equations, and the general procedure can also identify cases where no solution or infinitely many solutions exist, including non-square systems (the implementation in this repository handles square systems only and reports a singular matrix as an error).
-- The method serves as a **foundation for advanced techniques** like LU decomposition and QR decomposition, forming a building block for many numerical algorithms.
-- It can be used to **determine the rank of a matrix** and to compute the inverse of a matrix when applicable by applying the procedure to the augmented matrix $[A | I]$.
+is harmless, yet it fails at the first step. Swapping its two rows cures it.
 
-## Limitations
+A pivot that is merely *tiny* is more dangerous, because nothing visibly fails. Consider
 
-- **Numerical instability** is a concern due to roundoff errors, particularly without pivoting. Partial or full pivoting mitigates this issue but may require additional computational steps.
-- The method’s **computational cost**, proportional to $O(n^3)$ operations, can become prohibitive for large-scale systems, making it less efficient than iterative methods for such cases.
-- A **zero pivot element** halts the process unless row interchanges are performed. Pivoting is necessary to avoid division by zero and to maintain algorithmic stability.
+$$
+\begin{aligned}
+10^{-17}x_1+x_2&=1,\\
+x_1+x_2&=2.
+\end{aligned}
+$$
+
+The solution is $x_1\approx1$, $x_2\approx1$. Without a swap, the multiplier is $10^{17}$ and the second row becomes
+
+$$
+(1-10^{17})\,x_2=2-10^{17}.
+$$
+
+A double-precision number carries about sixteen significant digits, and near $10^{17}$ neighbouring numbers are $16$ apart. Both sides are therefore rounded to $-10^{17}$. The $1$ and the $2$, which were the entire content of the second equation, have vanished. The computer finds $x_2=1$, and then the first row yields
+
+$$
+x_1=\frac{1-1}{10^{-17}}=0.
+$$
+
+The answer for $x_1$ is completely wrong. Now swap the rows first. The multiplier is $10^{-17}$, the second row becomes $x_2=1$ after rounding, and back substitution gives $x_1=2-1=1$. Same data, same arithmetic, correct answer.
+
+**Partial pivoting** makes this swap a rule: before each stage, find the entry of largest magnitude in the current column, on or below the diagonal, and bring its row up. Then every multiplier satisfies $\lvert m_{ik}\rvert\le1$, and no row is swamped by a huge multiple of another.
+
+![Without a swap the error grows as the pivot shrinks; with a swap it stays at rounding level](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/gaussian_elimination_tiny_pivot.svg)
+
+Here the experiment is repeated for 200 pivots $\delta$ in place of $10^{-17}$. Read from right to left: each time the pivot becomes ten times smaller, the unpivoted solution loses about one digit, following the dashed line. At $\delta\approx10^{-16}$ nothing is left. The orange points use the row swap and stay at rounding level throughout. (Points on the lowest line had no error at all; a logarithmic axis cannot show zero.)
+
+The system itself is not delicate. Its [condition number](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/systems_of_equations.md) is only $2.6$, so a good method must solve it accurately. The loss was caused entirely by the order of the operations.
+
+## In code
+
+The implementation always pivots. It also divides the pivot row by the pivot, so the diagonal of the triangle becomes $1$ and back substitution needs no division:
+
+```python
+for i in range(n):
+    pivot = np.argmax(np.abs(augmented[i:, i])) + i
+    if pivot != i:
+        augmented[[i, pivot]] = augmented[[pivot, i]]
+    subtracted = np.abs(augmented[i, :i]) @ np.abs(augmented[:i, i])
+    if np.abs(augmented[i, i]) <= 2 * n * np.finfo(float).eps * subtracted:
+        raise ValueError("Matrix is singular or nearly singular.")
+    augmented[i, i + 1 :] /= augmented[i, i]
+    for j in range(i + 1, n):
+        augmented[j, i + 1 :] -= augmented[j, i] * augmented[i, i + 1 :]
+```
+
+For the worked example it therefore starts by moving $-3$ to the top. The intermediate numbers differ from ours, but the solution is the same $(2,3,-1)$. The updates touch only the entries to the right of the pivot column, the orange block of the figure, so the cost is the $\frac23n^3$ counted above. Entries below the diagonal are not overwritten with zeros, because nothing reads them as part of the triangle. They serve one more purpose, in the test for a usable pivot, which the next section explains.
+
+`gaussian_elimination` accepts square systems and returns only $\mathbf{x}$. The helper `solve_gaussian_elimination` also rounds the result for display, to eight decimals, or to more if every unknown is smaller than one.
+
+- [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/gaussian_elimination/implementation/gaussian_elimination.py)
+- [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/gaussian_elimination/examples/example.ipynb)
+
+## When no pivot can be found
+
+If every candidate in a column is zero, the matrix is **singular**: its rows are not independent. The right-hand side then decides what happens. Eliminating in
+
+$$
+\left[\begin{array}{rr|r}1&2&3\\2&4&6\end{array}\right]
+\quad\text{gives}\quad
+\left[\begin{array}{rr|r}1&2&3\\0&0&0\end{array}\right],
+$$
+
+which says $0=0$: the second equation was a copy of the first, and every point on the line $x_1+2x_2=3$ is a solution. Change the $6$ to a $5$ and the last row reads $0=-1$, so there is no solution at all. The implementation raises the same error in both cases.
+
+In floating point, a pivot that ought to be zero usually comes out as rounding dust instead, so the code needs a rule for telling dust from a small but genuine pivot. The size of the pivot alone does not decide it. The matrix with rows $(1,0)$ and $(0,10^{-17})$ is perfectly solvable: its second equation is merely written in very small units.
+
+What matters is how the pivot arose. It is an entry of $A$ from which $k-1$ products have been subtracted,
+
+$$
+u_{kk}=a_{kk}-\sum_{j<k}m_{kj}u_{jk},
+$$
+
+and each of these operations leaves a rounding error proportional to the size of the products. If the result is no larger than those errors, it carries no information. The code therefore rejects a pivot when
+
+$$
+\lvert u_{kk}\rvert\le2n\,\varepsilon\sum_{j<k}\lvert m_{kj}\rvert\,\lvert u_{jk}\rvert,\qquad \varepsilon\approx2.2\times10^{-16}.
+$$
+
+For the diagonal matrix nothing was subtracted, the right-hand side is zero, and the pivot $10^{-17}$ is accepted. For the matrix with entries $0.1,0.2,\dots,0.9$, which is singular because its middle row is the average of the other two, the last pivot is about $10^{-16}$, left over from products of size $0.1$ and more. It is rejected. Both sides of the test change by the same factor when an equation or an unknown is rescaled, so the verdict does not depend on the units.
+
+The rule is a judgement, not a proof of singularity. Errors made at earlier stages can be larger than the bound suggests, so now and then dust slips through. When in doubt, look at the condition number.
+
+## When to use something else
+
+Partial pivoting is dependable but not infallible. The multipliers are at most one, yet each stage can still double the entries, and after $n-1$ stages they could have grown by $2^{n-1}$. Matrices that do this exist, and for one of size $60$ the notebook gets errors of $0.88$ in unknowns no larger than one, even though the condition number is only $27$. They are so rare in practice that partial pivoting remains the default. A QR factorization avoids the growth at about twice the cost.
+
+For many right-hand sides use LU. For symmetric positive definite matrices, Cholesky factorization does the same job in half the operations. For very large systems in which most entries are zero, elimination can fill the zeros with new numbers; there, consider [Jacobi](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/jacobi_method.md) or [Gauss-Seidel](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/gauss_seidel.md) iteration, which leave the matrix untouched.

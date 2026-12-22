@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 
 from ..implementation.elliptic_curves import (
@@ -340,3 +341,51 @@ def test_smallest_allowed_prime_group_law():
     )
     seen = {scalar_multiply(k, gen, a, p, b) for k in range(9)}
     assert seen == set(pts)
+
+
+def test_composite_modulus_is_rejected():
+    # y^2 = x^3 + 2x + 3 modulo 91 = 7 * 13; (3, 6) satisfies it.
+    with pytest.raises(ValueError, match="must be prime"):
+        scalar_multiply(5, (3, 6), 2, 91, b=3)
+    # Without b it is noticed as soon as a division is impossible.
+    with pytest.raises(ValueError, match="must be prime"):
+        point_add((1, 2), (8, 5), 2, 91)
+
+
+def test_point_add_rejects_two_points_with_impossible_ordinates():
+    # (3, 6) and (3, 7) share x but are neither equal nor inverse.
+    with pytest.raises(ValueError, match="common curve"):
+        point_add((3, 6), (3, 7), 2, 97)
+
+
+def test_results_are_reduced_modulo_p():
+    unreduced = (3 + 97, 6 - 97)
+    assert point_add(unreduced, None, 2, 97) == (3, 6)
+    assert point_add(None, unreduced, 2, 97) == (3, 6)
+    assert scalar_multiply(1, unreduced, 2, 97, b=3) == (3, 6)
+
+
+def test_numpy_integer_coordinates():
+    point = (np.int64(3), np.int64(6))
+    assert scalar_multiply(2, point, 2, 97, b=3) == (80, 10)
+
+
+def test_ecdh_rejects_point_at_infinity():
+    with pytest.raises(ValueError, match="infinity"):
+        ecdh_shared_secret(7, None, 2, 97, b=3)
+    # (3, 6) has order 5.
+    with pytest.raises(ValueError, match="infinity"):
+        ecdh_shared_secret(10, (3, 6), 2, 97, b=3)
+
+
+def test_secp256k1_published_multiples():
+    p = 2**256 - 2**32 - 977
+    order = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+    gx = 0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798
+    gy = 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8
+    double = scalar_multiply(2, (gx, gy), 0, p, b=7)
+    assert double[0] == int(
+        "C6047F9441ED7D6D3045406E95C07CD85C778E4B8CEF3CA7ABAC09B95C709EE5", 16
+    )
+    assert scalar_multiply(order, (gx, gy), 0, p, b=7) is None
+    assert scalar_multiply(order - 1, (gx, gy), 0, p, b=7) == (gx, p - gy)

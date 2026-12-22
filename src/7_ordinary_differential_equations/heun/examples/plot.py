@@ -1,35 +1,46 @@
-import numpy as np
-import matplotlib.pyplot as plt
-import sys
-import os
+"""Heun's method against Euler's on a circular path.
 
-here = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(here, os.pardir))
-sys.path.append(os.path.join(here, os.pardir, os.pardir, "euler", "implementation"))
+The exact solution goes round the unit circle twice. Euler follows each tangent
+and spirals outward. Heun averages the slopes at both ends of the step, bends
+with the path, and is still close to the circle at the end.
+
+Run: python plot.py
+"""
+
+import sys
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[4] / "tools")]
 from implementation.heun import heun_method
+
+sys.path.insert(0, str(HERE.parents[2] / "euler" / "implementation"))
 from euler import euler_method
+from numviz import C, use_style
+
+
+def rotation(t, y):
+    return np.array([-y[1], y[0]])
+
+
+def main():
+    use_style()
+    t_end, h = 4 * np.pi, np.pi / 15
+    angle = np.linspace(0, 2 * np.pi, 300)
+    fig, ax = plt.subplots(figsize=(6.4, 6), layout="constrained")
+    ax.plot(np.cos(angle), np.sin(angle), color=C.blue, lw=4, alpha=0.5, label="exact circle")
+    for name, method, color in (("Euler", euler_method, C.red), ("Heun", heun_method, C.orange)):
+        _, y = method(rotation, 0.0, [1.0, 0.0], t_end, h)
+        radius = np.hypot(*y[-1])
+        ax.plot(y[:, 0], y[:, 1], "o-", ms=3.5, lw=1.4, color=color, label=f"{name}, ends at radius {radius:.2f}")
+        print(f"{name}: radius {radius:.4f} after two turns ({len(y) - 1} steps)")
+    ax.set(xlabel="x", ylabel="y", aspect="equal", ylim=(-3.4, 4.6), title="Two turns with 30 steps each")
+    ax.legend(loc="upper left")
+    plt.show()
 
 
 if __name__ == "__main__":
-    f = lambda t, y: -2 * y
-
-    t0 = 0.0
-    y0 = np.array([1.0])
-    t_end = 5.0
-    h = 0.1
-
-    t_euler, y_euler = euler_method(f, t0, y0, t_end, h)
-    t_heun, y_heun = heun_method(f, t0, y0, t_end, h)
-    exact = np.exp(-2 * t_heun)
-
-    plt.figure(figsize=(10, 6))
-    plt.plot(t_euler, y_euler, "b-o", label="Euler's Method", markersize=3)
-    plt.plot(t_heun, y_heun, "g-s", label="Heun's Method", markersize=3)
-    plt.plot(t_heun, exact, "r--", label="Exact: $y = e^{-2t}$", linewidth=2)
-    plt.xlabel("t")
-    plt.ylabel("y")
-    plt.title("Heun's Method vs Euler's Method vs Exact Solution")
-    plt.legend()
-    plt.grid(True)
-    plt.tight_layout()
-    plt.show()
+    main()

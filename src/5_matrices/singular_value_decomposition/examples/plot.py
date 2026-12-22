@@ -1,61 +1,47 @@
-import numpy as np
+"""Smooth tables compress well: how fast the singular values fall for three matrices.
+
+Each matrix tabulates something on a 100 x 100 grid: a smooth function of x and y,
+a function with a jump along a curve, and pure noise. The error of the best rank-k
+approximation is the next singular value.
+
+Run: python plot.py (from any folder)
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
-from numpy.linalg import svd
+import numpy as np
+
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[4] / "tools")]
+
+from implementation.singular_value_decomposition import singular_value_decomposition_reduced  # noqa: E402
+from numviz import C, use_style  # noqa: E402
 
 
-def plot_svd(A):
-    """
-    Computes and visualizes the Singular Value Decomposition (SVD) of a matrix A.
+def main():
+    use_style()
+    x = np.linspace(0, 1, 100)
+    X, Y = np.meshgrid(x, x)
+    tables = (("smooth, 1 / (1 + x + y)", 1 / (1 + X + Y), C.blue),
+              ("jump along a circle", (X**2 + Y**2 < 0.6).astype(float), C.orange),
+              ("random noise", np.random.default_rng(0).normal(size=X.shape), C.red))
 
-    Parameters:
-        A (ndarray): Input matrix to decompose.
-    """
-    # Perform SVD
-    U, Sigma, VT = svd(A)
-
-    # Construct diagonal matrix Sigma for visualization
-    Sigma_matrix = np.zeros_like(A, dtype=float)
-    np.fill_diagonal(Sigma_matrix, Sigma)
-
-    # Print results
-    print("Original Matrix A:")
-    print(A)
-    print("\nLeft Singular Vectors (U):")
-    print(U)
-    print("\nSingular Values (Sigma):")
-    print(Sigma)
-    print("\nRight Singular Vectors (V^T):")
-    print(VT)
-
-    # Plot the original matrix and its SVD components
-    fig, axs = plt.subplots(1, 4, figsize=(20, 6))
-
-    # Plot Original Matrix A
-    axs[0].imshow(A, cmap="viridis", aspect="auto")
-    axs[0].set_title("Original Matrix A")
-    axs[0].axis("off")
-
-    # Plot Left Singular Vectors U
-    axs[1].imshow(U, cmap="coolwarm", aspect="auto")
-    axs[1].set_title("Left Singular Vectors (U)")
-    axs[1].axis("off")
-
-    # Plot Singular Values Sigma
-    axs[2].imshow(Sigma_matrix, cmap="coolwarm", aspect="auto")
-    axs[2].set_title("Singular Values (Sigma)")
-    axs[2].axis("off")
-
-    # Plot Right Singular Vectors VT
-    axs[3].imshow(VT, cmap="coolwarm", aspect="auto")
-    axs[3].set_title("Right Singular Vectors (V^T)")
-    axs[3].axis("off")
-
-    plt.tight_layout()
+    fig, ax = plt.subplots()
+    for name, table, color in tables:
+        U, S, Vt = singular_value_decomposition_reduced(table)
+        s = np.diag(S)
+        needed = np.argmax(s < 0.01 * s[0]) if np.any(s < 0.01 * s[0]) else len(s)
+        print(f"{name:>24}: rank {needed:3d} gives an error below 1% (numerical rank {np.count_nonzero(s)})")
+        kept = s[s > 0]
+        ax.semilogy(np.arange(1, len(kept) + 1), kept / s[0], "o-", ms=3, lw=1.3, color=color, label=name)
+    ax.set(xlabel="index", ylabel="singular value / largest one", ylim=(1e-14, 30),
+           title="Smoothness decides how compressible a matrix is")
+    ax.legend(loc="lower right")
+    fig.tight_layout()
     plt.show()
 
 
-# Example matrix A
-A = np.array([[3, 4], [2, 1], [0, 5]])
-
-# Perform and plot SVD
-plot_svd(A)
+if __name__ == "__main__":
+    main()

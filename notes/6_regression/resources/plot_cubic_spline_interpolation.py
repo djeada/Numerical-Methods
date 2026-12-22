@@ -1,23 +1,83 @@
+"""Figures for cubic_spline_interpolation.md. Run: python plot_cubic_spline_interpolation.py"""
+
+import sys
 from pathlib import Path
+
+import matplotlib.pyplot as plt
 import numpy as np
-from svg_plot_utils import line_chart
-OUT=Path(__file__).with_name("plots")
-def coeff(x,y):
-    n=len(x)-1; h=np.diff(x); M=np.zeros(n+1)
-    if n>1:
-        A=np.zeros((n-1,n-1)); r=np.zeros(n-1)
-        for i in range(1,n):
-            q=i-1; A[q,q]=2*(h[i-1]+h[i])
-            if q>0:A[q,q-1]=h[i-1]
-            if q<n-2:A[q,q+1]=h[i]
-            r[q]=6*((y[i+1]-y[i])/h[i]-(y[i]-y[i-1])/h[i-1])
-        M[1:n]=np.linalg.solve(A,r)
-    a=y[:-1]; b=np.diff(y)/h-h*(2*M[:-1]+M[1:])/6; c=M[:-1]/2; d=np.diff(M)/(6*h)
-    return a,b,c,d,M
-x=np.array([0.,1.,2.2,3.,4.5,5.]); y=np.array([0.,1.2,.4,1.8,1.,1.4]); a,b,c,d,M=coeff(x,y)
-q=np.linspace(x[0],x[-1],300); i=np.clip(np.searchsorted(x,q,side="right")-1,0,len(x)-2); dx=q-x[i]
-s=a[i]+b[i]*dx+c[i]*dx**2+d[i]*dx**3
-line_chart(OUT/"cubic_spline_piecewise_curve.svg","Natural cubic spline through irregular knots","x","S(x)",[{"x":q,"y":s,"label":"natural cubic spline"}],[{"x":x,"y":y,"label":"knots"}])
-sp=b[i]+2*c[i]*dx+3*d[i]*dx**2; spp=2*c[i]+6*d[i]*dx
-line_chart(OUT/"cubic_spline_derivatives.svg","First and second derivatives stay continuous at knots","x","derivative",
-    [{"x":q,"y":sp,"label":"S'(x)"},{"x":q,"y":spp,"label":"S''(x)"}],[{"x":x,"y":M,"label":"M_i = S''(x_i)"}])
+from scipy.interpolate import CubicSpline, PchipInterpolator
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
+from numviz import C, save, use_style
+
+use_style()
+
+
+def joins():
+    x, y = np.array([0.0, 1, 2, 4, 5]), np.array([0.0, 2, 1, 3, 2])
+    s = CubicSpline(x, y, bc_type="natural")
+    fig, axes = plt.subplots(3, 1, figsize=(7.6, 7.8), sharex=True, height_ratios=[1.5, 1, 1])
+    titles = ("Four cubics that look like one curve", "Slope: still smooth", "Curvature: straight lines that meet")
+    for order, (ax, title) in enumerate(zip(axes, titles)):
+        for i in range(4):
+            t = np.linspace(x[i], x[i + 1], 120)
+            ax.plot(t, s(t, order), color=C.orange if i % 2 == 0 else C.violet)
+        ax.plot(x, s(x, order), "o", color=C.ink, ms=6, zorder=5)
+        ax.set_title(title)
+    for i, m in enumerate(np.round(s(x, 2), 2) + 0.0):
+        axes[2].annotate(f"{m:.2f}", (x[i], m), xytext=(7, 6 if m >= 0 else -13), textcoords="offset points", fontsize=10)
+    axes[0].set(ylabel="S(x)")
+    axes[1].set(ylabel="S'(x)")
+    axes[2].set(ylabel="S''(x)", xlabel="x", ylim=(-8, 6.5), xlim=(-0.2, 5.4))
+    fig.tight_layout()
+    save(fig, __file__, "cubic_spline_joins.svg")
+
+
+def convergence():
+    q = np.linspace(0, 1, 50001)
+    counts = 2 ** np.arange(2, 8)
+    h = 1 / counts
+    cases = [
+        ("natural, $e^x$ (curved ends)", np.exp, "natural", C.red, "o-"),
+        (r"natural, $\sin 2\pi x$ (flat ends)", lambda t: np.sin(2 * np.pi * t), "natural", C.orange, "o-"),
+        ("exact end slopes, $e^x$", np.exp, ((1, 1.0), (1, np.e)), C.aqua, "s-"),
+    ]
+    fig, ax = plt.subplots(figsize=(7.4, 4.6))
+    for label, f, bc, color, mark in cases:
+        err = [np.abs(CubicSpline(t, f(t), bc_type=bc)(q) - f(q)).max() for t in (np.linspace(0, 1, n + 1) for n in counts)]
+        ax.loglog(h, err, mark, color=color, ms=6, label=label)
+    ax.loglog(h, 0.2 * h**2, ":", color=C.gray, lw=1.5)
+    ax.loglog(h, 0.0012 * h**4, "--", color=C.gray, lw=1.5)
+    ax.text(0.0088, 1.5e-4, "slope 2", color=C.gray)
+    ax.text(0.0125, 4e-12, "slope 4", color=C.gray)
+    ax.set(xlabel="knot spacing h", ylabel="largest error on [0, 1]", ylim=(1e-12, 3),
+           title="The end condition decides the order")
+    ax.legend(loc="upper left", fontsize=10)
+    save(fig, __file__, "cubic_spline_convergence.svg")
+
+
+def overshoot():
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
+    x, y = np.arange(8.0), np.repeat([0.0, 1.0], 4)
+    q = np.linspace(0, 7, 700)
+    ax = axes[0]
+    ax.axhspan(0, 1, color=C.light, alpha=0.35, lw=0)
+    ax.plot(q, CubicSpline(x, y, bc_type="natural")(q), color=C.orange, label="natural cubic spline")
+    ax.plot(q, PchipInterpolator(x, y)(q), "--", color=C.aqua, label="PCHIP")
+    ax.plot(x, y, "o", color=C.ink, ms=6)
+    ax.set(xlabel="x", ylabel="y", ylim=(-0.2, 1.5), title="A jump makes the spline ring")
+    ax.legend(loc="upper left")
+    x = np.arange(13.0)
+    q = np.linspace(0, 12, 900)
+    ax = axes[1]
+    ax.plot(q, CubicSpline(x, x == 6, bc_type="natural")(q), color=C.orange)
+    ax.plot(x, x == 6, "o", color=C.ink, ms=6)
+    ax.set(xlabel="x", ylabel="change in S", ylim=(-0.25, 1.15), title="Raising one value: the effect fades")
+    fig.tight_layout()
+    save(fig, __file__, "cubic_spline_overshoot.svg")
+
+
+if __name__ == "__main__":
+    joins()
+    convergence()
+    overshoot()

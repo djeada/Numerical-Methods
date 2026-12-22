@@ -1,67 +1,50 @@
+"""Relaxation: the factor omega sets the speed of the iteration x = cos x.
+
+A step goes the fraction omega of the way from x to cos x. The error is
+multiplied by about 1 - omega * 1.674 each time, the slopes seen in the plot.
+
+Run: python plot.py
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
 
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent), str(HERE.parents[3] / "tools")]
 
-def g(x):
-    """Fixed-point iteration function: g(x) = (x^2 + 2) / 3"""
-    return (x ** 2 + 2) / 3
+from implementation.relaxation_method import relaxation_method
+from numviz import C, use_style
+
+SOLUTION = 0.7390851332151607
 
 
-def fixed_point_iteration_visualize(g_func, x0, tol=1e-6, max_iterations=50):
-    """
-    Visualizes the progress of the fixed-point iteration method for root-finding.
+def errors(omega):
+    """Error of every iterate of relaxation_method, started at 0."""
+    iterates = []
 
-    Parameters:
-        g_func (function): The fixed-point iteration function.
-        x0 (float): Initial starting point.
-        tol (float): Tolerance for stopping condition.
-        max_iterations (int): Maximum number of iterations allowed.
-    """
-    # Store iteration values for plotting
-    x_values = [x0]
-    iteration = 0
+    def g(x):
+        iterates.append(x)
+        return np.cos(x)
 
-    while iteration < max_iterations:
-        x_new = g_func(x0)
-        x_values.append(x_new)
+    relaxation_method(g, 0.0, omega=omega, tol=1e-12)
+    return np.abs(np.array(iterates) - SOLUTION)
 
-        # Check convergence
-        if abs(x_new - x0) < tol:
-            break
 
-        x0 = x_new
-        iteration += 1
-
-    # Generate x values for smooth curve plotting
-    x = np.linspace(min(x_values) - 0.5, max(x_values) + 0.5, 400)
-    y_gx = g_func(x)
-
-    # Plot the fixed-point function and steps
-    plt.figure(figsize=(8, 6))
-    plt.plot(x, y_gx, label="$g(x)$", linestyle="--", color="orange")
-    plt.plot(x, x, label="$y = x$", color="gray")
-    plt.scatter(
-        x_values, [g_func(x) for x in x_values], color="red", label="Iteration Steps"
-    )
-
-    # Highlight the starting and final points
-    plt.scatter(x_values[0], g_func(x_values[0]), color="green", label="Starting Point")
-    plt.scatter(x_values[-1], g_func(x_values[-1]), color="purple", label="Final Point")
-
-    plt.title("Fixed-Point Iteration Method: Progress of Steps")
-    plt.xlabel("x")
-    plt.ylabel("y")
-    plt.axhline(0, color="black", linewidth=0.5)
-    plt.legend()
-    plt.grid(True)
+def main():
+    use_style()
+    fig, ax = plt.subplots()
+    for omega, colour in ((0.3, C.violet), (1.0, C.orange), (0.6, C.aqua)):
+        e = errors(omega)
+        factor = abs(1 - omega * (1 + np.sin(SOLUTION)))
+        ax.semilogy(e, "o-", ms=4, lw=1.4, color=colour, label=f"ω = {omega}: factor {factor:.3f}")
+        print(f"omega = {omega}: {len(e)} iterations, predicted error factor {factor:.3f}")
+    ax.set(xlabel="iteration", ylabel="error", ylim=(1e-13, 2), title="Going 60% of the way beats going all of it")
+    ax.legend(loc="upper right")
     plt.show()
 
 
-# Example fixed-point iteration function
-def g(x):
-    return (x ** 2 + 2) / 3
-
-
-# Initial guess for Fixed-Point Iteration
-x0 = 0
-fixed_point_iteration_visualize(g, x0)
+if __name__ == "__main__":
+    main()

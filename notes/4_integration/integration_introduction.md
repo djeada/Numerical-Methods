@@ -1,83 +1,100 @@
 # Integration in Calculus
 
-Integration accumulates a quantity over an interval. It can recover total change from a known rate of change, measure area, and express solutions of differential equations. For example, integrating velocity over time gives displacement, including the sign of the motion.
+Integration adds up a quantity that keeps changing. Speed integrated over time gives distance, power integrated over time gives energy, and a probability density integrated over a range gives the chance of landing in it. For a graph, the integral is the area between the curve and the axis, counted as negative where the curve is below. Over one full wave the integral of $\sin x$ is therefore $0$, although the area enclosed is $4$.
 
-A definite integral is a signed accumulation: portions of the graph below the horizontal axis contribute negatively. When the function is nonnegative, the integral equals the geometric area under its graph. Integrating $|f(x)|$ gives the total unsigned area instead.
-
-In numerical work, an antiderivative may be unavailable, the function may be expensive to evaluate, or only discrete measurements may be known. Numerical integration estimates the accumulation from those available values; its accuracy depends on how the samples represent the function between them.
-
-## Numerical integration (or quadrature)
-
-- Numerical integration, often referred to as quadrature, is a method used to approximate the integral of a function using finite sums.
-- It is often used when it may be impossible to integrate some functions analytically, or when the formula for the function is unknown, for instance, when data from an experiment is available.
-- The function is evaluated at a set of points and these values are used to estimate the integral's value.
-- Composite quadrature divides the interval into smaller pieces and adds an approximation from each piece. This follows the additivity of the exact integral:
+Calculus courses find integrals by finding antiderivatives. That works less often than the exercises suggest. The bell curve $e^{-x^2}$ has no antiderivative that can be written with elementary functions, and a table of measurements has no formula to begin with. Numerical integration, also called *quadrature*, needs neither. It needs only values of $f$ at some points, and it returns
 
 $$
-\int_a^b f(x)\,dx=\int_a^c f(x)\,dx+\int_c^b f(x)\,dx,
+\int_a^b f(x)\,dx\approx\sum_i w_if(x_i),
 $$
 
-where $c$ lies between $a$ and $b$.
+a weighted sum. The methods in this chapter differ only in where they put the points $x_i$ and how they choose the weights $w_i$.
 
-## Numerical methods for integration
+## One integral, four methods
 
-1. **Rectangle Rule (or midpoint rule):** This method approximates the area under the curve as a series of rectangles. For example, if we have a function $f(x) = x^2$, and we want to approximate the integral over the interval $[1, 2]$ with a step size $h = 0.1$, using the rectangle rule, we get:
-
-$$
-\int_{1}^{2} x^2 dx \approx \sum_{i=1}^{10} h \cdot f(1 + 0.1(i - 0.5))
-$$
-
-2. **trapezoidal rule:** This method approximates the area under the curve as a series of trapezoids, which typically provides a better approximation compared to the left or right rectangle rule. An example application would be the same function $f(x) = x^2$, the integral can be approximated as:
+The simple rules share a plan. An integral over a long interval is the sum of integrals over its pieces, so cut $[a,b]$ into $n$ pieces of width $h=(b-a)/n$, replace the curve on each piece by something easy to integrate, and add up. Monte Carlo skips the pieces altogether. Here are all four on
 
 $$
-\int_{1}^{2} x^2 dx \approx \sum_{i=1}^{10} \frac{h}{2}
-(f(1 + 0.1(i - 1)) + f(1 + 0.1i))
+I=\int_0^1e^{-x^2}dx=0.746824\ldots
 $$
 
-3. **Simpson's rule:** This method approximates the area under the curve as a series of parabolic segments. It is typically more accurate than both the rectangle and trapezoidal rules. Let's consider an example where we want to approximate the same integral, using Simpson's rule, it would look like:
+![Rectangles, trapezoids, a parabola and random samples approximating the bell curve between 0 and 1](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/4_integration/resources/plots/integration_introduction_methods.svg)
+
+- The [midpoint rule](https://github.com/djeada/Numerical-Methods/blob/master/notes/4_integration/midpoint_rule.md) uses a flat top at the height of the panel's centre.
+- The [trapezoidal rule](https://github.com/djeada/Numerical-Methods/blob/master/notes/4_integration/trapezoidal_rule.md) joins neighbouring samples with straight lines.
+- [Simpson's rule](https://github.com/djeada/Numerical-Methods/blob/master/notes/4_integration/simpsons_rule.md) puts a parabola through each group of three samples.
+- [Monte Carlo integration](https://github.com/djeada/Numerical-Methods/blob/master/notes/4_integration/monte_carlo.md) averages the heights at random points and multiplies by the width of the interval.
+
+In the picture the parabola does not look much better than the trapezoids. Its excess on one side cancels its deficit on the other, and its three samples already give $0.7472$. The trapezoidal rule gets $0.7314$ from the same three.
+
+With a slightly larger budget, $n=4$ for the grid rules and five random points for Monte Carlo:
+
+| Method | evaluations | result | error $I-\text{result}$ |
+| --- | --: | --: | --: |
+| Midpoint | $4$ | $0.748747$ | $-0.001923$ |
+| Trapezoidal | $5$ | $0.742984$ | $+0.003840$ |
+| Simpson | $5$ | $0.746855$ | $-0.000031$ |
+| Monte Carlo (seed 0) | $5$ | $0.822094$ | $-0.075270$ |
+
+The midpoint error is half the trapezoidal error and has the opposite sign. That is typical, and Simpson's rule is built on it: two parts midpoint and one part trapezoid cancel each other's mistakes. Monte Carlo is far behind, and its typical error with five samples, $0.090$, shows that this was not bad luck.
+
+## What more work buys
+
+The error at one value of $n$ matters less than how fast it falls when $n$ grows. A rule has *order* $p$ if its error is proportional to $h^p$, so that doubling the work divides the error by $2^p$.
+
+![Error against number of evaluations for the four methods on logarithmic axes](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/4_integration/resources/plots/integration_introduction_convergence.svg)
+
+On logarithmic axes the order is the steepness of the line. Midpoint and trapezoid descend together, Simpson twice as steeply, and Monte Carlo barely descends. For an error below $10^{-6}$ on this integral, Simpson needs $11$ evaluations, midpoint $176$, trapezoid $249$, and Monte Carlo about forty billion.
+
+| Method | error for smooth $f$ | doubling the work divides the error by | what it needs |
+| --- | --- | --: | --- |
+| Midpoint | $O(h^2)$ | $4$ | continuous $f''$ |
+| Trapezoidal | $O(h^2)$ | $4$ | continuous $f''$ |
+| Simpson | $O(h^4)$ | $16$ | continuous $f^{(4)}$, even $n$ |
+| Monte Carlo | $O(N^{-1/2})$ typically | $1.4$ | finite variance |
+
+Why keep Monte Carlo, then? Because in $d$ dimensions a grid with $n$ points per axis has $n^d$ points, and $N$ evaluations give an error of only $O(N^{-2/d})$ for the second-order rules. The Monte Carlo rate does not change with $d$. Above roughly four dimensions the slowest method on this plot overtakes the midpoint and trapezoidal rules, and above eight its rate beats Simpson's.
+
+## The integrand has a say
+
+The orders in the table are promises made to smooth functions. The next plot applies Simpson's rule, unchanged, to four different integrands.
+
+![Simpson's rule converges with order four for a smooth function and with lower orders for a corner, an infinite slope and a jump](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/4_integration/resources/plots/integration_introduction_smoothness.svg)
+
+Only the smooth function gets the advertised order four. A corner reduces it to two, the infinite slope of $\sqrt x$ at $0$ to three halves, and a jump to one, with an error that also hops about depending on where the jump falls between grid points. A single bad point is enough.
+
+This suggests what to do about trouble. Split the interval at corners and jumps, so that each piece is smooth. Remove an endpoint singularity by a change of variable; for example, $x=u^2$ turns $\int_0^1\sqrt x\,dx$ into $\int_0^12u^2\,du$. Map an infinite interval onto a finite one, or cut it off where the remainder is negligible. Such preparation usually helps far more than a finer grid.
+
+One integrand does much better than promised: for a smooth periodic function over a full period, the humble trapezoidal rule converges faster than any power of $h$. Its note explains why.
+
+## Knowing the error without knowing the answer
+
+Refining the grid tells you how accurate you are. If the error behaves like $ch^p$, then halving $h$ divides it by $2^p$, and a little algebra gives
 
 $$
-\int_{1}^{2} x^2 dx \approx \frac{h}{3}
-(f(1) + 4\sum_{i=1}^{5} f(1 + 0.2i - 0.1) + 2\sum_{i=1}^{4} f(1 + 0.2i) + f(2))
+I-Q_{h/2}\approx\frac{Q_{h/2}-Q_h}{2^p-1},
 $$
 
-4. **Monte Carlo Integration:** This method uses random sampling to estimate the integral, which can be especially useful for higher-dimensional integrals. An example of this could be estimating the integral of a complex multi-variable function over a specific region.
+where $Q_h$ is the result with step $h$. In our example the trapezoidal rule gives $T_4=0.742984$ and $T_8=0.745866$. With $p=2$ the estimated error of $T_8$ is $(0.745866-0.742984)/3=0.000961$. The true error is $0.000959$.
 
-## Error estimation and convergence of numerical integration methods
-
-- Each of the methods for numerical integration has its own rate of convergence, which determines how quickly the numerical approximation approaches the exact value. For instance, the trapezoidal rule converges as $O(h^2)$, Simpson's rule converges as $O(h^4)$, etc., where $h$ is the step size.
-
-## A common grid and a concrete comparison
-
-Let $x_i=a+ih$, $h=(b-a)/n$, and let $I=\int_a^b f(x)\,dx$ denote the exact integral. A quadrature approximation $Q_n$ is a weighted sum of sampled values. The number of subintervals is $n$; endpoint-based rules usually sample $n+1$ grid points, while the midpoint rule samples $n$ interior points.
-
-| Rule | Samples for the composite rule | Smoothness for the usual error bound | Global error order |
-| --- | --- | --- | --- |
-| Midpoint | $n$ midpoints | Bounded continuous second derivative | $O(h^2)$ |
-| Trapezoidal | $n+1$ endpoints | Bounded continuous second derivative | $O(h^2)$ |
-| Simpson | $n+1$ endpoints, with even $n$ | Bounded continuous fourth derivative | $O(h^4)$ |
-| Monte Carlo | $N$ independent random points | Integrability for a law of large numbers; finite variance for a standard error | Root mean square error $O(N^{-1/2})$ |
-
-For the examples above, $I=\int_1^2x^2\,dx=7/3$. With $n=10$ and $h=0.1$, the midpoint rule gives $2.3325$, the trapezoidal rule gives $2.335$, and Simpson's rule gives $7/3$ exactly in exact arithmetic. The signed errors $I-Q_n$ are respectively $1/1200$, $-1/600$, and zero. This makes the shared example a direct comparison rather than three unrelated formulas.
-
-## Estimating error by refinement
-
-Suppose $Q_h=I+ch^p+o(h^p)$ on a sequence of uniform grids and that the leading asymptotic term dominates. Then
+A third grid checks the assumption itself. The ratio of successive changes should be near $2^p$, and here
 
 $$
-I-Q_{h/2}\approx\frac{Q_{h/2}-Q_h}{2^p-1}.
+\frac{T_4-T_2}{T_8-T_4}=\frac{0.742984-0.731370}{0.745866-0.742984}=4.03,
 $$
 
-Use $p=2$ for midpoint or trapezoidal quadrature and $p=4$ for Simpson's rule. This estimate requires the stated smoothness and does not certify accuracy when the grid misses a narrow peak, singularity, or oscillation. Split known discontinuities or singular points into separate intervals and use a method suited to each piece. If only fixed data are available, refinement may require a new measurement rather than another function call.
+as expected for order two. For Simpson's rule on $\sqrt x$ the same test with $n=4,8,16$ gives $2.83$ rather than $16$, a clear sign that something is not smooth.
 
-## Advantages of numerical integration
+No test of this kind is foolproof. If every sample misses a narrow peak, all the grids agree with each other and all are wrong. Plot the function first whenever you can.
 
-- Numerical integration can handle a wide range of functions, including ones where analytical integration is difficult or impossible.
-- These methods can also handle functions that are only known at certain discrete points, such as data obtained from experiments or observations.
+## Choosing a method
 
-## Limitations of numerical integration
+| What you have | What to use |
+| --- | --- |
+| A table of measurements | Trapezoidal rule; it copes with uneven spacing and does not amplify noise |
+| A smooth function you can evaluate anywhere | Simpson's rule, with a second grid to estimate the error |
+| A smooth periodic function over full periods | Trapezoidal rule |
+| A function that is infinite or undefined at an endpoint | Midpoint rule, preferably after a change of variable |
+| More than about four dimensions, or a complicated region | Monte Carlo |
 
-- Numerical integration is only an approximation and can introduce errors. The approximation is more accurate for a larger number of points, but it may require more computational resources.
-- The accuracy of the approximation also depends on the behavior of the function. If the function is rapidly changing, discontinuous, or noisy, the approximation may not be very accurate.
-- Numerical methods require the function to be known or evaluated at certain points. If the function is expensive to evaluate, or if it is only known at a few points, numerical integration may not be practical.
-- Different methods have different strengths and weaknesses. While Simpson's rule is generally more accurate than the Trapezoid Rule for smooth functions, it may perform worse for functions with discontinuities or sharp turns.
+For everyday work in one dimension, `scipy.integrate.quad` does more than any of these. It places its points more cleverly (Gaussian quadrature), refines where needed, and returns an error estimate. On $\int_0^1e^{-x^2}dx$ it uses $21$ evaluations and is right to about $15$ digits. The simple rules are still worth knowing, because they show what such a routine is doing, when to distrust it, and what to use when all you have is a table.

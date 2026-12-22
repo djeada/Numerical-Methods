@@ -14,7 +14,7 @@ def _build_difference_table(y_data: np.ndarray) -> np.ndarray:
     Returns an (n+1) x (n+1) array where entry [i][k] holds Δ^k y_i.
     """
     n = len(y_data) - 1
-    table = np.zeros((n + 1, n + 1))
+    table = np.zeros((n + 1, n + 1), dtype=y_data.dtype)
     table[:, 0] = y_data
     for k in range(1, n + 1):
         for i in range(n + 1 - k):
@@ -99,7 +99,14 @@ def gaussian_interpolation(
     Returns
     -------
     Interpolated value at *point*.
+
+    Raises
+    ------
+    ValueError
+        If the lengths differ, there are fewer than two points, the abscissae
+        are repeated or unequally spaced, or *point* lies outside them.
     """
+    x_data, y_data = np.asarray(x_data), np.asarray(y_data)
     if x_data.shape[0] != y_data.shape[0]:
         raise ValueError("X and Y vectors must have equal number of elements.")
     if x_data.shape[0] < 2:
@@ -110,16 +117,21 @@ def gaussian_interpolation(
         raise ValueError("Point is out of bounds.")
 
     n = len(x_data) - 1
-    h = float(x_data[1] - x_data[0])
+    # The nodes carry the rounding errors of the type they arrive in.
+    eps = np.finfo(np.result_type(x_data.dtype, np.float32)).eps
+    # Differences of small integer types wrap around, so convert before subtracting.
+    x_data = x_data.astype(float)
+    y_data = y_data.astype(np.result_type(y_data.dtype, float))
+    h = (x_data[-1] - x_data[0]) / n
 
     # Scale-relative tolerance: a fixed absolute tolerance would accept
     # arbitrarily uneven spacing whenever the nodes are tiny (e.g. ~1e-9).
-    diffs = np.diff(x_data.astype(float))
-    tol = 1e-9 * abs(h) + 8 * np.finfo(float).eps * np.max(np.abs(x_data))
+    diffs = np.diff(x_data)
+    tol = 1e-9 * abs(h) + 8 * eps * np.max(np.abs(x_data))
     if not np.all(np.abs(diffs - h) <= tol):
         raise ValueError("X data must be equally spaced for Gaussian interpolation.")
 
-    diff_table = _build_difference_table(y_data.astype(float))
+    diff_table = _build_difference_table(y_data)
 
     # Forward formula reaches full order with m = n//2.
     # Backward formula needs m = (n+1)//2 for odd n.

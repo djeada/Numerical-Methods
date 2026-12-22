@@ -1,90 +1,113 @@
 # Differentiation in Calculus
 
-Differentiation describes how a quantity changes as its input changes. The derivative gives a local rate of change and, geometrically, the slope of the tangent to the function's graph. It also supplies the linear term used to predict the effect of a small input change: $f(x+h)\approx f(x)+hf'(x)$. This connects derivatives to sensitivity, motion, and the local behavior of mathematical models. In numerical work, the derivative may have to be estimated from function evaluations or measured data rather than obtained symbolically. The discussion below connects the limit definition from calculus to finite difference formulas used in physics, engineering, economics, biology, and other applications.
+A derivative answers the question "how fast is this changing right now?" The speed of a car, the rate at which a drug leaves the blood, the direction in which a cost function falls most steeply: all are derivatives. Calculus gives rules for finding them when there is a formula to work on. Often there is none. There is a table of measurements, or a simulation that returns a number for each input but cannot be differentiated on paper.
 
-The derivative of a function at a given point represents the slope of the function at that particular point. Geometrically, this slope corresponds to the slope of the tangent line to the function's graph at that point. This concept is crucial in numerous applications, ranging from physics and engineering to economics and biology, where understanding the rate of change is essential for modeling and solving complex problems.
+Numerical differentiation handles those cases. It replaces the derivative by an ordinary slope between nearby points. This page compares the basic ways of doing that on one problem, shows what each costs, and points to the note that derives it.
 
-In many real-world applications, the exact mathematical function describing a system may not be known, or the function itself might be too complex to differentiate analytically. In such cases, numerical differentiation provides a practical alternative. It allows for the approximation of derivatives using discrete data points, making it possible to analyze and interpret functions that are derived from empirical data or are otherwise intractable for symbolic differentiation.
+## From a limit to a slope
 
-## Numerical differentiation
-
-Numerical differentiation is a computational method used to approximate the derivative of a function using finite differences. Unlike analytical differentiation, which provides exact expressions for derivatives, numerical differentiation relies on the function's values at a set of discrete points to estimate the derivative's value at those points or at intermediate points. This approach is particularly useful when dealing with data obtained from experiments, simulations, or situations where the function is defined only at specific intervals.
-
-By employing numerical differentiation, practitioners can estimate derivatives even when the underlying function is not explicitly known or is too complicated to differentiate symbolically. This capability is essential in fields such as numerical analysis, data science, engineering, and physics, where precise derivative information is necessary for modeling, optimization, and simulation tasks.
-
-## The classical definition
-
-The classical definition of the derivative of a function $f(x)$ at a point $x_0$ is given by the limit:
+The derivative of $f$ at $x$ is defined as
 
 $$
-f'(x_0) = \lim_{h \rightarrow 0} \frac{f(x_0 + h) - f(x_0)}{h}
+f'(x)=\lim_{h\to 0}\frac{f(x+h)-f(x)}{h},
 $$
 
-In this definition, $h$ is a nonzero increment to the $x$-coordinate, and the limit examines what happens as that increment tends to zero from either side. The derivative $f'(x_0)$ thus captures the instantaneous rate of change of the function $f$ at the point $x_0$. Geometrically, it signifies the slope of the tangent line to the graph of $f$ at $x_0$.
+provided the limit exists, is finite, and is the same from both sides. Geometrically it is the slope of the tangent to the graph. It also predicts the effect of a small change, $f(x+h)\approx f(x)+hf'(x)$, which is why derivatives appear wherever something is linearized.
 
-The derivative exists when this limit exists and is finite. Differentiability implies continuity at $x_0$, but continuity alone is insufficient, and derivatives of all orders are not required. The stronger smoothness assumptions used in finite-difference error estimates must be stated separately. Moreover, calculating this limit analytically requires knowledge of the function's exact form and its behavior in the vicinity of $x_0$. In practical scenarios where the function is derived from discrete data points or is inherently complex, numerical differentiation methods offer a feasible alternative to approximate derivatives without relying on symbolic expressions.
+A computer cannot let $h$ go to zero. It has to stop at some finite step, and once we accept that, there is a choice to make: which nearby points should the slope pass through?
 
-## Numerical methods for differentiation
+| Method | Formula | Error for small $h$ | Order |
+| --- | --- | --- | --: |
+| [Forward](https://github.com/djeada/Numerical-Methods/blob/master/notes/3_differentiation/forward_difference.md) | $\dfrac{f(x+h)-f(x)}{h}$ | $+\frac{h}{2}f''(x)$ | 1 |
+| [Backward](https://github.com/djeada/Numerical-Methods/blob/master/notes/3_differentiation/backward_difference.md) | $\dfrac{f(x)-f(x-h)}{h}$ | $-\frac{h}{2}f''(x)$ | 1 |
+| [Central](https://github.com/djeada/Numerical-Methods/blob/master/notes/3_differentiation/central_difference.md) | $\dfrac{f(x+h)-f(x-h)}{2h}$ | $+\frac{h^2}{6}f'''(x)$ | 2 |
 
-Numerical differentiation encompasses various methods designed to approximate the derivatives of functions using finite differences. These methods are essential tools in numerical analysis, enabling the estimation of derivatives when analytical approaches are impractical. The primary numerical differentiation methods include the forward difference method, backward difference method, and central difference method. Each method employs different strategies to utilize available data points for derivative approximation, balancing simplicity, accuracy, and computational efficiency.
+The *order* is the power of $h$ in the error. Halving the step divides a first-order error by about 2 and a second-order error by about 4. These error terms come from the [Taylor expansion](https://github.com/djeada/Numerical-Methods/blob/master/notes/3_differentiation/taylor_series.md) of $f$ around $x$, which is the tool behind everything in this chapter. They require $f$ to be smooth enough near $x$: two continuous derivatives for the one-sided formulas and three for the central one.
 
-### 1. Forward difference method
+## One problem, three answers
 
-The forward difference method is a straightforward approach to approximating the derivative of a function. It estimates the derivative at a point by considering the difference between the function's value at that point and its value at a subsequent point. Mathematically, it is expressed as:
-
-$$
-f'(x) \approx \frac{f(x + h) - f(x)}{h}
-$$
-
-This method relies on information from the current point and the next point in the sequence, making it suitable for applications where future data points are accessible or when data is processed in a forward sequence.
-
-### 2. Backward difference method
-
-In contrast to the forward difference method, the backward difference method approximates the derivative by considering the difference between the function's value at a point and its value at a preceding point. The mathematical representation of this method is:
+After a tablet is swallowed, suppose the concentration of a drug in the blood, in mg/l, follows
 
 $$
-f'(x) \approx \frac{f(x) - f(x - h)}{h}
+c(t)=10\,t\,e^{-t/2},
 $$
 
-This approach is particularly useful in scenarios where only past data points are available or when working with data that naturally flows in a backward direction.
-
-### 3. Central difference method
-
-The central difference method offers a more accurate approximation by averaging the forward and backward differences. This method takes into account information from both sides of the target point, enhancing the precision of the derivative estimate. It is mathematically represented as:
+with $t$ in hours. How fast is it rising after one hour? Because this example has a formula, we can compute the exact answer and use it as a referee:
 
 $$
-f'(x) \approx \frac{f(x + h) - f(x - h)}{2h}
+c'(t)=10e^{-t/2}\left(1-\frac t2\right),\qquad c'(1)=5e^{-1/2}=3.0327.
 $$
 
-By combining data points on both sides of the target point, the central difference method effectively cancels out lower-order error terms, resulting in a higher order of accuracy compared to the forward and backward methods.
+Now pretend that we only have three blood samples taken half an hour apart:
 
-## Comparing the formulas and their errors
+| $t$ (h) | $0.5$ | $1.0$ | $1.5$ |
+| --- | --: | --: | --: |
+| $c$ (mg/l) | $3.8940$ | $6.0653$ | $7.0855$ |
 
-Assume $h>0$ and the required derivatives are bounded near $x$. The basic stencils have the following properties in exact arithmetic:
+The three formulas with $h=0.5$ give
 
-| Formula | Samples | Leading approximation error | Typical boundary use |
-| --- | --- | --- | --- |
-| Forward | $x,x+h$ | $\tfrac h2 f''(x)+O(h^2)$ | Left endpoint |
-| Backward | $x-h,x$ | $-\tfrac h2 f''(x)+O(h^2)$ | Right endpoint |
-| Central | $x-h,x+h$ | $\tfrac{h^2}{6}f^{(3)}(x)+O(h^4)$ | Interior points |
+$$
+\begin{aligned}
+\text{backward:}\quad&\frac{6.0653-3.8940}{0.5}=4.3426,\\
+\text{forward:}\quad&\frac{7.0855-6.0653}{0.5}=2.0404,\\
+\text{central:}\quad&\frac{7.0855-3.8940}{1.0}=3.1915.
+\end{aligned}
+$$
 
-The final central expansion assumes enough smoothness for the $O(h^4)$ remainder; a bounded third derivative already gives the usual $O(h^2)$ accuracy. These formulas assume equally spaced samples. Irregularly spaced data require different weights, obtained, for example, by differentiating a local interpolating polynomial.
+![Backward, central and forward secants through the concentration curve at t = 1, compared with the tangent](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/3_differentiation/resources/plots/differentiation_three_secants.svg)
 
-If each sampled value has an absolute error at most $\delta$, the error contributed by those samples is bounded by $2\delta/h$ for a one-sided difference and $\delta/h$ for the central difference. Thus differentiation amplifies measurement noise as well as rounding errors. Reducing the spacing does not necessarily improve a derivative estimated from noisy observations; a local polynomial fit or smoothing step may be more useful.
+Compare each orange line with the dashed tangent. The curve is flattening out, so looking back sees a slope that is too steep and looking ahead sees one that is too shallow. The central line does not even pass through the point at $t=1$, yet its direction is much closer to the tangent. The two one-sided mistakes have opposite signs and nearly cancel.
 
-In a refinement study, halving $h$ should reduce the truncation-dominated error by about $2$ for a first-order method and $4$ for a second-order method. When errors stop decreasing at these rates, rounding, noise, insufficient smoothness, or boundaries may be controlling the result. See the [Taylor expansion](https://github.com/djeada/Numerical-Methods/blob/master/notes/3_differentiation/taylor_series.md) for the source of the error terms.
+Taking smaller steps confirms the orders in the table. The last two rows are improved formulas, derived in the notes on forward and central differences.
 
-## Advantages
+| Signed error at $t=1$ | $h=0.5$ | $h=0.25$ | $h=0.125$ | Last reduction |
+| --- | --: | --: | --: | --: |
+| Forward | $-0.9923$ | $-0.5308$ | $-0.2747$ | $1.93$ |
+| Backward | $+1.3100$ | $+0.6099$ | $+0.2944$ | $2.07$ |
+| Central | $+0.1588$ | $+0.0395$ | $+0.0099$ | $4.00$ |
+| Three-point forward | $-0.2442$ | $-0.0693$ | $-0.0185$ | $3.75$ |
+| Richardson | $-2.2\times10^{-4}$ | $-1.4\times10^{-5}$ | $-8.7\times10^{-7}$ | $16.0$ |
 
-- Numerical methods provide **versatility in handling complex functions**, enabling the approximation of derivatives for functions that are analytically challenging or impossible to differentiate.
-- These methods are highly **applicable to discrete data**, making them effective for analyzing empirical datasets obtained through experiments, observations, or simulations where the functional form is unknown.
-- **Computational efficiency** is a key advantage, as numerical differentiation can be implemented through algorithms capable of rapidly processing large datasets, which is particularly useful in real-time applications or when dealing with extensive data.
-- **Integration with numerical simulations** allows numerical differentiation to work directly alongside other numerical techniques, aiding in the modeling and analysis of complex systems.
+This table is also a debugging tool. If you halve $h$ and the error does not shrink by the expected factor, then either the code has a mistake, the function is not smooth, or something other than the step is controlling the error.
 
-## Limitations
+## The step cannot be too small
 
-- **Approximation errors** are unavoidable, as the accuracy of derivative estimates depends on the step size $h$ and the function’s behavior. While smaller step sizes reduce truncation errors, they can increase roundoff errors due to computational precision limits.
-- **Numerical instability** can occur with very small step sizes, where floating-point arithmetic limitations introduce significant inaccuracies, compromising the reliability of results.
-- **Sensitivity to function behavior** poses a challenge, as functions with rapid changes, discontinuities, or noise may yield inaccurate derivative approximations.
-- The method’s **data requirements** necessitate function evaluations at specific points, making it computationally expensive for functions that are costly to evaluate or for sparse datasets.
-- **Boundary issues** restrict certain methods, such as forward or backward difference techniques, from direct application at domain endpoints due to the lack of neighboring points on one side, requiring alternative approaches for such cases.
+That "something other" is usually rounding. When $h$ is tiny, the two function values agree in almost all their digits, and the subtraction leaves mostly noise, which is then divided by a tiny number. If each value of $f$ can be wrong by $\delta$, the slope can be wrong by $2\delta/h$ for a one-sided formula and $\delta/h$ for the central one.
+
+![Error against step for forward, three-point, central and Richardson formulas; each has a minimum at a different step](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/3_differentiation/resources/plots/differentiation_error_comparison.svg)
+
+Follow each colour from right to left. The straight descending parts are the formula's error, and they get steeper as the order rises. On the left all four methods climb the same ragged slope, which belongs to the arithmetic and not to any method. What the order buys is a lower turning point: the forward difference bottoms out near $10^{-8}$, the second-order formulas near $10^{-11}$, and Richardson's fourth-order formula reaches about $10^{-13}$. It gets there with a *larger* step, around $10^{-3}$.
+
+As a rule of thumb, in double precision with $x$, $f$ and its derivatives of size about one, use $h\approx10^{-8}$ for one-sided differences and $h\approx10^{-5}$ for central ones.
+
+## Measured data
+
+With real data the noise is far larger than rounding, and the same balance dominates everything. Sample the concentration every $0.1$ hours and add a random error of at most $0.05$ mg/l to each reading, less than one percent of the peak.
+
+![Derivative of noisy samples: scattered with a short step, smoother with a wide step or a local cubic fit](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/3_differentiation/resources/plots/differentiation_noisy_samples.svg)
+
+On the left, the central difference uses neighbouring samples and noise alone can move an estimate by $\delta/h=0.05/0.1=0.5$, on a curve whose lowest value is $-1.35$. Its typical (root-mean-square) error is $0.18$. In the middle, the same formula with $h=0.5$ skips over samples and brings that down to $0.080$. On the right, a cubic is fitted by least squares to each window of 15 consecutive samples and the cubic is differentiated, for an error of $0.043$. The fit wins because it averages 15 readings where a difference uses two.
+
+The lesson is that a noisy derivative is not repaired by a shorter step. Widen the step, or [fit a smooth curve](https://github.com/djeada/Numerical-Methods/blob/master/notes/6_regression/least_squares.md) and differentiate that.
+
+## Choosing a method
+
+| Situation | Reasonable choice |
+| --- | --- |
+| Samples on both sides of the point | Central difference |
+| Left end of a table, nothing earlier | Forward, or its three-point version |
+| Right end of a table, or live data | Backward, or its three-point version |
+| Unequal spacing | [Weighted three-point formula](https://github.com/djeada/Numerical-Methods/blob/master/notes/3_differentiation/central_difference.md) |
+| Smooth function, high accuracy needed | Richardson extrapolation |
+| Noisy data | Wider step, or a local fit |
+| Gradient in $n$ variables | Forward ($n+1$ evaluations) or central ($2n$) |
+
+If you own the source code of $f$, consider not using differences at all. Automatic differentiation applies the chain rule to each operation of the program and has no step size. Another trick works for functions that accept complex numbers: from $f(x+ih)=f(x)+ihf'(x)+O(h^2)$ we get
+
+$$
+f'(x)\approx\frac{\operatorname{Im}f(x+ih)}{h}.
+$$
+
+Nothing is subtracted, so $h$ can be absurdly small. With $h=10^{-20}$ it reproduces $c'(1)$ with an error of about $4\times10^{-16}$, the limit of double precision. Finite differences remain the tool for tables, for black-box programs, and for checking derivatives obtained some other way.
+
+No formula can supply a derivative that does not exist. At a corner or a jump every difference still returns a number, and nothing in that number warns you. Plot the data, try two or three step sizes, and trust the result only when they agree.

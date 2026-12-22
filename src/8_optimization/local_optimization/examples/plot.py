@@ -1,111 +1,64 @@
-import numpy as np
+"""How the step size shapes the path of gradient descent.
+
+The same elongated bowl is descended with a cautious, a good and an almost
+too long step. Run from any folder: python plot.py
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+import numpy as np
+
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[4] / "tools")]
+
+from implementation.local_optimization import gradient_descent_optimize
+from numviz import C, use_style
+
+CURVATURE = np.array([1.0, 12.0])  # f = (x^2 + 12 y^2) / 2
+START = np.array([9.0, 2.0])
 
 
-def gradient_descent(f, grad_f, x0, learning_rate=0.01, tol=1e-6, max_iterations=10000):
-    """
-    Minimize a function using gradient descent.
-
-    Parameters:
-        f (callable): Objective function.
-        grad_f (callable): Gradient of the objective function.
-        x0 (numpy.ndarray): Initial point.
-        learning_rate (float): Step size.
-        tol (float): Convergence tolerance on gradient norm.
-        max_iterations (int): Maximum number of iterations.
-
-    Returns:
-        path (list): List of points visited during optimization.
-    """
-    x = x0.copy()
-    path = [x.copy()]
-
-    for _ in range(max_iterations):
-        g = grad_f(x)
-        if np.linalg.norm(g) < tol:
-            break
-        x = x - learning_rate * g
-        path.append(x.copy())
-
-    return path
+def f(p):
+    return 0.5 * np.sum(CURVATURE * p**2)
 
 
-def newton_method_optimize(f, grad_f, hess_f, x0, tol=1e-8, max_iterations=100):
-    """
-    Minimize a function using Newton's method.
+def descend(step):
+    """All iterates; the solver evaluates the gradient once at each of them."""
+    path = []
 
-    Parameters:
-        f (callable): Objective function.
-        grad_f (callable): Gradient of the objective function.
-        hess_f (callable): Hessian of the objective function.
-        x0 (numpy.ndarray): Initial point.
-        tol (float): Convergence tolerance on gradient norm.
-        max_iterations (int): Maximum number of iterations.
+    def grad(p):
+        path.append(p.copy())
+        return CURVATURE * p
 
-    Returns:
-        path (list): List of points visited during optimization.
-    """
-    x = x0.copy()
-    path = [x.copy()]
+    gradient_descent_optimize(f, grad, START, learning_rate=step, tol=1e-3)
+    return np.array(path)
 
-    for _ in range(max_iterations):
-        g = grad_f(x)
-        if np.linalg.norm(g) < tol:
-            break
-        H = hess_f(x)
-        step = np.linalg.solve(H, g)
-        x = x - step
-        path.append(x.copy())
 
-    return path
+def main():
+    use_style()
+    x, y = np.meshgrid(np.linspace(-3, 10, 200), np.linspace(-2.6, 2.6, 200))
+    z = 0.5 * (CURVATURE[0] * x**2 + CURVATURE[1] * y**2)
+    limit = 2 / CURVATURE.max()
+    cases = (
+        (0.1 * limit, "Short: safe but slow", C.aqua),
+        (2 / CURVATURE.sum(), "Best fixed step", C.orange),
+        (0.98 * limit, "Almost too long: zigzag", C.red),
+    )
+    fig, axes = plt.subplots(3, 1, figsize=(7.6, 8.6), sharex=True)
+    for ax, (step, title, color) in zip(axes, cases):
+        path = descend(step)
+        print(f"step {step:.4f} ({step / limit:.2f} of the limit): {len(path) - 1} iterations")
+        ax.contour(x, y, z, levels=[1, 4, 10, 20, 35, 55], colors=C.light, linewidths=1)
+        ax.plot(*path.T, "o-", color=color, ms=4, lw=1.3)
+        ax.plot(0, 0, "*", color=C.ink, ms=13)
+        ax.set(ylabel="y", ylim=(-2.6, 2.6), title=f"{title} (step {step:.3f}, {len(path) - 1} iterations)")
+        ax.grid(False)
+    axes[-1].set_xlabel("x")
+    fig.tight_layout()
+    plt.show()
 
 
 if __name__ == "__main__":
-    # Quadratic function: f(x, y) = 5x^2 + y^2
-    def f(x):
-        return 5 * x[0] ** 2 + x[1] ** 2
-
-    def grad_f(x):
-        return np.array([10 * x[0], 2 * x[1]])
-
-    def hess_f(x):
-        return np.array([[10.0, 0.0], [0.0, 2.0]])
-
-    x0 = np.array([3.0, 4.0])
-
-    path_gd = np.array(gradient_descent(f, grad_f, x0, learning_rate=0.08))
-    path_nm = np.array(newton_method_optimize(f, grad_f, hess_f, x0))
-
-    print(f"Gradient Descent: {len(path_gd) - 1} iterations -> ({path_gd[-1][0]:.6f}, {path_gd[-1][1]:.6f})")
-    print(f"Newton's Method:  {len(path_nm) - 1} iterations -> ({path_nm[-1][0]:.6f}, {path_nm[-1][1]:.6f})")
-
-    # Create contour plot
-    x_range = np.linspace(-4, 4, 200)
-    y_range = np.linspace(-5, 5, 200)
-    X, Y = np.meshgrid(x_range, y_range)
-    Z = 5 * X ** 2 + Y ** 2
-
-    fig, ax = plt.subplots(figsize=(8, 6))
-    contour = ax.contour(X, Y, Z, levels=20, cmap="viridis", alpha=0.7)
-    ax.clabel(contour, inline=True, fontsize=8)
-
-    # Plot both paths
-    ax.plot(
-        path_gd[:, 0], path_gd[:, 1], "b.-",
-        markersize=5, linewidth=1.5, label=f"Gradient Descent ({len(path_gd) - 1} iters)",
-    )
-    ax.plot(
-        path_nm[:, 0], path_nm[:, 1], "r.-",
-        markersize=8, linewidth=2, label=f"Newton's Method ({len(path_nm) - 1} iters)",
-    )
-
-    ax.plot(x0[0], x0[1], "go", markersize=12, zorder=5, label="Start")
-    ax.plot(0, 0, "k*", markersize=15, zorder=5, label="Minimum")
-
-    ax.set_xlabel("$x$", fontsize=14)
-    ax.set_ylabel("$y$", fontsize=14)
-    ax.set_title("Gradient Descent vs Newton's Method on $f(x,y) = 5x^2 + y^2$", fontsize=14)
-    ax.legend(fontsize=10)
-    ax.grid(True, alpha=0.3)
-    plt.tight_layout()
-    plt.show()
+    main()

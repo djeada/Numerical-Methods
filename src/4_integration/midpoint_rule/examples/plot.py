@@ -1,57 +1,55 @@
-import numpy as np
+"""The midpoint rule in two dimensions: a hill replaced by flat-topped blocks.
+
+Each square cell gets the height of the hill at its centre, and the volume of
+the blocks approximates the volume under the hill. Four blocks per side are
+within 2.5 percent, and ten are within half a percent.
+
+Run: python plot.py
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+import numpy as np
+from scipy.special import erf
+
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[4] / "tools")]
+from implementation.midpoint_rule import midpoint_rule_multidim
+from numviz import BLUES, C, use_style
 
 
-def midpoint_rule(f, a, b, n):
-    """
-    Approximate the integral of f from a to b using the midpoint rule.
+def hill(p):
+    """Height at the points p, one row (x, y) per point."""
+    return np.exp(-np.sum(p**2, axis=-1))
 
-    Parameters:
-        f (callable): Function to integrate.
-        a (float): Lower bound.
-        b (float): Upper bound.
-        n (int): Number of subintervals.
 
-    Returns:
-        float: Approximate integral.
-    """
-    h = (b - a) / n
-    midpoints = a + h * (np.arange(n) + 0.5)
-    return h * np.sum(f(midpoints))
+def main():
+    use_style()
+    bounds = [(-1, 2), (-1, 2)]
+    exact = (np.sqrt(np.pi) / 2 * (erf(2) + erf(1))) ** 2
+
+    s = np.linspace(-1, 2, 200)
+    smooth = hill(np.stack(np.meshgrid(s, s), axis=-1))
+    fig, axes = plt.subplots(1, 3, figsize=(12.5, 4.2), layout="constrained", sharey=True)
+    image = axes[0].pcolormesh(s, s, smooth, cmap=BLUES, vmin=0, vmax=1)
+    axes[0].set(title=f"The hill: volume {exact:.4f}", ylabel="y")
+    for ax, n in zip(axes[1:], (4, 10)):
+        edges = np.linspace(-1, 2, n + 1)
+        centres = (edges[1:] + edges[:-1]) / 2
+        cx, cy = np.meshgrid(centres, centres)
+        ax.pcolormesh(edges, edges, hill(np.stack([cx, cy], axis=-1)), cmap=BLUES, vmin=0, vmax=1)
+        ax.plot(cx.ravel(), cy.ravel(), "o", ms=3.5, color=C.orange)
+        volume = midpoint_rule_multidim(hill, bounds, n)
+        ax.set_title(f"{n} x {n} blocks: {volume:.4f}")
+        print(f"{n:2d} x {n:2d} blocks: volume {volume:.6f}, error {exact - volume:+.6f}")
+    for ax in axes:
+        ax.set(xlabel="x", aspect="equal", xticks=range(-1, 3), yticks=range(-1, 3))
+        ax.grid(False)
+    fig.colorbar(image, ax=axes, label="height")
+    plt.show()
 
 
 if __name__ == "__main__":
-    def f(x):
-        return x * np.sin(x)
-
-    a = 0
-    b = np.pi
-    n = 20
-
-    result = midpoint_rule(f, a, b, n)
-    print(f"Midpoint rule result: {result:.10f}")
-    print(f"Exact value: {np.pi:.10f}")
-
-    # Plot function and midpoint rectangles
-    x = np.linspace(a - 0.5, b + 0.5, 500)
-    y = f(x)
-
-    fig, ax = plt.subplots(figsize=(8, 6))
-    ax.plot(x, y, "blue", linewidth=2)
-    ax.set_ylim(bottom=0)
-
-    dx = (b - a) / n
-    for i in range(n):
-        xi = a + i * dx
-        mid = xi + dx / 2
-        xs = [xi, xi, xi + dx, xi + dx]
-        ys = [0, f(mid), f(mid), 0]
-        ax.fill(xs, ys, "lightgray", edgecolor="black")
-
-    ax.set_xlabel("x")
-    ax.set_ylabel("f(x)")
-    ax.set_title("Midpoint Rule")
-    ax.legend(["f(x) = x*sin(x)"])
-    ax.grid(True)
-    plt.tight_layout()
-    plt.show()
+    main()

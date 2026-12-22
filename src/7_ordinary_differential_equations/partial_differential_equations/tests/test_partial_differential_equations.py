@@ -356,3 +356,77 @@ def test_wave_initial_velocity_non_multiple():
     expected = np.sin(np.pi * t_end) / np.pi * np.sin(np.pi * x)
     assert t[-1] == t_end
     assert np.max(np.abs(u[-1] - expected)) < 1e-4
+
+
+def _hot_side(size):
+    return lambda X, Y: np.where((Y == 1) & (X > 0) & (X < 1), size, 0.0)
+
+
+def test_laplace_2d_not_converged_is_an_error():
+    # After 50 sweeps the centre is at 2.2 instead of 25.
+    with pytest.raises(ValueError, match="50 sweeps"):
+        laplace_equation_2d(31, 31, (0, 1), (0, 1), _hot_side(100.0), max_iter=50)
+
+
+@pytest.mark.parametrize("size", [1e-8, 1.0, 1e10])
+def test_laplace_2d_tolerance_follows_the_boundary_values(size):
+    _, _, u = laplace_equation_2d(11, 11, (0, 1), (0, 1), _hot_side(size))
+    assert u[5, 5] / size == pytest.approx(0.25, abs=1e-4)
+
+
+def test_laplace_2d_constant_bc():
+    _, _, u = laplace_equation_2d(5, 5, (0, 1), (0, 1), lambda X, Y: 3.0)
+    assert np.allclose(u, 3.0)
+
+
+def test_laplace_2d_non_finite_bc():
+    with pytest.raises(ValueError, match="finite"):
+        laplace_equation_2d(5, 5, (0, 1), (0, 1), lambda X, Y: np.where(X > 0.4, np.nan, X))
+
+
+def test_uneven_grid_is_an_error():
+    x = np.linspace(0, 1, 21) ** 2
+    u0 = np.sin(np.pi * x)
+    for solve in (heat_equation_explicit, heat_equation_implicit):
+        with pytest.raises(ValueError, match="equally spaced"):
+            solve(u0, x, 1e-5, 1e-6, 1.0)
+    with pytest.raises(ValueError, match="equally spaced"):
+        wave_equation_explicit(u0, 0 * x, x, 0.01, 0.001, 1.0)
+
+
+def test_wave_descending_grid_respects_cfl():
+    x = np.linspace(1, 0, 21)
+    with pytest.raises(ValueError, match="CFL"):
+        wave_equation_explicit(np.sin(np.pi * x), 0 * x, x, 1.0, 0.2, 1.0)
+
+
+def test_stability_limits_tolerate_rounding():
+    for cells in range(3, 60):
+        x = np.linspace(0, 1, cells + 1)
+        dt = 0.5 / cells**2
+        heat_equation_explicit(0 * x, x, dt, dt, 1.0)
+        wave_equation_explicit(0 * x, 0 * x, x, 1 / cells, 1 / cells, 1.0)
+
+
+def test_heat_implicit_matches_dense_solve():
+    x = np.linspace(0, 2, 12)
+    u0 = x**2
+    t, _, u = heat_equation_implicit(u0, x, 0.1, 0.03, 0.7, bc_left=1.0, bc_right=4.0)
+    v = u0.copy()
+    for step in np.diff(t):
+        r = 0.7 * step / (x[1] - x[0]) ** 2
+        A = np.eye(12)
+        for j in range(1, 11):
+            A[j, j - 1 : j + 2] = -r, 1 + 2 * r, -r
+        v[0], v[-1] = 1.0, 4.0
+        v = np.linalg.solve(A, v)
+    assert np.allclose(u[-1], v, rtol=1e-12)
+
+
+def test_heat_implicit_short_last_step_on_a_tiny_time_scale():
+    # Steps far below 1e-15 must not be mistaken for each other.
+    x = np.linspace(0, 1, 21)
+    u0 = np.sin(np.pi * x)
+    _, _, u = heat_equation_implicit(u0, x, 0.24, 0.1, 1.0)
+    _, _, tiny = heat_equation_implicit(u0, x * 1e-8, 0.24e-16, 0.1e-16, 1.0)
+    assert np.allclose(tiny, u, rtol=1e-9)

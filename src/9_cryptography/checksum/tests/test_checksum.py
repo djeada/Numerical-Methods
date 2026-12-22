@@ -2,6 +2,9 @@
 Tests for checksum algorithms — Luhn, CRC-32, Fletcher-16, and Adler-32.
 """
 
+import random
+import zlib
+
 import pytest
 
 from ..implementation.checksum import (
@@ -194,3 +197,32 @@ def test_adler32_abc():
 def test_adler32_type_error():
     with pytest.raises(TypeError, match="Expected bytes"):
         adler32(123)  # type: ignore[arg-type]
+
+
+# ---------------------------------------------------------------------------
+# Comparison with zlib and other input
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("text", ["\u0661\u0662", "1\u00b2", "\uff11\uff12"])
+def test_luhn_accepts_ascii_digits_only(text):
+    # Arabic-Indic digits, a superscript two and full-width digits all pass
+    # str.isdigit().
+    with pytest.raises(ValueError, match="only digits"):
+        luhn_checksum(text)
+    with pytest.raises(ValueError, match="only digits"):
+        luhn_validate(text)
+
+
+def test_crc32_and_adler32_agree_with_zlib():
+    rng = random.Random(0)
+    messages = [rng.randbytes(n) for n in range(0, 300, 7)] + [b"\xff" * 20000]
+    for message in messages:
+        assert crc32(message) == zlib.crc32(message)
+        assert adler32(message) == zlib.adler32(message)
+
+
+def test_fletcher16_published_vectors():
+    assert fletcher16(b"abcde") == 0xC8F0
+    assert fletcher16(b"abcdef") == 0x2057
+    assert fletcher16(b"abcdefgh") == 0x0627

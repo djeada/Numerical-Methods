@@ -243,3 +243,36 @@ def test_cross_validate_methods_validation():
         cross_validate_methods(x, x, m, n_folds=1)
     with pytest.raises(ValueError):
         polynomial_fit_predict(-1)
+
+
+def test_compute_metrics_unsigned_integers():
+    m = compute_metrics(
+        np.array([1, 2, 3], dtype=np.uint8), np.array([2, 2, 2], dtype=np.uint8)
+    )
+    assert m["max_error"] == 1 and np.isclose(m["mae"], 2 / 3)
+
+
+def test_compute_metrics_constant_target_with_rounding():
+    # The mean of three times 0.1 is not exactly 0.1.
+    y = np.full(3, 0.1)
+    assert compute_metrics(y, y * 1.000001)["r_squared"] == 0.0
+    assert compute_metrics(y, y + 1e-17)["r_squared"] == 1.0
+
+
+def test_rank_methods_puts_nan_last():
+    results = {"a": {"rmse": np.nan, "r_squared": np.nan}}
+    results["b"] = {"rmse": 1.0, "r_squared": 0.5}
+    results["c"] = {"rmse": 0.5, "r_squared": 0.9}
+    for metric in ("rmse", "r_squared"):
+        assert [name for name, _ in rank_methods(results, metric)] == ["c", "b", "a"]
+
+
+@pytest.mark.filterwarnings("error")
+def test_polynomial_fit_predict_needs_enough_training_points():
+    x = np.arange(6.0)
+    # Five folds of six points leave as few as four points to train on.
+    with pytest.raises(ValueError, match="Lower the degree"):
+        cross_validate_methods(x, x, {"p": polynomial_fit_predict(5)})
+    years = np.arange(2000, 2020)
+    predicted = polynomial_fit_predict(6)(years, (years - 2000.0) ** 2, np.array([2005]))
+    assert np.isclose(predicted[0], 25)

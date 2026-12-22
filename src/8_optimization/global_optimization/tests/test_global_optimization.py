@@ -107,3 +107,93 @@ def test_ga_shifted_minimum():
         f, [(0, 6), (-5, 0)], pop_size=50, n_generations=200, seed=42
     )
     assert best_f < 1.0
+
+
+# Defaults, scales and unusable input
+
+
+def shifted_rastrigin(x):
+    return rastrigin(x - np.array([1.7, -2.3]))
+
+
+BOX = [(-5.12, 5.12)] * 2
+
+
+def test_sa_default_start_is_random():
+    # The centre of the box would solve every centred test function for free
+    values = [simulated_annealing(rastrigin, BOX, max_iterations=0, seed=s)[1] for s in range(5)]
+    assert min(values) > 1.0 and len(set(values)) == 5
+
+
+@pytest.mark.parametrize("budget", [500, 5000])
+def test_sa_default_cooling_spans_the_budget(budget):
+    # From T0 to T0 / 1000 in exactly max_iterations proposals
+    start = dict(x0=np.array([-4.0, 4.0]), T0=10, sigma=0.5, max_iterations=budget, seed=0)
+    default = simulated_annealing(shifted_rastrigin, BOX, **start)
+    explicit = simulated_annealing(
+        shifted_rastrigin, BOX, cooling_rate=0.001 ** (1 / budget), **start
+    )
+    assert np.array_equal(default[0], explicit[0]) and default[1] == explicit[1]
+
+
+@pytest.mark.parametrize("f_scale, x_scale", [(1024.0, 1.0), (1.0, 128.0), (2.0**-20, 2.0**-7)])
+def test_sa_defaults_follow_the_units(f_scale, x_scale):
+    x, fx = simulated_annealing(shifted_rastrigin, BOX, max_iterations=1000, seed=1)
+    y, fy = simulated_annealing(
+        lambda x: f_scale * shifted_rastrigin(x / x_scale),
+        [(x_scale * lo, x_scale * hi) for lo, hi in BOX],
+        max_iterations=1000,
+        seed=1,
+    )
+    assert np.allclose(y, x_scale * x) and np.isclose(fy, f_scale * fx)
+
+
+def test_sa_defaults_solve_shifted_rastrigin():
+    wins = [
+        simulated_annealing(shifted_rastrigin, BOX, max_iterations=2000, seed=s)[1] < 0.5
+        for s in range(20)
+    ]
+    assert np.mean(wins) >= 0.7
+
+
+def test_sa_input_checks():
+    with pytest.raises(ValueError, match="inside the bounds"):
+        simulated_annealing(sphere, [(-1, 1)], x0=np.array([3.0]), seed=0)
+    with pytest.raises(ValueError, match="cooling_rate"):
+        simulated_annealing(sphere, [(-1, 1)], cooling_rate=1.5, seed=0)
+    x, _ = simulated_annealing(sphere, [(-5, 5)] * 2, x0=[1, 2], seed=0)
+    assert np.all(np.abs(x) < 0.1)
+
+
+@pytest.mark.parametrize("solve", [grid_search, simulated_annealing, genetic_algorithm])
+def test_nan_is_never_the_best_value(solve):
+    def f(x):
+        return np.nan if x[0] < 0 else (x[0] - 1) ** 2
+
+    kwargs = {"n_points": 41} if solve is grid_search else {"seed": 0}
+    x, fx = solve(f, [(-5, 5)], **kwargs)
+    assert abs(x[0] - 1) < 0.1 and fx < 0.01
+    with pytest.raises(ValueError, match="not finite"):
+        solve(lambda x: np.nan, [(-5, 5)], **kwargs)
+
+
+@pytest.mark.parametrize("solve", [grid_search, simulated_annealing, genetic_algorithm])
+def test_reversed_bounds_raise(solve):
+    with pytest.raises(ValueError, match="lower, upper"):
+        solve(sphere, [(5, -5)])
+
+
+def test_too_few_points_or_individuals_raise():
+    with pytest.raises(ValueError, match="n_points"):
+        grid_search(sphere, [(-5, 5)], n_points=1)
+    with pytest.raises(ValueError, match="pop_size"):
+        genetic_algorithm(sphere, [(-5, 5)], pop_size=1)
+
+
+def test_grid_search_does_not_store_the_grid():
+    tracemalloc = pytest.importorskip("tracemalloc")
+    tracemalloc.start()
+    grid_search(lambda x: x[0], [(0, 1)] * 5, n_points=8)  # 32,768 points
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert peak < 200_000

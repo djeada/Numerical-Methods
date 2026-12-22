@@ -1,382 +1,167 @@
 # LU Decomposition
 
-LU decomposition, or LU factorization, stores Gaussian elimination as a product of triangular matrices. In the unpivoted form, $A=LU$, where $L$ is lower triangular and $U$ is upper triangular; with row pivoting, the convention used here is $PA=LU$. The factors support linear-system solves, determinant calculations, and inverse calculations without repeating elimination from the beginning. To solve $A\mathbf x=\mathbf b$, first solve a lower-triangular system for an intermediate vector and then an upper-triangular system for $\mathbf x$. These substitution steps are inexpensive compared with the initial factorization, so retaining the factors is especially useful when the same matrix is paired with several right-hand sides.
+Gaussian elimination spends nearly all its effort on the matrix and very little on the right-hand side. If the same matrix returns tomorrow with a different right-hand side, repeating the elimination would redo exactly the same work. LU decomposition avoids this by writing the elimination down. It splits the matrix into two triangles,
 
-![Lower- and upper-triangular factors in an LU decomposition](https://github.com/user-attachments/assets/bff6e465-54b0-49b6-b53e-c8061217bf9b)
-
-## Mathematical formulation
-
-Consider a square $n \times n$ matrix $A$:
-
-$$
-A = \begin{bmatrix}
-a_{11} & a_{12} & a_{13} & \cdots & a_{1n} \\
-a_{21} & a_{22} & a_{23} & \cdots & a_{2n} \\
-a_{31} & a_{32} & a_{33} & \cdots & a_{3n} \\
-\vdots & \vdots & \vdots & \ddots & \vdots \\
-a_{n1} & a_{n2} & a_{n3} & \cdots & a_{nn}
-\end{bmatrix}
-$$
-
-The LU decomposition expresses $A$ as:
-
-$$
-A = LU
-$$
-
-where
-
-$$
-L = \begin{bmatrix}
-1 & 0 & 0 & \cdots & 0 \\
-l_{21} & 1 & 0 & \cdots & 0 \\
-l_{31} & l_{32} & 1 & \cdots & 0 \\
-\vdots & \vdots & \vdots & \ddots & \vdots \\
-l_{n1} & l_{n2} & l_{n3} & \cdots & 1
-\end{bmatrix}
-$$
-
-$$
-U = \begin{bmatrix}
-u_{11} & u_{12} & u_{13} & \cdots & u_{1n} \\
-0 & u_{22} & u_{23} & \cdots & u_{2n} \\
-0 & 0 & u_{33} & \cdots & u_{3n} \\
-\vdots & \vdots & \vdots & \ddots & \vdots \\
-0 & 0 & 0 & \cdots & u_{nn}
-\end{bmatrix}
-$$
-
-Here, $L$ is lower-triangular with ones on the diagonal, and $U$ is upper-triangular. The factorization is not always guaranteed to exist unless certain conditions are met (e.g., all leading principal minors of $A$ being nonzero when no pivoting is used; with partial pivoting, a factorization $PA = LU$ exists for every nonsingular $A$).
-
-The formulas below use the Doolittle convention, which fixes every diagonal entry of $L$ to one. Specifying that diagonal removes a scaling ambiguity between the two triangular factors and makes the stored elimination multipliers easier to interpret.
-
-## Derivation
-
-The derivation of the LU decomposition closely follows the steps of Gaussian elimination. Gaussian elimination transforms the matrix $A$ into an upper-triangular matrix by adding multiples of one row to another. These multipliers can be stored in the entries of a lower-triangular matrix $L$.
-
-Starting from:
-
-$$
-A\mathbf{x} = \mathbf{b}
-$$
-
-we write $A = LU$. Substitute to get:
-
-$$
-(LU)\mathbf{x} = \mathbf{b}
-$$
-
-Introducing an intermediate vector $\mathbf{c}$:
-
-$$
-U\mathbf{x} = \mathbf{c} \implies L\mathbf{c} = \mathbf{b}
-$$
-
-Since $L$ is lower-triangular and nonsingular (with ones on its diagonal), we can quickly solve for $\mathbf{c}$ using forward substitution. Once $\mathbf{c}$ is known, we solve the upper-triangular system $U\mathbf{x} = \mathbf{c}$ via backward substitution.
-
-The process of determining $L$ and $U$ essentially mimics the elimination steps:
-
-I. Use the first row of $A$ to eliminate entries below $a_{11}$.
-
-II. Store these elimination factors in $L$.
-
-III. After the first column is dealt with, the submatrix of $A$ (excluding the first row and column) is similarly factorized.
-
-IV. This process continues recursively until $A$ is fully decomposed into $L$ and $U$.
-
-### Recovering the factor formulas
-
-The $(i,j)$ entry of $A=LU$ is $a_{ij}=\sum_k l_{ik}u_{kj}$. Triangularity removes most terms. For $i\leq j$, only $k\leq i$ remain, and $l_{ii}=1$, giving
-
-$$
-a_{ij}=\sum_{k=1}^{i-1}l_{ik}u_{kj}+u_{ij}.
-$$
-
-Solving this identity for $u_{ij}$ gives the upper-row formula below. For $j>i$, the $(j,i)$ entry similarly satisfies
-
-$$
-a_{ji}=\sum_{k=1}^{i-1}l_{jk}u_{ki}+l_{ji}u_{ii},
-$$
-
-which gives the lower-column formula after division by $u_{ii}$. These identities explain why earlier columns must be available before later columns are computed.
-
-Row swaps change the factorization to $PA=LU$. The same permutation must act on $\mathbf{b}$, and a later swap must also exchange the previously stored multipliers in the relevant rows of $L$. Mixing the conventions $PA=LU$ and $A=PLU$ is a common source of incorrect solves; follow the convention returned by the implementation.
-
-Dense factorization costs $O(n^3)$ once, followed by $O(n^2)$ for each new right-hand side. Reusing the factors therefore avoids repeating elimination and usually avoids the extra work of forming an explicit inverse. In the example below, exact arithmetic gives $(x_1,x_2,x_3)=(-5/23,29/69,-1/23)$, which can be substituted into the original equations to verify the rounded results.
-
-## Algorithm steps
-
-Given an $n \times n$ matrix $A$, the LU decomposition algorithm without pivoting can be described as follows:
-
-**Step 1: Initialization.**
-
-Set $L = I$ (the $n \times n$ identity matrix) and $U = 0$ (the $n \times n$ zero matrix).
-
-**Step 2: Main loop.** (for $i = 1$ to $n$):
-
-Compute the diagonal and upper elements of $U$:
-
-For $j = i$ to $n$:
-
-$$
-u_{ij} = a_{ij} - \sum_{k=1}^{i-1} l_{ik} u_{kj}.
-$$
-
-Compute the lower elements of $L$:
-
-For $j = i+1$ to $n$:
-
 $$
-l_{j i} = \frac{1}{u_{ii}}\left(a_{j i} - \sum_{k=1}^{i-1} l_{jk} u_{k i}\right).
+A=LU,
 $$
 
-III. After these loops complete, $A = LU$ is obtained.
+where $U$ is the upper triangle that elimination produces and $L$ is a lower triangle that records how it was produced. Once the triangles are stored, any new right-hand side costs only two quick substitutions.
 
-**Step 4: Solving $A\mathbf{x} = \mathbf{b}$.**
+This situation is common. A bridge is one stiffness matrix tested under many loads. A heat simulation may solve with the same matrix at every time step. Newton-type methods often keep a matrix for several iterations.
 
-Forward substitution for $L\mathbf{c} = \mathbf{b}$:
+## Where L comes from
 
-For $i = 1$ to $n$:
+Recall one step of [Gaussian elimination](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/gaussian_elimination.md): to clear an entry below pivot $k$, subtract $m_{ik}$ times row $k$ from row $i$. When row $k$ is used as a pivot row it is already finished, so it is row $k$ of $U$. Following row $i$ through the whole process therefore gives
 
 $$
-c_i = b_i - \sum_{k=1}^{i-1} l_{ik} c_{k}.
+(\text{row } i\text{ of }U)=(\text{row } i\text{ of }A)-\sum_{k<i}m_{ik}\,(\text{row } k\text{ of }U).
 $$
 
-Backward substitution for $U\mathbf{x} = \mathbf{c}$:
+Now move the sum to the other side:
 
-For $i = n$ down to $1$:
-
-$$
-x_i = \frac{c_i - \sum_{k=i+1}^{n} u_{ik}x_{k}}{u_{ii}}.
-$$
-
-**Step 5: Partial pivoting (what the implementation does).**
-
-The steps above assume every pivot $u_{ii}$ is nonzero. The implementation instead performs partial pivoting: at step $i$ it swaps row $i$ with the row $p \geq i$ whose entry in column $i$ has the largest absolute value, recording the swap in a permutation matrix $P$ (and in the already computed columns of $L$), and then eliminates as before. The result is the factorization
-
 $$
-PA = LU,
+(\text{row } i\text{ of }A)=\sum_{k<i}m_{ik}\,(\text{row } k\text{ of }U)+1\cdot(\text{row } i\text{ of }U).
 $$
-
-with $L$ unit lower-triangular, $U$ upper-triangular and $P$ a permutation matrix, returned as `(P, L, U)`. If the largest available pivot is not larger than $n\,\varepsilon_{\text{mach}}\max_{ij}|a_{ij}|$ the matrix is treated as singular and an error is raised.
 
-Solving $A\mathbf{x}=\mathbf{b}$ then reads $PA\mathbf{x} = P\mathbf{b}$, so forward substitution is applied to $P\mathbf{b}$:
+The right-hand side is a combination of the rows of $U$, and that is precisely what a matrix product does. The weights form row $i$ of a matrix $L$ with the multipliers below the diagonal, ones on it, and zeros above it. So $A=LU$, and $L$ needed no extra computation: it is simply the list of multipliers we would otherwise have thrown away.
 
-$$
-L\mathbf{c} = P\mathbf{b}, \qquad U\mathbf{x} = \mathbf{c}.
-$$
+Fixing the diagonal of $L$ to one is called the *Doolittle* convention. Without some such rule the factors would not be unique, since a scale factor could be moved from one triangle to the other.
 
-The determinant follows from $\det(P)\det(A) = \det(L)\det(U)$. Since $\det(L)=1$ and $\det(P) = (-1)^s$ where $s$ is the number of row swaps,
+Reading $A=LU$ one entry at a time gives explicit formulas. In $a_{ij}=\sum_k l_{ik}u_{kj}$ the triangular zeros remove every term with $k>\min(i,j)$, and what remains can be solved for the last unknown:
 
 $$
-\det(A) = (-1)^{s}\prod_{i=1}^{n} u_{ii}.
+u_{ij}=a_{ij}-\sum_{k=1}^{i-1}l_{ik}u_{kj}\quad(j\ge i),\qquad
+l_{ij}=\frac{1}{u_{jj}}\left(a_{ij}-\sum_{k=1}^{j-1}l_{ik}u_{kj}\right)\quad(i>j).
 $$
-
-(Without pivoting, $s=0$ and this reduces to $\det(A)=\prod u_{ii}$.)
 
-## Example
+## Solving with the factors
 
-The example below is worked without pivoting (so $P = I$) to keep the arithmetic simple. The implementation, with partial pivoting, would first swap rows 1 and 2 (the entry $3$ is the largest in the first column) and so produce a different, equally valid factorization $PA = LU$; the solution $\mathbf{x}$ is the same.
+Insert $A=LU$ into $A\mathbf{x}=\mathbf{b}$ and give the inner product a name, $\mathbf{c}=U\mathbf{x}$. One hard system becomes two easy ones:
 
-Consider the system of equations:
-
 $$
-\begin{aligned}
-  2x + 3y - 4z &= 1, \\
-  3x - 3y + 2z &= -2, \\
-  -2x + 6y - z &= 3.
-\end{aligned}
+L\mathbf{c}=\mathbf{b},\qquad U\mathbf{x}=\mathbf{c}.
 $$
-
-In matrix form:
 
-$$
-A = \begin{bmatrix}
-2 & 3 & -4 \\
-3 & -3 & 2 \\
--2 & 6 & -1
-\end{bmatrix}
-$$
+The first is solved from the top down (*forward substitution*), because its first row contains only $c_1$. The second is solved from the bottom up (*back substitution*), because its last row contains only $x_n$.
 
 $$
-\mathbf{b} = \begin{bmatrix} 1 \\ -2 \\ 3 \end{bmatrix}
+c_i=b_i-\sum_{k<i}l_{ik}c_k,\qquad
+x_i=\frac{1}{u_{ii}}\left(c_i-\sum_{k>i}u_{ik}x_k\right).
 $$
 
-**Step-by-Step LU decomposition**
+## Worked example
 
-**Step 1: Initialize**
+Factor
 
-Set:
-
-$$
-L = \begin{bmatrix}
-1 & 0 & 0 \\
-0 & 1 & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
 $$
-U = \begin{bmatrix}
-0 & 0 & 0 \\
-0 & 0 & 0 \\
-0 & 0 & 0
-\end{bmatrix}
+A=\begin{bmatrix}2&3&-4\\3&-3&2\\-2&6&-1\end{bmatrix}.
 $$
 
-**Compute First Row of $U$**:
+**First column.** The pivot is $2$, so $l_{21}=3/2=1.5$ and $l_{31}=-2/2=-1$. Subtract $1.5$ times row 1 from row 2, and add row 1 to row 3:
 
 $$
-u_{11} = a_{11} = 2, \quad u_{12} = a_{12} = 3, \quad u_{13} = a_{13} = -4.
+\begin{bmatrix}2&3&-4\\0&-7.5&8\\0&9&-5\end{bmatrix}.
 $$
 
-Thus:
+**Second column.** The pivot is $-7.5$, so $l_{32}=9/(-7.5)=-1.2$. The last entry becomes $-5-(-1.2)(8)=4.6$. The multipliers go into $L$ and the final triangle is $U$:
 
 $$
-U = \begin{bmatrix}
-2 & 3 & -4 \\
-0 & 0 & 0 \\
-0 & 0 & 0
-\end{bmatrix}
+L=\begin{bmatrix}1&0&0\\1.5&1&0\\-1&-1.2&1\end{bmatrix},\qquad
+U=\begin{bmatrix}2&3&-4\\0&-7.5&8\\0&0&4.6\end{bmatrix}.
 $$
-
-**Compute First Column of $L$ (below diagonal)**:
 
-For $i = 2$ to 3:
-
-$$
-l_{21} = \frac{a_{21}}{u_{11}} = \frac{3}{2} = 1.5, \quad
-l_{31} = \frac{a_{31}}{u_{11}} = \frac{-2}{2} = -1.
-$$
+A quick check of the last entry of $LU$: $(-1)(-4)+(-1.2)(8)+4.6=-1$, as it should be.
 
-Now:
+**Solve for** $\mathbf{b}=(1,-2,3)$. Forward substitution gives
 
 $$
-L = \begin{bmatrix}
-1 & 0 & 0 \\
-1.5 & 1 & 0 \\
--1 & 0 & 1
-\end{bmatrix}
+c_1=1,\qquad c_2=-2-1.5(1)=-3.5,\qquad c_3=3+1(1)+1.2(-3.5)=-0.2,
 $$
 
-**Second Pivot (i=2)**:
+and back substitution gives
 
-Compute $u_{22}$:
-
 $$
-u_{22} = a_{22} - l_{21} u_{12} = (-3) - (1.5)(3) = -3 - 4.5 = -7.5.
+x_3=\frac{-0.2}{4.6}=-0.043478,\qquad
+x_2=\frac{-3.5-8x_3}{-7.5}=0.420290,\qquad
+x_1=\frac{1-3x_2+4x_3}{2}=-0.217391.
 $$
-
-Compute $u_{23}$:
 
-$$
-u_{23} = a_{23} - l_{21}u_{13} = 2 - (1.5)(-4) = 2 + 6 = 8.
-$$
+The exact fractions are $\left(-\frac{5}{23},\frac{29}{69},-\frac{1}{23}\right)$.
 
-Thus:
+**Now a second right-hand side,** $\mathbf{b}=(1,2,3)$. The factors are ready, so we go straight to $\mathbf{c}=(1,\;0.5,\;4.6)$ and then $\mathbf{x}=(1,1,1)$. No elimination was needed.
 
-$$
-U = \begin{bmatrix}
-2 & 3 & -4 \\
-0 & -7.5 & 8 \\
-0 & 0 & 0
-\end{bmatrix}
-$$
+## Row swaps: PA = LU
 
-For $l_{32}$:
+A zero or tiny pivot is as harmful here as in plain elimination, and the cure is the same: at each stage bring up the row with the largest entry in the current column. The swaps are recorded in a **permutation matrix** $P$, an identity matrix with its rows reordered. The result is a factorization of the reordered matrix,
 
 $$
-l_{32} = \frac{a_{32} - l_{31}u_{12}}{u_{22}} = \frac{6 - (-1)(3)}{-7.5} = \frac{6 + 3}{-7.5} = \frac{9}{-7.5} = -1.2.
+PA=LU .
 $$
 
-Update $L$:
+With partial pivoting this exists for every nonsingular $A$. Without it even an innocent matrix such as $\begin{bmatrix}0&1\\1&1\end{bmatrix}$ has no LU factorization.
 
-$$
-L = \begin{bmatrix}
-1 & 0 & 0 \\
-1.5 & 1 & 0 \\
--1 & -1.2 & 1
-\end{bmatrix}
-$$
+![The matrix, its reordered form, and the two triangular factors with their entries](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/lu_decomposition_factors.svg)
 
-**Third Pivot (i=3)**:
+These are the factors the repository computes for our example. Row 2 moves up because $3$ is the largest entry in the first column, so $L$ and $U$ differ from the hand calculation. Notice that every multiplier in $L$ now has magnitude at most one, which is what protects the computation from rounding errors.
 
-Compute $u_{33}$:
+Two details cause most mistakes. If a swap happens at a later stage, the multipliers already stored in those two rows of $L$ must be swapped too. And since $PA\mathbf{x}=P\mathbf{b}$, the right-hand side must be reordered before forward substitution. Conventions also differ: SciPy's `scipy.linalg.lu` returns a $P$ that satisfies $A=PLU$, which is the transpose of the one used here.
 
-$$
-u_{33} = a_{33} - l_{31}u_{13} - l_{32}u_{23} = (-1) - (-1)(-4) - (-1.2)(8).
-$$
+## Factor once, solve many
 
-Carefully evaluate:
+Factoring takes $\frac{n(n-1)(4n+1)}{6}\approx\frac23n^3$ operations, and the two substitutions together take $2n^2-n$. For $k$ right-hand sides:
 
 $$
-(-1) - (-1 \times - 4) - (-1.2 \times 8) = (-1) - (4) - (-9.6) = -5 + 9.6 = 4.6.
+\text{factor once: }\tfrac23n^3+2kn^2,\qquad
+\text{eliminate each time: }k\left(\tfrac23n^3+2n^2\right).
 $$
-
-Thus:
 
-$$
-U = \begin{bmatrix}
-2 & 3 & -4 \\
-0 & -7.5 & 8 \\
-0 & 0 & 4.6
-\end{bmatrix}
-$$
+![Operation counts against the number of right-hand sides for three strategies](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/lu_decomposition_reuse_cost.svg)
 
-So finally, we have:
+Follow the orange curve for $n=1000$. It is almost flat at first, because the substitutions are negligible beside the factorization. They only catch up near $k=n/3$, marked by the dashed line. For $100$ right-hand sides, reusing the factors needs about $77$ times fewer operations than starting over.
 
-$$
-L = \begin{bmatrix}
-1 & 0 & 0 \\
-1.5 & 1 & 0 \\
--1 & -1.2 & 1
-\end{bmatrix}
-$$
+The green curve shows a tempting alternative: compute $A^{-1}$ once and multiply by it. Multiplying by an $n\times n$ matrix costs $2n^2-n$ operations, the same as the two substitutions, but obtaining the inverse costs about three times as much as factoring. The curves approach each other for large $k$ and never cross. The [inverse](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/inverse_matrix.md) also loses accuracy.
 
-$$
-U = \begin{bmatrix}
-2 & 3 & -4 \\
-0 & -7.5 & 8 \\
-0 & 0 & 4.6
-\end{bmatrix}
-$$
+## The determinant for free
 
-**Forward Substitution ($L\mathbf{c} = \mathbf{b}$)**:
+The determinant of a product is the product of the determinants, a triangular matrix has the product of its diagonal as its determinant, and each row swap flips the sign. With $s$ swaps,
 
 $$
-c_1 = b_1 = 1
+\det A=(-1)^s\,u_{11}u_{22}\cdots u_{nn}.
 $$
 
-$$
-c_2 = b_2 - l_{21} c_1 = -2 - (1.5)(1) = -3.5
-$$
+By hand, with no swaps, $2\cdot(-7.5)\cdot4.6=-69$. From the pivoted factors, with one swap, $-(3\cdot5\cdot4.6)=-69$ again. For large matrices this product easily overflows or underflows, so add the logarithms of $\lvert u_{ii}\rvert$ instead.
 
-$$
-c_3 = b_3 - l_{31}c_1 - l_{32}c_2 = 3 - (-1)(1) - (-1.2)(-3.5) = 3 + 1 - 4.2 = -0.2
-$$
+## In code
 
-**Backward Substitution ($U\mathbf{x} = \mathbf{c}$)**:
+```python
+for i in range(n):
+    pivot = np.argmax(np.abs(U[i:, i])) + i
+    if pivot != i:
+        U[[i, pivot]] = U[[pivot, i]]
+        P[[i, pivot]] = P[[pivot, i]]
+        L[[i, pivot], :i] = L[[pivot, i], :i]
+    subtracted = np.abs(L[i, :i]) @ np.abs(U[:i, i])
+    if np.abs(U[i, i]) <= 2 * n * np.finfo(float).eps * subtracted:
+        raise ValueError("Matrix is singular or nearly singular.")
+    L[i, i] = 1.0
+    for j in range(i + 1, n):
+        L[j, i] = U[j, i] / U[i, i]
+        U[j, i] = 0.0
+        U[j, i + 1 :] -= L[j, i] * U[i, i + 1 :]
+```
 
-$$
-x_3 = \frac{c_3}{u_{33}} = \frac{-0.2}{4.6} \approx - 0.0434783
-$$
+The function returns `(P, L, U)`, and `solve_lu(P, L, U, b)` performs both substitutions for a vector `b`, or for several right-hand sides stored as the columns of a matrix. The entry below the pivot is set to zero directly, and only the columns to its right are computed. The quantity `subtracted` is the sum $\sum_{k<i}\lvert l_{ik}\rvert\lvert u_{ki}\rvert$ from the formula for $u_{ii}$. A pivot no larger than the rounding errors of those products is treated as zero; the [elimination note](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/gaussian_elimination.md) explains why this is a better test than comparing with the largest entry of $A$. Library versions save memory by storing both triangles inside the original array.
 
-$$
-x_2 = \frac{c_2 - u_{23}x_3}{u_{22}} = \frac{-3.5 - (8)(-0.0434783)}{-7.5} = \frac{-3.5 + 0.3478264}{-7.5} = \frac{-3.1521736}{-7.5} \approx 0.42029
-$$
+- [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/lu_decomposition/implementation/lu_decomposition.py)
+- [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/2_systems_of_equations/lu_decomposition/examples/example.ipynb)
 
-$$
-x_1 = \frac{c_1 - u_{12}x_2 - u_{13}x_3}{u_{11}} = \frac{1 - 3(0.42029) - (-4)(-0.0434783)}{2} = \frac{1 - 1.26087 - 0.1739132}{2} = \frac{-0.4347832}{2} = -0.2173916
-$$
+## Where it struggles: sparse matrices
 
-## Advantages
+Large matrices from networks or grids are mostly zeros. Elimination does not respect that. Whenever row $i$ receives a multiple of row $k$, it also inherits the nonzero positions of row $k$. The new entries are called **fill-in**.
 
-- Once $A = LU$ is computed, **solving multiple systems $A\mathbf{x} = \mathbf{b}$** becomes efficient, as only forward and backward substitution are required for each new right-hand-side vector $\mathbf{b}$. This is particularly beneficial in applications requiring repeated solves with the same matrix $A$.
-- LU decomposition organizes the **elimination steps into the matrices $L$ (lower triangular) and $U$ (upper triangular)**, simplifying the process and providing a structured representation of the system. Partial pivoting can be incorporated, enhancing numerical stability for a wide range of problems.
-- It allows for the efficient computation of **matrix determinants** (via $\det(A) = (-1)^{s}\prod u_{ii}$, where $s$ is the number of row swaps in $PA = LU$; $s=0$ without pivoting) and matrix inverses, and serves as a building block for advanced numerical techniques, such as eigenvalue computations and solving partial differential equations.
+![Fill-in for an arrow matrix depends on whether the dense row comes first or last](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/2_systems_of_equations/resources/plots/lu_decomposition_fill_in.svg)
 
-## Limitations
+Both matrices describe the same $16$ equations, numbered in opposite order. On the left, the dense row comes first and is copied into every other row, so $46$ nonzeros become all $256$ (new ones in orange). On the right, it comes last and nothing fills in. Sparse solvers therefore spend real effort on finding a good ordering before they factor.
 
-- Not all matrices are directly LU decomposable without row interchanges. For many practical cases, **partial pivoting** is required, resulting in a decomposition of the form $PA = LU$, where $P$ is a permutation matrix.
-- If the matrix $A$ has **zero diagonal elements or does not meet certain structural conditions**, direct LU decomposition without permutations may fail or lead to numerical instability.
-- For **large sparse matrices**, naive LU decomposition can cause significant **fill-in**, where new nonzero elements appear in $L$ and $U$. This increases both memory usage and computational complexity, potentially rendering the method impractical without specialized sparse matrix techniques.
+When no ordering helps enough, as with fine three-dimensional grids, iterative methods such as [Gauss-Seidel](https://github.com/djeada/Numerical-Methods/blob/master/notes/2_systems_of_equations/gauss_seidel.md) become attractive because they only ever multiply by $A$. If the matrix is symmetric positive definite, use Cholesky factorization, $A=LL^{\top}$, which needs half the work and no pivoting. For a single dense system, LU and Gaussian elimination are the same calculation, and nothing is lost by keeping the factors.

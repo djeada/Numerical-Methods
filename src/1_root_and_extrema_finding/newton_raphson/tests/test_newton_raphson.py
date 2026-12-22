@@ -35,11 +35,16 @@ def test_newton_raphson_sin():
 
 
 def test_newton_raphson_zero_derivative():
-    f = lambda x: x**3
+    f = lambda x: x**3 - 1
     df = lambda x: 3 * x**2
     x0 = 0.0
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Derivative is zero"):
         newton_raphson(f, df, x0)
+
+
+def test_newton_raphson_start_at_multiple_root():
+    # The derivative vanishes too, but there is nothing left to do.
+    assert newton_raphson(lambda x: x**3, lambda x: 3 * x**2, 0.0) == 0.0
 
 
 def test_newton_raphson_small_scale_derivative_is_not_zero():
@@ -143,13 +148,13 @@ def test_newton_raphson_system_nonlinear():
 
 def test_newton_raphson_system_singular_jacobian():
     def F(x):
-        return np.array([x[0] ** 2, x[0] * x[1]])
+        return np.array([x[0] ** 2 - 1, x[0] * x[1]])
 
     def J(x):
         return np.array([[2 * x[0], 0], [x[1], x[0]]])
 
     x0 = np.array([0.0, 0.0])
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="singular"):
         newton_raphson_system(F, J, x0)
 
 
@@ -224,3 +229,38 @@ def test_newton_raphson_system_large_system():
         np.array([6, 4, 2, 1]),
     )
     assert np.allclose(root, expected, atol=1e-8)
+
+
+def test_newton_raphson_large_root():
+    # Near 1.4e10 neighbouring floats are 2e-6 apart, so no step is below tol = 1e-8
+    # unless it is zero.
+    root = newton_raphson(lambda x: x * x - 2e20, lambda x: 2 * x, 3e10)
+    assert np.isclose(root, np.sqrt(2) * 1e10, atol=0, rtol=1e-15)
+
+
+def test_newton_raphson_leaving_the_domain_raises():
+    log = lambda x: np.log(x) if x > 0 else np.nan
+    with pytest.raises(ValueError, match="not a number"):
+        newton_raphson(log, lambda x: 1 / x, 3.0)
+
+
+def test_newton_raphson_integer_start():
+    # NumPy refuses negative integer powers of integers.
+    root = newton_raphson(lambda x: x**-2 - 2, lambda x: -2 * x**-3, np.int64(1))
+    assert np.isclose(root, np.sqrt(0.5), atol=1e-12)
+
+
+def test_newton_raphson_system_accepts_lists():
+    root = newton_raphson_system(lambda v: [v[0] ** 2 - 2], lambda v: [[2 * v[0]]], [1])
+    assert np.allclose(root, np.sqrt(2))
+
+
+def test_newton_raphson_system_start_at_singular_root():
+    x0 = np.zeros(2)
+    assert np.all(newton_raphson_system(lambda v: v**2, lambda v: np.diag(2 * v), x0) == 0)
+
+
+def test_newton_raphson_system_leaving_the_domain_raises():
+    F = lambda v: np.where(v > 0, np.log(np.abs(v)), np.nan)
+    with pytest.raises(ValueError, match="not finite"):
+        newton_raphson_system(F, lambda v: np.diag(1 / v), np.array([3.0]))

@@ -1,82 +1,49 @@
-import numpy as np
+"""Solving an equation by interpolating the other way round.
+
+Where is cos x = x? Tabulate y = cos x - x, exchange the roles of x and y, and
+evaluate the polynomial x(y) at y = 0. No iteration is needed, as long as y is
+monotone. Newton's form suits the job: another point is just another term.
+
+Run: python plot.py
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+import numpy as np
+
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[4] / "tools")]
+from implementation.newton_polynomial import newton_polynomial
+from numviz import C, use_style
 
 
-def divided_differences(x, y):
-    """
-    Compute the divided difference table for Newton's Interpolation.
-
-    Parameters:
-        x (array): Array of x data points.
-        y (array): Array of y data points.
-
-    Returns:
-        table (array): Divided differences table.
-    """
-    n = len(x)
-    table = np.zeros((n, n))
-    table[:, 0] = y
-
-    for j in range(1, n):
-        for i in range(n - j):
-            table[i][j] = (table[i + 1][j - 1] - table[i][j - 1]) / (x[i + j] - x[i])
-
-    return table[0]
+ROOT = 0.7390851332151607  # cos x = x, correct to all digits
 
 
-def newton_polynomial(x, coefficients, x_data):
-    """
-    Evaluate Newton's Interpolation Polynomial at given points.
+def main():
+    use_style()
+    x = np.array([0.5, 1.0, 0.75, 0.6, 0.9])
+    y = np.cos(x) - x
+    print("points   estimate of the root    error")
+    for n in range(2, 6):
+        estimate = newton_polynomial(y[:n], x[:n], 0.0)
+        print(f"{n:6d} {estimate:22.8f} {abs(estimate - ROOT):8.0e}")
 
-    Parameters:
-        x (float or array): Points to evaluate the polynomial.
-        coefficients (array): Divided difference coefficients.
-        x_data (array): x data points.
-
-    Returns:
-        result (float or array): Evaluated polynomial.
-    """
-    n = len(coefficients)
-    result = coefficients[0]
-    product_term = 1.0
-
-    for i in range(1, n):
-        product_term *= x - x_data[i - 1]
-        result += coefficients[i] * product_term
-
-    return result
-
-
-def plot_newton_interpolation(x_data, y_data):
-    """
-    Plot Newton's Interpolation Polynomial alongside given data points.
-
-    Parameters:
-        x_data (array): x data points.
-        y_data (array): y data points.
-    """
-    # Compute divided differences
-    coefficients = divided_differences(x_data, y_data)
-
-    # Generate fine x values for smooth curve
-    x_fine = np.linspace(min(x_data), max(x_data), 500)
-    y_fine = newton_polynomial(x_fine, coefficients, x_data)
-
-    # Plot data points and interpolated polynomial
-    plt.figure(figsize=(8, 6))
-    plt.scatter(x_data, y_data, color="red", label="Data Points")
-    plt.plot(x_fine, y_fine, label="Newton's Polynomial", color="blue")
-    plt.title("Newton's Interpolation Polynomial")
-    plt.xlabel("x")
-    plt.ylabel("y")
-    plt.legend()
-    plt.grid(True)
+    line, estimate = (newton_polynomial(y[:n], x[:n], 0.0) for n in (2, 5))
+    levels = np.linspace(-0.6, 0.5, 200)
+    inverse = [newton_polynomial(y, x, level) for level in levels]
+    fig, ax = plt.subplots(layout="constrained")
+    ax.plot(levels, inverse, color=C.orange, label="polynomial x(y) through 5 points")
+    ax.plot(y[:2], x[:2], "--", color=C.aqua, label=f"2 points: root at {line:.4f}")
+    ax.plot(y, x, "o", color=C.ink, label="table")
+    ax.axvline(0, color=C.gray, lw=1.2)
+    ax.plot(0, estimate, "o", color=C.red, ms=10, label=f"5 points: root at {estimate:.6f}")
+    ax.set(xlabel="y = cos x - x", ylabel="x", title="Read the root where y is zero")
+    ax.legend(loc="upper right")
     plt.show()
 
 
-# Example data points
-x_data = np.array([1, 2, 3])
-y_data = np.array([2, 3, 5])
-
-# Plot Newton's Interpolation
-plot_newton_interpolation(x_data, y_data)
+if __name__ == "__main__":
+    main()

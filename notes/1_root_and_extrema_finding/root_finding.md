@@ -1,172 +1,123 @@
 # Root-Finding in Numerical Methods
 
-Root-finding algorithms aim to solve equations of the form
+At what depth does a floating ball come to rest? Which interest rate makes an investment break even? When does a planet reach a given point of its orbit? Each question leads to an equation $f(x)=0$, and hardly ever to one that can be solved by rearranging symbols. A number $r$ with $f(r)=0$ is called a **root** of $f$, and this chapter is about computing roots by successive improvement.
+
+This page is the map. It puts the four root-finding methods side by side on one problem, shows a second problem on which their ranking is turned upside down, and explains how the two minimization methods in the chapter fit in. The derivations are in the individual notes.
+
+## Four ways to choose the next guess
+
+Our common problem is
 
 $$
-f(x) = 0
+x=\cos x,\qquad\text{or}\qquad f(x)=x-\cos x=0 .
 $$
 
-for a scalar (or vector) variable $x$. Although linear problems $\,ax + b = 0\,$ admit the straightforward solution $x = -b/a$, many practical applications involve **nonlinear** equations—polynomial or transcendental—where closed-form solutions may be unavailable or difficult to find. Consequently, numerical methods are indispensable for approximating roots.
+No formula gives the solution, but $f(0)=-1$ and $f(1)=0.4597$, so there is a root between $0$ and $1$. To ten digits it is $r=0.7390851332$.
 
-## Relevance and applications
+![First step of bisection, Newton, secant and relaxation on x minus cos x](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/1_root_and_extrema_finding/resources/plots/root_finding_ideas.svg)
 
-- **Root-finding** is used in engineering to determine operating points and equilibrium solutions in mechanical, electrical, or chemical systems.
-- In **physics**, root-finding helps solve boundary value problems, locate energy eigenstates, or find intersection points in scattering problems.
-- In **computer science and machine learning**, root-finding is involved in optimizing objective functions, which can reduce to solving $\nabla f(x) = 0$.
-- **Financial applications** include calculating implied volatilities or internal rates of return, often involving transcendental equations that require root-finding.
-- Solving **nonlinear systems** in higher dimensions, such as $\mathbf{f}(\mathbf{x}) = \mathbf{0}$, extends 1D root-finding methods (e.g., Newton’s method generalizes to Newton–Raphson for multiple dimensions).
+Every method turns what it knows into one new guess, the orange dot. They differ in what they use:
 
-## Basic concepts
+- [Bisection](https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/bisection_method.md) uses only the signs at two ends of an interval, and tries the middle.
+- [Newton's method](https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/newtons_method.md) uses the value and the slope at one point, and follows the tangent line.
+- The [secant method](https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/secant_method.md) uses the values at the last two points, and follows the line through them.
+- [Relaxation](https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/relaxation_method.md) uses the equation in the form $x=g(x)$, here with $g=\cos$, and feeds each output back in.
 
-### Root
+Here are the errors $\lvert x_k-r\rvert$ of the first five guesses that each method computes. Newton and relaxation start from $0$, the other two from $0$ and $1$.
 
-A **root** $r$ of a function $f$ is a solution to
+| guess | bisection | relaxation | secant | Newton |
+| --: | --: | --: | --: | --: |
+| 1 | $2.4\times10^{-1}$ | $2.6\times10^{-1}$ | $5.4\times10^{-2}$ | $2.6\times10^{-1}$ |
+| 2 | $1.1\times10^{-2}$ | $2.0\times10^{-1}$ | $2.8\times10^{-3}$ | $1.1\times10^{-2}$ |
+| 3 | $1.1\times10^{-1}$ | $1.2\times10^{-1}$ | $3.4\times10^{-5}$ | $2.8\times10^{-5}$ |
+| 4 | $5.2\times10^{-2}$ | $8.5\times10^{-2}$ | $2.1\times10^{-8}$ | $1.7\times10^{-10}$ |
+| 5 | $2.0\times10^{-2}$ | $5.4\times10^{-2}$ | $1.6\times10^{-13}$ | below $10^{-15}$ |
 
-$$
-f(r) = 0.
-$$
+Two kinds of progress are visible. In the first two columns the error is multiplied by a roughly constant factor per step, on average $\frac12$ for bisection and $0.67$ for relaxation. That is **linear convergence**, and it delivers a fixed number of new digits per step. In the last two columns the factor itself keeps shrinking. For Newton the new error is proportional to the *square* of the old one, which is **quadratic convergence**, and the number of correct digits roughly doubles each time. The secant method lies in between, with order $1.618$.
 
-Depending on $f$:
+![Error against evaluations for the four methods; secant and Newton plunge while bisection and relaxation descend in straight lines](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/1_root_and_extrema_finding/resources/plots/root_finding_race.svg)
 
-1. **Polynomial functions** $f(x) = a_n x^n + \dots + a_0$ may have multiple real or complex roots.
-2. **Transcendental functions** (e.g., $\sin x$, $\exp x$, $\log x$) may have infinitely many roots or require special methods.
-3. **Generalized exponents** or radicals ($x^\pi, x^{3/5}, \sqrt{x}, \ldots$) introduce domain constraints or branch cuts.
+The plot counts evaluations rather than steps, because evaluations are what you pay for. Newton spends two per step, one for $f$ and one for $f'$, and on this count the secant method overtakes it. Bisection and relaxation follow straight lines with a gentle slope. For ten decimals plain relaxation needs 56 evaluations.
 
-### Brackets and the intermediate value theorem
+That figure can be changed. Relaxation has an adjustable factor $\omega$, and with $\omega=0.6$ it reaches ten decimals here in 6 evaluations, because that value nearly cancels the leading error. The rate of a method belongs to the method and the problem together.
 
-A **bracket** $[a,b]$ is an interval such that
+## The same methods on a harder problem
 
-$$
-f(a)\, f(b) < 0.
-$$
+The first problem was kind: a nearly straight curve and starting points close to the root. Now solve $x^{10}-1=0$ on $[0,1.3]$, where the root is $1$. The function is almost perfectly flat on the left and shoots upward on the right. All methods are asked for a tolerance of $10^{-10}$.
 
-Provided $f$ is **continuous** on $[a,b]$, the **Intermediate Value Theorem (IVT)** guarantees there is at least one root in $[a,b]$. This property underpins **bracketing methods**, ensuring that each iteration can reduce the interval size while preserving a sign change that encloses a root.
+| method | start | outcome |
+| :-- | :-- | :-- |
+| bisection | $[0,\,1.3]$ | correct after 36 evaluations |
+| Newton | $0.5$ | jumps to $51.65$, then creeps back; correct after 44 steps, 88 evaluations |
+| secant | $0,\;1.3$ | gets stuck at $0.1818$, which is not a root, and raises an error |
+| Brent | $[0,\,1.3]$ | correct after 10 evaluations |
 
-> **Note**: If $f$ is not continuous, sign changes do not necessarily imply roots in that interval.
+Bisection did not notice that the problem was harder. It needs the same number of steps for any function with the same bracket. Newton, thrown far to the right by a nearly flat tangent, had to work its way back with each step removing only about a tenth of the distance. The secant method drew an almost horizontal line, went astray, and came to a halt at a point where $f\approx-1$. Only an extra check tells that point from a root, because the last step was as short as in a successful run.
 
-### Convergence
+So there are two families. **Bracketing methods** hold on to an interval in which $f$ changes sign and cannot lose the root. **Open methods** give up that safety for speed, and need a good start.
 
-An iterative method generates a sequence of approximations $\{x_k\}$. If $x_k \to r$ as $k \to \infty$ (for some root $r$), we say the method **converges** to $r$. The **rate of convergence** is an important property:
+## Having both
 
-- **Linear convergence**: $\lvert x_{k+1} - r\rvert \approx C \,\lvert x_k - r\rvert$ for some $C < 1$.
-- **Quadratic convergence**: $\lvert x_{k+1} - r\rvert \approx K \,\lvert x_k - r\rvert^2$.
+The last row of the table shows that the choice is not forced.
 
-For example, Bisection typically has **linear convergence**, while Newton’s method can exhibit **quadratic convergence** (under favorable conditions).
+**False position** is the obvious first attempt. Use the secant line, but keep the two points that enclose the root rather than the two latest. On $x-\cos x$ it does well. On $x^{10}-1$ it disappoints: the right end stays at $1.3$ forever while the left end creeps along, and after 40 steps the guess is still only $0.99976$. Since one end never moves, the width of the bracket says nothing about the error either.
 
-### Tolerance
+**Brent's method** does it properly. It keeps a bracket at all times and tries a fast step first, by the secant formula or by an interpolating parabola through three points. If the step would leave the bracket or shrinks it too slowly, the method falls back on bisection. It is as safe as bisection and on smooth functions nearly as quick as the secant method. On the easy problem it needs 8 evaluations, on the hard one 10. In SciPy it is `scipy.optimize.brentq`, and for a single equation with a known bracket it is the sensible default. This repository does not implement it.
 
-A **tolerance** $\varepsilon$ is chosen so that when
+## Before you iterate
 
-$$
-\lvert x_{k+1} - x_k\rvert \,<\, \varepsilon \quad \text{or}\quad \lvert f(x_k)\rvert
-\,<\, \delta,
-$$
-we consider the root sufficiently approximated and stop. The choice of $\varepsilon$ and $\delta$ depends on the application’s precision needs.
+**Look at the function.** A plot or a coarse scan tells you how many roots to expect and supplies brackets. A sign change proves a root only if $f$ is continuous. The function $1/x$ changes sign at $0$ without having a root there. And a root where the curve merely touches the axis, such as that of $(x-1)^2$, produces no sign change and slips through a scan.
 
-### Residual, position error, and conditioning
+**Mind the domain.** Newton's method for $\ln x=0$ from $x_0=3$ steps to $3-3\ln3=-0.296$, where the logarithm is undefined. A bracket inside the domain prevents this.
 
-The **residual** $|f(\widehat r)|$ tells us how well an approximation satisfies the equation; the **position error** $|\widehat r-r|$ tells us how close it is to a particular root. Near a simple root, Taylor expansion gives
-
-$$
-f(\widehat r)=f'(r)(\widehat r-r)+O((\widehat r-r)^2),\qquad \widehat r-r\approx\frac{f(\widehat r)}{f'(r)}.
-$$
-
-A small derivative can amplify a small residual into a larger position error. For example, $f(x)=10^{-12}(x-1)$ has residual $10^{-12}$ at $x=2$, even though the position error is $1$. Multiplying an equation by a constant changes its residual without changing its roots.
-
-A practical step test combines absolute and relative tolerances,
+**Decide what "accurate" means.** The *error* $\lvert\hat r-r\rvert$ measures the distance to the root, and the *residual* $\lvert f(\hat r)\rvert$ measures how nearly the equation is satisfied. Near a simple root they are linked by the slope,
 
 $$
-|x_{k+1}-x_k|\leq\epsilon_{\mathrm{abs}}+\epsilon_{\mathrm{rel}}|x_{k+1}|,
+\hat r-r\approx\frac{f(\hat r)}{f'(r)} .
 $$
 
-and is interpreted alongside a suitably scaled residual or a certified bracket width. A small step alone can mean stagnation. An iteration limit reports failure to meet the requested criterion, rather than establishing that the last iterate is accurate.
+If the slope is small, a tiny residual can hide a large error. For $f(x)=10^{-12}(x-1)$ the point $x=2$ has residual $10^{-12}$ and error $1$. A small last step is not proof either, as the secant method just demonstrated. A practical stopping rule mixes an absolute and a relative tolerance,
 
-A **simple root** satisfies $f'(r)\ne0$. A root of multiplicity $m>1$ has the form $f(x)=(x-r)^m h(x)$ with $h(r)\ne0$. Even multiplicities need not produce a sign change, so scanning for sign changes can miss them. The scalar methods in this chapter should also be distinguished from optimization: solving $f'(x)=0$ finds stationary points, whose classification requires further analysis.
+$$
+\lvert x_{k+1}-x_k\rvert\le\varepsilon_{\text{abs}}+\varepsilon_{\text{rel}}\lvert x_{k+1}\rvert ,
+$$
 
-## Common root-finding methods
+and then checks the residual as well. The functions in this repository take a single absolute tolerance on $x$ and add a relative part of a few rounding units, so choose `tol` to suit the size of the root you expect.
 
-Root-finding methods can be broadly classified into **bracketing** (guaranteed convergence under certain assumptions) and **open** methods (faster convergence but risk of divergence). Some methods combine both aspects.
+## From roots to minima
 
-### Bracketing methods
+At a minimum of a smooth function $F$ the slope is zero, so minimization is root finding for $F'$. Our example is a minimization problem in disguise: $x-\cos x$ is the derivative of
 
-#### Bisection method
+$$
+F(x)=\frac{x^2}{2}-\sin x ,
+$$
 
-- Start with an interval $[a_0, b_0]$ where $f(a_0)f(b_0) < 0$ to ensure the presence of a root.
-- Calculate the midpoint $m = \frac{a_k + b_k}{2}$ of the current interval.
-- If $f(a_k)f(m) < 0$, update the interval to $[a_{k+1}, b_{k+1}] = [a_k, m]$.
-- If $f(m)=0$, return $m$ immediately. Otherwise, if $f(a_k)f(m)>0$, update the interval to $[a_{k+1}, b_{k+1}] = [m,b_k]$.
-- The method halves the interval length in each iteration, leading to linear convergence with a ratio of 0.5.
-- After $n$ steps, the bracket size reduces to $\frac{b_0 - a_0}{2^n}$.
+whose lowest point is therefore at the same $r$. The two remaining notes attack such problems directly.
 
-#### False position (regula falsi)
+- [Golden ratio search](https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/golden_ratio_search.md) is to minimization what bisection is to root finding. It compares values of $F$, needs no derivative, and shrinks an interval by the factor $0.618$ per evaluation.
+- [Gradient descent](https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/gradient_descent.md) steps downhill along $-F'$, and works for any number of variables.
 
-- Select an interval $[a, b]$ such that $f(a)f(b) < 0$, ensuring the presence of a root in the interval.
-- Compute the interpolated point $x_{\text{interp}} = \frac{a f(b) - b f(a)}{f(b) - f(a)}$ using linear interpolation between $(a, f(a))$ and $(b, f(b))$.
-- Evaluate $f(x_{\text{interp}})$ to check which subinterval contains the root.
-- If $f(a)f(x_{\text{interp}}) < 0$, update the interval to $[a, x_{\text{interp}}]$.
-- If $f(a)f(x_{\text{interp}}) \geq 0$, update the interval to $[x_{\text{interp}}, b]$.
-- Repeat the computation of $x_{\text{interp}}$ and interval updates until the stopping condition is met.
-- Stop when $|b - a|$ or $|f(x_{\text{interp}})|$ is smaller than the predefined tolerance.
-- The final result is the root approximation $x_{\text{interp}}$ with accuracy determined by the chosen tolerance.
+The relation to relaxation is exact. A gradient step on this $F$ with step size $\alpha$ is
 
-An exact zero at the interpolation point is returned immediately. In classical false position, one endpoint can remain fixed for many steps, so the bracket width may not approach zero even while the interpolated points converge. A residual test, interpreted with conditioning information, or a modified false-position method is useful in this case.
+$$
+x-\alpha(x-\cos x)=(1-\alpha)x+\alpha\cos x ,
+$$
 
-### Open methods
+which is a relaxation step with $\omega=\alpha$. The step size limit of one method is the convergence condition of the other.
 
-Open methods rely on derivative information or estimates, and do not require an initial bracket. However, they can fail to converge if poorly chosen initial guesses or pathological function behavior occurs.
+Going through $F'$ has a benefit and a danger. A sign change can be located to nearly full precision, while the bottom of a bowl is so flat that comparing heights yields only about half the digits. But $F'$ is also zero at maxima and saddle points, so the result has to be checked.
 
-#### Newton’s method
+## Choosing a method
 
-- Start with an initial guess $x_0$ for the root of $f(x) = 0$.
-- Compute the next approximation using the formula $x_{k+1} = x_k - \frac{f(x_k)}{f'(x_k)}$.
-- At each step, approximate $f(x)$ by the tangent line at $x_k$ and solve for the root of this tangent.
-- The method exhibits **quadratic convergence** near simple roots when $f'(r) \neq 0$, as the error reduces quadratically with each iteration.
-- The convergence rate satisfies $\lim_{k \to \infty} \frac{|x_{k+1} - r|}{|x_k - r|^2} = \text{constant}$.
-- The method requires the derivative $f'(x)$, which must be computed or approximated if unavailable.
-- If $f'(x_k) \approx 0$, the method can diverge or produce large, inaccurate jumps.
-- Without a guaranteed bracket, the method may fail if the initial guess $x_0$ is too far from the actual root.
+| situation | method |
+| :-- | :-- |
+| one equation, a bracket is known | Brent, or bisection if simplicity counts |
+| only the sign of $f$ is available, or $f$ is noisy | bisection |
+| derivative cheap, good starting point | Newton |
+| smooth $f$, no derivative, good starting points | secant |
+| problem already reads $x=g(x)$, with $\lvert g'\rvert$ well below one | relaxation |
+| several equations in several unknowns | Newton with a Jacobian |
+| minimum of a function of one variable, no derivative | golden ratio search |
+| minimum of a function of many variables | gradient descent |
 
-#### Secant method
-
-- The **idea** is to approximate $f'(x_k)$ using a finite difference, resulting in the formula $f'(x_k) \approx \frac{f(x_k) - f(x_{k-1})}{x_k - x_{k-1}}$.
-- The iterative formula is derived as $x_{k+1} = x_k - f(x_k) \frac{x_k - x_{k-1}}{f(x_k) - f(x_{k-1})}$, replacing the derivative in Newton's method.
-- The method typically exhibits **superlinear convergence** with a rate close to $1.618$, which is the golden ratio.
-- This approach is **useful** because it avoids the need for an explicit derivative function, relying instead on previous function evaluations.
-
-### Combination methods
-
-- Start with a bracket $[a_0, b_0]$ such that $f(a_0)f(b_0) < 0$, ensuring a root exists within the interval.
-- Evaluate $f(a)$ and $f(b)$, and initialize $c = b$ as the last valid root approximation.
-- At each iteration, compute an interpolation candidate $x_{\text{interp}}$ using either secant or inverse quadratic interpolation based on the most recent points.
-- Check if $x_{\text{interp}}$ falls within the bracket $[a, b]$ and provides sufficient progress toward the root.
-- If $x_{\text{interp}}$ is valid and improves the approximation, update the bracket to $[a, x_{\text{interp}}]$ or $[x_{\text{interp}}, b]$ based on the sign of $f(x_{\text{interp}})$.
-- If $x_{\text{interp}}$ fails or is outside the bracket, perform a bisection step by setting the midpoint of the bracket as the next approximation.
-- Update $c$ to the most recent approximation, ensuring $c$ always represents the last reliable approximation of the root.
-- Repeat the process until the stopping condition is met, typically when the interval size or $f(c)$ is below a predefined tolerance.
-- The final result is the approximation $c$, which satisfies the convergence criteria.
-
-## Checking the domain before iterating
-
-The numerical problem includes the domain of $f$, not just its formula. For $f(x)=\log x-c$, every iterate must satisfy $x>0$. A secant or Newton step may leave that domain even when its starting points are valid; a bracket wholly inside the domain provides a useful safeguard. Likewise, a sign change across a pole is not a root certificate: $f(x)=1/x$ changes sign across zero, but is discontinuous there and never vanishes. Locate singularities and excluded points before scanning for brackets or interpreting a small step as convergence.
-
-## Choosing a root-finding method
-
-- **Continuity** ensures that a bracketing method can reliably locate a root, as the existence of a sign change guarantees a solution within the interval.
-- **Differentiability** allows for use of methods like Newton's, which rely on first derivatives to predict the root. If the derivative is unavailable, alternative methods such as secant or bisection are better options.
-- **Multiplicity of roots** poses challenges for Newton’s method; when a root is not simple (e.g., $f(r) = 0$ but $f'(r) = 0$), the method can converge very slowly or fail entirely.
-- **Bracketing methods** like bisection are robust because they systematically narrow the interval containing the root, but their linear convergence makes them slower for high-precision needs.
-- **Open methods** such as Newton's or secant can converge much faster, often at a superlinear or quadratic rate, but they require good initial guesses to avoid divergence or incorrect results.
-- **Computational cost** can escalate when functions or their derivatives are complex to evaluate, making derivative-free methods like secant attractive as they avoid calculating derivatives directly. However, they may require more iterations to achieve the same accuracy.
-- **Hybrid approaches** combine reliability and speed by starting with a bracketing method like bisection to secure the root interval, then transitioning to faster methods like Newton's or secant once near the solution.
-- **Combination methods** like Brent’s dynamically adapt between bracketing and open techniques, providing both robustness of convergence and faster refinement when conditions are favorable.
-
-### Example flow of decision
-
-- Determine if $f(x)$ has an easily detectable sign change.
-- If a sign change is present, use bracketing methods like bisection or false position to isolate the root.
-- If no sign change is found, scan the domain or apply domain knowledge to guess a valid interval.
-- Assess if $f'(x)$ is analytically or numerically cheap to compute.
-- If derivatives are easy to compute, use Newton’s method for faster local convergence.
-- If derivatives are not available or are expensive, use derivative-free methods like secant.
-- Decide if reliability is a key priority for the solution.
-- If reliability is critical, select robust methods like Brent’s, which combine bracketing and open steps.
+If you are unsure, spend the first few evaluations on finding a bracket. Whichever method you use, substitute the answer back into the equation before you rely on it.

@@ -1,7 +1,10 @@
 # test_polynomial_regression.py
 import pytest
 import numpy as np
-from ..implementation.polynomial_regression import polynomial_regression
+from ..implementation.polynomial_regression import (
+    polynomial_regression,
+    solve_linear_system,
+)
 
 
 def test_polynomial_regression_linear():
@@ -185,3 +188,27 @@ def test_polynomial_regression_integer_input_no_overflow():
     coeffs = polynomial_regression(x, y, 3)
     expected = np.polyfit(x.astype(float), y, 3)[::-1]
     assert np.allclose(coeffs, expected, rtol=1e-4, atol=1e-8)
+
+
+def test_polynomial_regression_error_names_a_remedy():
+    x = 1e8 + np.arange(10.0)
+    with pytest.raises(ValueError, match="scale x"):
+        polynomial_regression(x, 2 * x, 1)
+    with pytest.raises(ValueError, match="different x values"):
+        polynomial_regression([1, 1, 1, 2], [1, 3, 5, 3], 2)
+    with pytest.raises(ValueError, match="finite"):
+        polynomial_regression([0, 1, np.nan], [1, 3, 5], 1)
+
+
+@pytest.mark.filterwarnings("error")
+def test_polynomial_regression_lists_and_complex():
+    assert np.allclose(polynomial_regression([0, 1, 2], [1, 3, 5], 1), [1, 2])
+    assert np.allclose(polynomial_regression([0, 1, 2], [1j, 3j, 5j], 1), [1j, 2j])
+
+
+def test_solve_linear_system_does_not_depend_on_units():
+    assert np.allclose(solve_linear_system(np.eye(2) * 1e-13, [1e-13, 2e-13]), [1, 2])
+    singular = np.array([[0.1, 0.2, 0.3], [0.4, 0.5, 0.6], [0.7, 0.8, 0.9]])
+    for scale in (1, 1e6):
+        with pytest.raises(ValueError, match="singular"):
+            solve_linear_system(singular * scale, np.array([1, 2, 3]))

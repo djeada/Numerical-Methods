@@ -1,4 +1,6 @@
 # test_gradient_descent.py
+import warnings
+
 import pytest
 import numpy as np
 from ..implementation.gradient_descent import gradient_descent
@@ -153,3 +155,37 @@ def test_gradient_descent_already_at_minimum():
     x = gradient_descent(f, grad_f, x0, learning_rate=0.1, tol=1e-6)
     expected = np.array([0.0, 0.0])
     assert np.allclose(x, expected, atol=1e-6)
+
+
+def test_gradient_descent_divergence_is_reported_early():
+    calls = []
+
+    def grad_f(x):
+        calls.append(x)
+        return 2 * x
+
+    # f = x^2 has curvature 2, so a learning rate above 1 overshoots further each time.
+    with pytest.raises(ValueError, match="diverges"):
+        gradient_descent(lambda x: x @ x, grad_f, np.array([5.0]), learning_rate=1.05)
+    assert len(calls) <= 10
+
+
+def test_gradient_descent_overflow_is_reported_without_warnings():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        with pytest.raises(ValueError, match="diverges"):
+            gradient_descent(
+                lambda x: np.sum(x**4), lambda x: 4 * x**3, np.array([5.0]), 0.1
+            )
+
+
+def test_gradient_descent_accepts_lists_and_numbers():
+    f, grad_f = lambda x: np.sum(x**2), lambda x: 2 * x
+    assert np.allclose(gradient_descent(f, grad_f, [1, 2], 0.1), 0, atol=1e-6)
+    assert np.isclose(gradient_descent(f, grad_f, 5, 0.1), 0, atol=1e-6)
+
+
+def test_gradient_descent_wrong_gradient_shape_raises():
+    f = lambda x: x @ x
+    with pytest.raises(ValueError, match="shape"):
+        gradient_descent(f, lambda x: 2 * x.reshape(-1, 1), np.array([1.0, 2.0]))

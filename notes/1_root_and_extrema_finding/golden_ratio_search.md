@@ -1,239 +1,139 @@
 # Golden Ratio Search
 
-Golden-section search, also called golden-ratio search, locates a minimum or maximum of a unimodal function on a specified interval. It compares function values at two interior points and discards a part of the interval while preserving a minimizer under the assumptions stated below. No derivatives are required, so the method is useful when gradients are unavailable or expensive. The golden ratio $\phi$ determines the interior-point spacing: after a reduction, one sampled point can be reused in the smaller interval, leaving only one new function value to compute.
+A root can be trapped between two points, because the sign of $f$ tells you which side you are on. A minimum cannot. Knowing the heights at two points says nothing about where the valley floor lies between them. You need two points *inside* the interval, and by comparing them you can discard one end.
 
-For a unimodal function $f(x)$ defined on an interval $[a,b]$, the golden-section search progressively narrows down the search interval by evaluating the function at two strategically chosen internal points. The spacing defined by $\phi$ gives the same retained fraction at every ordinary reduction. Under strict unimodality, comparing the two interior values identifies an outer region that can be discarded without excluding the minimizer. This process continues until the interval is sufficiently small, providing an approximation to the function’s minimum (or maximum, if desired by adjusting the comparison conditions).
+Golden ratio search, also called golden-section search, places those two inner points so that one of them can be used again in the next, smaller interval. After the start, each step costs one evaluation. No derivative is needed. This makes it the counterpart of [bisection](https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/bisection_method.md) for minimization in one variable.
 
-**Conceptual Illustration**:
+## Which end can go?
 
-Imagine the graph of a unimodal function $f(x)$. The goal is to isolate the minimum within a progressively smaller bracket. Initially, we have the interval $[a,b]$:
+Assume $f$ is **unimodal** on $[a,b]$: it falls strictly until its minimizer $x^*$ and rises strictly afterwards. Take two inner points $x_1<x_2$.
 
-![Golden-ratio interior points and minimizer brackets](https://github.com/user-attachments/assets/805e7e1d-4f17-457f-88e9-3e26753d5f50)
+- If $f(x_1)<f(x_2)$, the minimizer cannot lie to the right of $x_2$, for then $f$ would still be falling from $x_1$ to $x_2$. Keep $[a,x_2]$.
+- If $f(x_1)>f(x_2)$, the mirrored argument rules out everything left of $x_1$. Keep $[x_1,b]$.
 
-We pick two points $x_1$ and $x_2$ inside $[a,b]$ using the golden ratio partitioning. Based on the function values at these points, we eliminate a portion of the interval that cannot contain the minimum. This procedure repeats, each time reducing the interval size while maintaining the guarantee of containing the minimum.
+This works for any two inner points. The question is where to put them.
 
-## Mathematical formulation
+## Where the golden ratio comes from
 
-The golden ratio is defined as:
+Scale the interval to $[0,1]$. We make two reasonable demands.
 
-$$
-\phi = \frac{1 + \sqrt{5}}{2} \approx 1.618.
-$$
+**Symmetry.** We do not know which end will be discarded, so neither should be favoured. Put the points at $1-\rho$ and $\rho$, with $\frac12<\rho<1$. Whichever end goes, a piece of length $\rho$ remains.
 
-This constant has unique properties, notably:
-
-$$
-\frac{1}{\phi} = \phi - 1 \approx 0.618.
-$$
-
-To apply the golden-section search for minimization, we start with an interval $[a,b]$ and choose two internal points $x_1$ and $x_2$ such that:
+**Reuse.** Suppose the right end is discarded and $[0,\rho]$ remains. The old point $1-\rho$ is still inside, and its value is known. We want it to serve as one of the two inner points of the new interval, whose proper positions are $\rho(1-\rho)$ and $\rho\cdot\rho$. The first is smaller than $1-\rho$, so it must be the second:
 
 $$
-x_1 = b - \frac{b-a}{\phi}, \quad x_2 = a + \frac{b-a}{\phi}.
+1-\rho=\rho^2\quad\Longrightarrow\quad\rho^2+\rho-1=0\quad\Longrightarrow\quad\rho=\frac{\sqrt5-1}{2}\approx0.618.
 $$
 
-It follows from this construction that:
+This is $1/\varphi$, the reciprocal of the golden ratio $\varphi=\frac{1+\sqrt5}{2}\approx1.618$. By symmetry the same $\rho$ works if the left end is discarded. On a general interval the points are
 
 $$
-\frac{b - a}{x_2 - a} = \phi.
+x_1=b-\rho(b-a),\qquad x_2=a+\rho(b-a).
 $$
 
-Because of how $\phi$ partitions the interval, the ratio of the smaller subinterval to the larger subinterval is equal to $1/\phi$, ensuring a consistent and balanced reduction.
+So the golden ratio is not there for its beauty. It is the only spacing that is symmetric and lets every old point be used again. Each evaluation shrinks the interval by the factor $0.618$. Splitting into equal thirds would shrink it by $\frac23$ but need two new evaluations, which is a factor of only $\sqrt{2/3}=0.816$ per evaluation.
 
-## Derivation
+## Worked example: the thriftiest can
 
-**Step 1: Unimodality assumption.**
-
-Assume $f(x)$ is unimodal on $[a,b]$, meaning it has a single minimum within that interval. Without loss of generality, we focus on minimizing $f(x)$.
-
-**Step 2: Golden ratio partition.**
-
-Given the interval $[a,b]$, we introduce points $x_1$ and $x_2$ as described:
+A closed cylindrical can must hold $330\ \text{cm}^3$. Which radius uses the least metal? A can of radius $r$ and height $H$ has volume $\pi r^2H=330$, so $H=330/(\pi r^2)$, and its surface is
 
 $$
-x_1 = b - \frac{b-a}{\phi}, \quad x_2 = a + \frac{b-a}{\phi}.
+A(r)=2\pi r^2+2\pi rH=2\pi r^2+\frac{660}{r}.
 $$
 
-By doing so, we ensure:
+A narrow can is all wall, a wide one is all lid, and the best lies somewhere between. Search on $[2,7]$.
+
+**Step 1.** The interval has length $5$, and $5\rho=3.0902$. The inner points are $x_1=7-3.0902=3.9098$ and $x_2=2+3.0902=5.0902$, with $A(x_1)=264.85$ and $A(x_2)=292.46$. The left point is lower, so the right end goes and $[2,\,5.0902]$ remains.
+
+**Step 2.** The new length is $3.0902$. The new $x_2$ should be at $2+0.618\cdot3.0902=3.9098$, which is the point we already have. Only $x_1=3.1803$ is new, with $A=271.08$. This time the right point is lower, so $[3.1803,\,5.0902]$ remains.
+
+| step | interval | $x_1$ | $x_2$ | $A(x_1)$ | $A(x_2)$ | length |
+| --: | :-- | --: | --: | --: | --: | --: |
+| 1 | $[2.0000,\,7.0000]$ | $3.9098$ | $5.0902$ | $264.85$ | $292.46$ | $5.0000$ |
+| 2 | $[2.0000,\,5.0902]$ | $3.1803$ | $3.9098$ | $271.08$ | $264.85$ | $3.0902$ |
+| 3 | $[3.1803,\,5.0902]$ | $3.9098$ | $4.3607$ | $264.85$ | $270.83$ | $1.9098$ |
+| 4 | $[3.1803,\,4.3607]$ | $3.6312$ | $3.9098$ | $264.61$ | $264.85$ | $1.1803$ |
+| 5 | $[3.1803,\,3.9098]$ | $3.4590$ | $3.6312$ | $265.98$ | $264.61$ | $0.7295$ |
+
+![The area curve with numbered evaluations, and below it the shrinking intervals with one reused and one new point in each](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/1_root_and_extrema_finding/resources/plots/golden_brackets.svg)
+
+In the lower panel each interval has one filled dot, just evaluated, and one open dot inherited from the row above. The dashed line marks the exact answer.
+
+That answer can be found by calculus here. Setting $A'(r)=4\pi r-660/r^2$ to zero gives $r^3=330/(2\pi)$, so $r^*=3.7449$ cm and $A(r^*)=264.36\ \text{cm}^2$. The height is then $7.49$ cm, exactly twice the radius: the thriftiest can is as tall as it is wide.
+
+## How many steps?
+
+After $n$ reductions the interval has length $\rho^nL$, where $L=b-a$, and its midpoint is within half of that from $x^*$. The repository code stops when the length is below `tol`, so it needs
 
 $$
-x_1 < x_2, \quad a < x_1 < x_2 < b.
+n>\frac{\ln(L/\text{tol})}{\ln\varphi}.
 $$
 
-**Step 3: Decision criterion.**
+For the can with `tol=1e-4` this is $\ln(50000)/\ln 1.618=22.5$, so 23 reductions. They cost 24 evaluations: two at the start and one for every further reduction but the last. Splitting into thirds would need 27 steps and 54 evaluations. The returned radius is off by $2.3\times10^{-5}$.
 
-We evaluate $f(x_1)$ and $f(x_2)$:
+## Why the last digits are out of reach
 
-- If $f(x_1) > f(x_2)$, then the minimum must lie in $[x_1,b]$, because the function is smaller at $x_2$ and the segment $[a,x_1]$ can be safely discarded.
-- If $f(x_1) < f(x_2)$, then the minimum must lie in $[a,x_2]$, discarding the segment $[x_2,b]$.
+Ask for `tol=1e-8` and the answer is off by about $10^{-8}$. Ask for `tol=1e-10`, a hundred times more, and it is still off by about $10^{-8}$. The method has hit a wall that no amount of iteration removes.
 
-In either case, the length of the interval is reduced by a factor approximately $\frac{1}{\phi}$ each iteration, ensuring rapid convergence.
-
-**Step 4: Convergence.**
-
-After $n$ iterations, the length of the interval is:
+Near the minimum the curve is flat. Taylor's theorem, with $A'(r^*)=0$, says that a displacement $\delta$ changes the height by only
 
 $$
-|b - a| \left(\frac{1}{\phi}\right)^n.
+A(r^*+\delta)-A(r^*)\approx\tfrac12A''(r^*)\,\delta^2.
 $$
 
-Once this length is less than a prescribed tolerance $\epsilon$, we accept that the minimum is approximated by any point within the current interval.
-
-### Where the golden ratio comes from
-
-Write the retained fraction as $\rho=1/\phi$, so the two points lie at $a+(1-\rho)(b-a)$ and $a+\rho(b-a)$. If the left interval $[a,x_2]$ is retained, its length is $\rho(b-a)$. Reusing the old $x_1$ as the new right interior point requires
+A computer cannot see this change once it is smaller than the spacing of floating-point numbers near $A(r^*)$, which is about $\epsilon\lvert A(r^*)\rvert$ with $\epsilon=2.2\times10^{-16}$. Setting the two equal gives the smallest visible displacement:
 
 $$
-1-\rho=\rho^2,\qquad \rho^2+\rho-1=0,\qquad \rho=\frac{\sqrt5-1}{2}.
+\delta\approx\sqrt{\frac{2\epsilon\,\lvert A(r^*)\rvert}{A''(r^*)}}.
 $$
 
-The same condition works when the right interval is retained. This self-similarity, rather than the numerical value alone, saves one function evaluation at each step.
+Here $A''(r^*)=12\pi=37.7$, and $\delta\approx5.6\times10^{-8}$. Halving the number of digits is the price of comparing heights at the bottom of a bowl.
 
-For the standard minimizer-preservation argument, assume $f$ decreases strictly up to its minimizer and increases strictly afterwards. Merely having one local minimum without this monotonic structure is insufficient. Under this strict assumption, an exact tie $f(x_1)=f(x_2)$ places the minimizer in $[x_1,x_2]$, so the mathematical algorithm may retain that interval and continue. The implementation described below instead returns the current midpoint on a tie; that is an early-exit convention and does **not** certify the requested interval tolerance for a general asymmetric function. Broad plateaus and floating point ties need additional care.
+![Left: computed areas near the minimum form a staircase around the smooth parabola. Right: the interval keeps shrinking while the error levels off near 1e-8](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/1_root_and_extrema_finding/resources/plots/golden_accuracy_floor.svg)
 
-With no early exit, after $n$ reductions the width is $L_n=\rho^n L_0$. The final midpoint has position error at most $L_n/2$, so a target $\epsilon_x$ is met when $\rho^n L_0\leq2\epsilon_x$. For maximization, apply the same procedure to $-f$.
+On the left, the smooth parabola and what the computer sees of it. Within about $5\times10^{-8}$ of the minimum there are only a couple of distinct heights, and comparing them is a matter of luck. On the right, the search has been given a tolerance far below that. The interval shrinks obediently, but the error stalls near $10^{-8}$: from there on the method is discarding ends on the strength of rounding noise. (The dashed line drops faster at the end because equal heights allow both ends to be discarded at once, as explained below.) A tolerance below $\sqrt\epsilon$ times the size of $x$ is therefore wasted. If you need more digits and have a derivative, solve $f'(x)=0$ with a root finder, because a sign change is sharp where a minimum is flat.
 
-## Algorithm steps
+## When there is more than one valley
 
-**Input:**
+The argument for discarding an end used unimodality. Without it, the method still runs, and still returns something. Take $f(x)=\sin x+\sin2x+\sin3x$ on $[-2,4]$.
 
-- A continuous unimodal function $f(x)$.
-- Initial interval $[a,b]$.
-- Tolerance $\epsilon > 0$ or maximum iterations $n_{\max}$.
+![A curve with several valleys; the first comparison discards the region holding the deepest one](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/1_root_and_extrema_finding/resources/plots/golden_multimodal.svg)
 
-**Initialization:**
+The first two points are $x_1=0.29$ and $x_2=1.71$. The second is lower, so everything left of $0.29$ is discarded, including the deepest valley at $-0.667$ with height $-2.50$. The search ends in a shallow one at $1.815$ with height $-0.24$. Nothing signals the mistake. Plot the function or sample it coarsely first, and search only around the lowest sample.
 
-- Define $\phi = \frac{1 + \sqrt{5}}{2}$.
-- Set iteration counter $k = 0$.
+## In code
 
-**Iteration:**
+```python
+if b - a <= tol:
+    return (a + b) / 2
+if c is None:
+    c = b - (b - a) / gr
+    fc = f(c)
+if d is None:
+    d = a + (b - a) / gr
+    fd = f(d)
+if fc < fd:
+    # Minimum in [a, d]: old c becomes the new d.
+    b, d, fd, c = d, c, fc, None
+elif fc > fd:
+    # Minimum in [c, b]: old d becomes the new c.
+    a, c, fc, d = c, d, fd, None
+elif fc == fd:
+    # Minimum in [c, d]: no old point is left inside.
+    a, b, c, d = c, d, None, None
+```
 
-**Step 1.** Compute (only before the first iteration; later iterations reuse a point, see step III):
+Here `c` and `d` are our $x_1$ and $x_2$, and `gr` is $\varphi$. The value `None` marks a point that has to be evaluated, so the line `b, d, fd, c = d, c, fc, None` is the reuse we designed for: the old $x_1$ becomes the new $x_2$ together with its value, and only $x_1$ is new. To find a maximum, pass $-f$.
 
-$$
-x_1 = b - \frac{b-a}{\phi}, \quad x_2 = a + \frac{b-a}{\phi},
-$$
+The last branch deserves attention. For a strictly unimodal function, two equal heights mean that the minimizer lies *between* the two points, and both ends can go. Neither inner point survives inside the new interval, so this step costs two evaluations. Exact ties are rare for smooth functions until the rounding floor is reached, but common when the values are coarse. If the can's area is rounded to whole square centimetres, the fourth comparison is a tie at $265$. The search goes on inside $[3.6312,\,3.9098]$ and ends at $3.77$. That is not $3.7449$, but it cannot be blamed on the method: every radius between $3.66$ and $3.83$ has the rounded area $264$, and all of them are equally good.
 
-and evaluate $f(x_1)$ and $f(x_2)$.
+A tie on a flat *shelf*, with the valley off to one side, is a different matter. There the function is not strictly unimodal, the comparison carries no information, and the search may settle on the shelf.
 
-II. If $f(x_1)=f(x_2)$, the implementation stops and returns $\frac{a+b}{2}$. The tie does not choose between the two usual one-sided updates. Under strict unimodality, the mathematical algorithm can instead retain $[x_1,x_2]$ and continue, as explained above; the implementation’s immediate return does not certify the width tolerance.
+- [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/golden_ratio_search/implementation/golden_ratio_search.py)
+- [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/1_root_and_extrema_finding/golden_ratio_search/examples/example.ipynb)
 
-III. If $f(x_1) > f(x_2)$:
+## When to use it
 
-Set $a = x_1$, $x_1 = x_2$, $f(x_1) = f(x_2)$, and compute a new $x_2 = a + \frac{b-a}{\phi}$.
+Use golden ratio search for a function of one variable with a single valley, when derivatives are unavailable or unreliable and a guaranteed rate matters more than raw speed. Tuning one parameter of an experiment is typical, and so is choosing a step length inside a larger optimizer.
 
-(The minimum is in the interval $[x_1,b]$)
-
-Else ($f(x_1) < f(x_2)$):
-
-Set $b = x_2$, $x_2 = x_1$, $f(x_2) = f(x_1)$, and compute a new $x_1 = b - \frac{b-a}{\phi}$.
-
-(The minimum is in the interval $[a,x_2]$)
-
-Because of the golden ratio, the surviving interior point is exactly one of the two interior points of the smaller interval, so only **one new function evaluation** is needed per iteration.
-
-IV. If $|b-a| < \epsilon$:
-
-Stop and approximate the minimum as $\frac{a+b}{2}$. If $k \geq n_{\max}$ without reaching this, the implementation raises an error.
-
-V. Otherwise evaluate $f$ at the new interior point, increment $k = k+1$ and go back to step II.
-
-**Output:**
-
-- Approximate location of the minimum.
-- Number of iterations performed, if tracked as a diagnostic. The repository function `golden_ratio_search` returns only the approximate point, rather than a point-and-count pair.
-
-## Example
-
-**Given Function:**
-
-$$
-f(x) = x^2.
-$$
-
-We know that $f(x)=x^2$ is unimodal (in fact, strictly convex) on any interval, and it attains its minimum at $x=0$.
-
-**Initial Setup:**
-
-$$
-a = -2, \quad b = 2, \quad \phi = \frac{1+\sqrt{5}}{2} \approx 1.618.
-$$
-
-**Iteration 1:**
-
-Compute:
-
-$$
-x_1 = b - \frac{b-a}{\phi} = 2 - \frac{2 - (-2)}{1.618} = 2 - \frac{4}{1.618} \approx
-2 - 2.472 \approx - 0.472.
-$$
-
-$$
-x_2 = a + \frac{b-a}{\phi} = -2 + \frac{4}{1.618} \approx - 2 + 2.472 = 0.472.
-$$
-
-Evaluate:
-
-$$
-f(x_1) = (-0.472)^2 \approx 0.2228, \quad f(x_2) = (0.472)^2 \approx 0.2228.
-$$
-
-Since $f(x_1)=f(x_2)$, strict unimodality places the minimizer between the two samples. The implementation would stop here and return the current midpoint $0$, which is exact for this symmetric function; that exactness does not extend to every function with tied samples. To illustrate the iteration, let’s instead choose $[a,b] = [-2, x_2] = [-2, 0.472]$. So:
-
-$$
-b = 0.472.
-$$
-
-**Iteration 2:**
-
-New interval: $[a,b] = [-2,0.472]$
-
-Compute new points:
-
-$$
-x_1 = b - \frac{b-a}{\phi} = 0.472 - \frac{0.472 - (-2)}{1.618} = 0.472 -
-\frac{2.472}{1.618} \approx 0.472 - 1.528 \approx - 1.056.
-$$
-
-$$
-x_2 = a + \frac{b-a}{\phi} = -2 + \frac{2.472}{1.618} \approx - 2 + 1.528 = -0.472.
-$$
-
-Evaluate:
-
-$$
-f(x_1) = (-1.056)^2 \approx 1.115, \quad f(x_2) = (-0.472)^2 \approx 0.223.
-$$
-
-Compare:
-
-$$
-f(x_1) = 1.115, \quad f(x_2) = 0.223.
-$$
-
-Since $f(x_1) > f(x_2)$, the minimum lies in $[x_1,b]$, so we set:
-
-$$
-a = x_1 = -1.056
-$$
-
-giving $[a,b] = [-1.056, 0.472]$. The old $x_2 = -0.472$ is also an interior point of the new interval (it becomes the new $x_1$), so its value $f(-0.472)$ is reused and only the new $x_2$ has to be evaluated.
-
-**Subsequent Iterations:**
-
-At each iteration, you would similarly compute new $x_1, x_2$, evaluate $f(x_1)$ and $f(x_2)$, and narrow down the interval. Ultimately, as you continue, the interval will shrink around $x=0$, since $f(x) = x^2$ achieves its minimum at $x=0$.
-
-## Advantages
-
-1. **No derivatives required** makes the golden-section search ideal for problems where derivative information is unavailable or too expensive to compute.
-2. **Guaranteed reduction** of the search interval by the retained fraction $\rho=1/\phi\approx0.618$, the reciprocal of the golden ratio in each iteration ensures steady progress toward locating the minimum.
-3. The method's **robustness** guarantees convergence to a minimum within the provided interval, assuming the function is unimodal.
-4. **Simplicity of implementation** makes the algorithm accessible, as it involves straightforward iterative calculations without the need for complex procedures.
-5. **One function evaluation per iteration**, since one interior point is reused after each reduction, which matters when $f$ is expensive.
-
-## Limitations
-
-1. **Unimodality required** means the method assumes the function has only one minimum in the interval; multiple minima can lead to convergence to a local minimum or failure to isolate a solution.
-2. **Initial bracketing** of the interval $[a, b]$ containing the minimum is essential, and determining this interval can be challenging if the function's behavior is poorly understood.
-3. The method is **not the fastest** for all problems, particularly when gradient-based methods like Newton’s method or quasi-Newton methods can be used effectively.
-4. **Limited attainable accuracy and ties** arise because the method only compares function values. Near a smooth minimum, changes in the objective are often quadratic in the distance from the minimizer. If a nonzero function-value scale $F$ masks changes smaller than $\epsilon_{\text{mach}}F$, local curvature $f''(x^*)>0$ suggests a resolution scale of order $\sqrt{\epsilon_{\text{mach}}F/f''(x^*)}$. With quantities scaled near one, this is roughly $10^{-8}$ in double precision. The estimate depends on scaling and evaluation error: a function such as $x^2$ with zero minimum need not have that same absolute accuracy limit. Below the distinguishable function-value scale, a smaller requested tolerance may lead to a tie or comparisons dominated by rounding. An exact tie $f(x_1)=f(x_2)$ has the minimizer-bracketing interpretation discussed above only under the strict unimodality assumption; a constant plateau or a rounded equality does not justify returning a uniquely accurate location. The implementation returns the current midpoint on a tie and may therefore stop before the requested width is reached. On iterations that continue, the width decreases by $1/\phi$; the stopping convention and the distinguishability of function values limit the final accuracy.
+If $f$ is smooth, Brent's minimizer (`scipy.optimize.minimize_scalar`) is usually quicker, since it fits parabolas and falls back on golden steps when they misbehave. If a derivative is available, [root finding](https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/root_finding.md) on $f'$ is faster and more accurate. With several variables, turn to [gradient descent](https://github.com/djeada/Numerical-Methods/blob/master/notes/1_root_and_extrema_finding/gradient_descent.md) and the methods of the [optimization chapter](https://github.com/djeada/Numerical-Methods/blob/master/notes/8_optimization/optimization.md).

@@ -254,3 +254,64 @@ def test_roundtrip_multiple_secrets():
         shares = generate_shares(secret, num_shares=5, threshold=3, prime=prime)
         recovered = reconstruct_secret(shares[:3], prime)
         assert recovered == secret
+
+
+def test_reconstruct_is_exact_for_64_bit_primes():
+    # Shares on both sides of 2**63 used to be converted to float64.
+    prime = 2**64 - 59
+    secret, slope = 2**63 - 5, 7
+    shares = [(x, (secret + slope * x) % prime) for x in (1, 2)]
+    shares_low_high = [shares[0], (3, (secret + slope * 3) % prime)]
+    assert shares[0][1] > 2**63 and reconstruct_secret(shares, prime) == secret
+    assert reconstruct_secret(shares_low_high, prime) == secret
+    for secret in (0, 1, 2**63, prime - 1):
+        for _ in range(20):
+            shares = generate_shares(secret, 4, 3, prime)
+            assert reconstruct_secret(shares[1:], prime) == secret
+
+
+def test_composite_modulus_is_rejected():
+    with pytest.raises(ValueError, match="prime"):
+        generate_shares(42, 5, 3, 91)
+    with pytest.raises(ValueError, match="prime"):
+        reconstruct_secret([(1, 5), (2, 6)], 91)
+    # 8 - 1 = 7 divides 91, so 1 / 7 does not exist.
+    with pytest.raises(ValueError, match="no inverse modulo 91"):
+        lagrange_interpolate([1, 8, 15], [1, 2, 3], 0, modulus=91)
+
+
+def test_reconstruct_rejects_share_at_zero_and_repeated_share():
+    with pytest.raises(ValueError, match="x = 0"):
+        reconstruct_secret([(0, 5), (1, 6)], 97)
+    with pytest.raises(ValueError, match="x = 0"):
+        reconstruct_secret([(97, 5), (1, 6)], 97)
+    with pytest.raises(ValueError, match="unique"):
+        reconstruct_secret([(1, 6), (1, 6)], 97)
+
+
+def test_field_arithmetic_rejects_fractions():
+    with pytest.raises(ValueError, match="whole numbers"):
+        lagrange_interpolate([1, 2], [1.5, 2], 0, modulus=97)
+
+
+def test_generate_shares_secret_types():
+    with pytest.raises(TypeError):
+        generate_shares(42.5, 5, 3, 97)
+    prime = 2**127 - 1
+    shares = generate_shares(np.int64(42), 5, 3, prime)
+    assert reconstruct_secret(shares[1:4], prime) == 42
+
+
+def test_interpolate_unsigned_integers():
+    # 1 - 2 wraps around in uint8; the line y = 2x has the value 0 at 0.
+    x = np.array([1, 2], dtype=np.uint8)
+    assert np.isclose(lagrange_interpolate(x, [2, 4], 0), 0)
+
+
+def test_generate_shares_draws_coefficients_from_secrets(monkeypatch):
+    from ..implementation import lagrange_evaluation as module
+
+    drawn = iter([15, 23])
+    monkeypatch.setattr(module.secrets, "randbelow", lambda n: next(drawn))
+    shares = generate_shares(42, 5, 3, 97)
+    assert [y for _, y in shares] == [80, 67, 3, 82, 13]

@@ -127,3 +127,12 @@ def test_lagrange_polynomial_matches_scipy():
             assert np.isclose(
                 ours, ref, atol=1e-10
             ), f"Mismatch at {pt}: impl={ours}, scipy={ref}"
+
+
+def test_lagrange_polynomial_accepts_lists_and_narrow_integers():
+    x, y = np.array([3, 1, 2]), np.array([50, 200, 100])
+    expected = lagrange_polynomial(x.astype(float), y.astype(float), 1.5)
+    assert np.isclose(lagrange_polynomial([3, 1, 2], [50, 200, 100], 1.5), expected)
+    # Differences such as 1 - 3 wrap around in uint8.
+    result = lagrange_polynomial(x.astype(np.uint8), y.astype(np.uint8), 1.5)
+    assert np.isclose(result, expected)

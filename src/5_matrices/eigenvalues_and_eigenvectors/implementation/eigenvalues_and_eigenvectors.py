@@ -1,18 +1,65 @@
 import numpy as np
+from scipy.linalg import hessenberg
+from typing import List, Tuple
+
+
+def characteristic_polynomial(matrix: np.ndarray) -> np.ndarray:
+    """
+    Coefficients of det(lambda*I - A), highest power first; the first one is 1.
+
+    A is first brought to Hessenberg form H (zeros below the first subdiagonal) by
+    a change of coordinates, which does not change the determinant. Let p_k be the
+    polynomial of the leading k x k block of H. Expanding its determinant along
+    the last column gives
+
+        p_k = (lambda - h_kk) p_(k-1) - sum_(i<k) h_ik * s_i * p_(i-1),
+
+    where s_i is the product of the subdiagonal entries in rows i+1 to k.
+    """
+    H = hessenberg(np.asarray(matrix))
+    n = H.shape[0]
+    p = [np.ones(1)]
+    for k in range(n):
+        new = np.append(p[k], 0) - H[k, k] * np.append(0, p[k])
+        s = 1.0
+        for i in range(k - 1, -1, -1):
+            s = s * H[i + 1, i]
+            new[k + 1 - i :] -= H[i, k] * s * p[i]
+        p.append(new)
+    return p[n]
 
 
 def find_eigenvalues(matrix: np.ndarray) -> np.ndarray:
     """
-    Compute eigenvalues by solving the characteristic polynomial det(A - λI) = 0.
+    Compute eigenvalues as the roots of the characteristic polynomial.
+
+    This is the textbook definition at work, not a method for serious use: the
+    roots of a polynomial are very sensitive to its coefficients, and beyond about
+    15 rows the result can be useless. Compare numpy.linalg.eigvals.
+
+    Args:
+        matrix: Square matrix, real or complex.
+
+    Returns:
+        The n eigenvalues in no particular order, complex if necessary.
+
+    Raises:
+        ValueError: If the matrix is not square.
     """
+    matrix = np.asarray(matrix)
     if matrix.ndim != 2 or matrix.shape[0] != matrix.shape[1]:
         raise ValueError("Matrix must be square.")
-    coeffs = np.poly(matrix)  # Polynomial coefficients for det(A - λI) = 0
-    eigenvalues = np.roots(coeffs)  # Roots of the polynomial
-    return eigenvalues
+    # The coefficients contain products of up to n entries. Scaling the entries to
+    # at most one keeps them from overflowing or vanishing. A power of two does
+    # this without rounding errors.
+    largest = np.abs(matrix).max(initial=0.0)
+    size = 2.0 ** np.ceil(np.log2(largest)) if largest > 0 else 1.0
+    return size * np.roots(characteristic_polynomial(matrix / size))
 
 
-def _cluster_eigenvalues(eigenvalues: np.ndarray, scale: float):
+def _cluster_eigenvalues(
+    eigenvalues: np.ndarray, scale: float
+) -> List[Tuple[List[int], float]]:
     """
     Group computed eigenvalues into clusters of numerically repeated roots.
 
@@ -48,7 +95,17 @@ def find_eigenvectors(matrix: np.ndarray) -> np.ndarray:
     eigenvectors. For a defective eigenvalue (fewer eigenvectors than the
     algebraic multiplicity) the basis vectors are reused cyclically, so the
     returned matrix is singular.
+
+    Args:
+        matrix: Square matrix, real or complex.
+
+    Returns:
+        Matrix of shape (n, n) with one eigenvector per column.
+
+    Raises:
+        ValueError: If the matrix is not square.
     """
+    matrix = np.asarray(matrix)
     eigenvalues = find_eigenvalues(matrix)
     n = matrix.shape[0]
     A = np.asarray(matrix, dtype=complex if np.iscomplexobj(matrix) else float)
@@ -68,6 +125,6 @@ def find_eigenvectors(matrix: np.ndarray) -> np.ndarray:
         for k, col in enumerate(members):
             eigenvectors[:, col] = basis[k % nullity]
 
-    if np.allclose(eigenvectors.imag, 0):
+    if not np.any(eigenvectors.imag):
         return eigenvectors.real
     return eigenvectors

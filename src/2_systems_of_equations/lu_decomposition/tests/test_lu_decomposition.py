@@ -154,3 +154,29 @@ def test_solve_lu_no_solution():
     with pytest.raises(ValueError):
         P, L, U = lu_decomposition(A)
         solve_lu(P, L, U, b)
+
+
+def test_lu_decomposition_badly_scaled_but_invertible():
+    for A in (np.diag([1, 1e-17]), np.array([[1, 1], [1e-17, 2e-17]])):
+        P, L, U = lu_decomposition(A)
+        assert np.allclose(P @ A, L @ U, rtol=1e-12, atol=0)
+
+
+def test_lu_decomposition_rounding_level_pivot_is_singular():
+    with pytest.raises(ValueError, match="singular"):
+        lu_decomposition(0.1 * np.arange(1, 10).reshape(3, 3))
+
+
+def test_lu_decomposition_factors_are_exactly_triangular():
+    A = np.random.default_rng(0).normal(size=(20, 20))
+    _, L, U = lu_decomposition(A)
+    assert not np.any(np.tril(U, -1)) and not np.any(np.triu(L, 1))
+
+
+def test_lu_complex_matrix_and_right_hand_side():
+    A = np.array([[2, 1j], [1, 3]])
+    b = np.array([1.0, 2.0])
+    assert np.allclose(solve_lu(*lu_decomposition(A), b), np.linalg.solve(A, b))
+    b = np.array([1 + 1j, 2])
+    assert np.allclose(solve_lu(*lu_decomposition(A.real + 1), b),
+                       np.linalg.solve(A.real + 1, b))

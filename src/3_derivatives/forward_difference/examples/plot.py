@@ -1,64 +1,44 @@
-import numpy as np
+"""Forward difference: the error follows the curvature of the function.
+
+Taylor's theorem predicts the error h/2 * f''(x). Along a sine wave the estimate is
+too low where the curve bends down and too high where it bends up.
+
+Run: python plot.py
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+import numpy as np
 
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent), str(HERE.parents[3] / "tools")]
 
-def forward_difference(f, x, h=1e-5):
-    """
-    Approximate the derivative of f at x using the forward difference method.
+from implementation.forward_difference import forward_difference
+from numviz import C, use_style
 
-    Parameters:
-        f (callable): Function to differentiate.
-        x (float): Point at which to approximate the derivative.
-        h (float): Step size.
+def main():
+    use_style()
+    h = 0.2
+    x = np.linspace(0, 2 * np.pi, 300)
+    error = forward_difference(np.sin, x, h) - np.cos(x)
+    predicted = -h / 2 * np.sin(x)  # f'' = -sin
+    print(f"h = {h}: largest error {np.max(np.abs(error)):.4f}, predicted {np.max(np.abs(predicted)):.4f}")
 
-    Returns:
-        float: Approximate derivative.
-    """
-    return (f(x + h) - f(x)) / h
+    fig, (top, bottom) = plt.subplots(2, 1, figsize=(7.2, 5.6), sharex=True)
+    top.plot(x, np.sin(x), color=C.blue)
+    top.text(np.pi / 2, 0.45, "bends down", ha="center", color=C.gray)
+    top.text(3 * np.pi / 2, -0.5, "bends up", ha="center", color=C.gray)
+    top.set(ylabel=r"$f(x)=\sin x$", title="Where the curve bends down, the estimate is too low")
+    bottom.axhline(0, color=C.gray, lw=1)
+    bottom.plot(x, error, color=C.orange, label="error of the forward difference, h = 0.2")
+    bottom.plot(x, predicted, "--", color=C.ink, lw=1.5, label=r"prediction $\frac{h}{2}f''(x)$")
+    bottom.set(xlabel="x", ylabel="error", ylim=(-0.12, 0.17))
+    bottom.legend(loc="upper left")
+    fig.tight_layout()
+    plt.show()
 
 
 if __name__ == "__main__":
-    # Define the function and its exact derivative
-    def f(x):
-        return x ** 3
-
-    def df(x):
-        return 3 * x ** 2
-
-    # Domain and evaluation point
-    x_vals = np.linspace(0, 1, 1000)
-    x0 = 0.3
-    x1 = x0 + 0.5  # forward point
-
-    # Plot the function
-    plt.figure(figsize=(8, 6))
-    plt.plot(x_vals, f(x_vals), label="$f(x) = x^3$")
-
-    # Plot the forward difference secant line
-    plt.plot([x0, x1], [f(x0), f(x1)], "r", linewidth=2, label="Forward difference")
-
-    # Plot the exact derivative tangent line
-    h = 0.2
-    plt.plot(
-        [x0 - h, x0 + h],
-        [f(x0) - h * df(x0), f(x0) + h * df(x0)],
-        "g--",
-        linewidth=2,
-        label="Exact derivative",
-    )
-
-    # Add axes labels and ticks
-    plt.xticks((x0, x1), labels=("$x_0$", "$x_0 + \\Delta x$"))
-    plt.plot([x0, x0], [-0.1, f(x0)], "g:")
-    plt.plot([x1, x1], [-0.1, f(x1)], "g:")
-
-    plt.yticks((f(x0), f(x1)), labels=("$f(x_0)$", "$f(x_0 + \\Delta x)$"))
-    plt.plot([-0.1, x0], [f(x0), f(x0)], "g:")
-    plt.plot([-0.1, x1], [f(x1), f(x1)], "g:")
-
-    plt.title("Forward Difference Method", fontsize=16)
-    plt.xlabel("$x$", fontsize=16)
-    plt.ylabel("$f(x) = x^3$", fontsize=16)
-    plt.legend(loc=2)
-    plt.tight_layout()
-    plt.show()
+    main()

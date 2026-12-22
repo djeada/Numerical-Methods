@@ -67,13 +67,13 @@ def test_qr_algorithm_with_shifts_non_symmetric():
 
 
 def test_qr_algorithm_max_iterations():
-    A = np.array([[1, 1], [0, 1]], dtype=float)
+    A = np.array([[1, 2, 3], [0, 1, 4], [5, 6, 0]], dtype=float)
     with pytest.raises(ValueError):  # Correct error type
         qr_algorithm(A, max_iterations=1)
 
 
 def test_qr_algorithm_with_shifts_max_iterations():
-    A = np.array([[1, 1], [0, 1]], dtype=float)
+    A = np.array([[1, 2, 3], [0, 1, 4], [5, 6, 0]], dtype=float)
     with pytest.raises(ValueError):  # Correct error type
         qr_algorithm_with_shifts(A, max_iterations=1)
 
@@ -170,3 +170,46 @@ def test_qr_algorithm_with_shifts_random_symmetric(seed):
     A = B + B.T
     eigenvalues = qr_algorithm_with_shifts(A)
     assert np.allclose(eigenvalues, np.linalg.eigvalsh(A), atol=1e-6)
+
+
+@pytest.mark.parametrize("method", [qr_algorithm, qr_algorithm_with_shifts])
+@pytest.mark.parametrize("scale", [1e-9, 1e9])
+def test_qr_algorithm_relative_deflation(method, scale):
+    A = np.array([[4, 1, 1], [2, 3, 1], [1, 1, 1]], dtype=float)
+    expected = np.sort(np.linalg.eigvals(A).real)
+    assert np.allclose(method(scale * A) / scale, expected, rtol=1e-6)
+    A = np.array([[2, 1], [1, 3]], dtype=float)
+    expected = (5 + np.sqrt(5) * np.array([-1, 1])) / 2
+    assert np.allclose(method(scale * A) / scale, expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize("n", range(2, 13))
+def test_qr_algorithm_with_shifts_cyclic_permutation(n):
+    A = np.roll(np.eye(n), 1, axis=0)  # eigenvalues: the n-th roots of unity
+    eigenvalues = qr_algorithm_with_shifts(A)
+    for root in np.exp(2j * np.pi * np.arange(n) / n):
+        assert np.abs(eigenvalues - root).min() < 1e-6
+
+
+def test_qr_algorithm_without_shifts_explains_equal_magnitudes():
+    A = np.roll(np.eye(3), 1, axis=0)
+    with pytest.raises(ValueError, match="use qr_algorithm_with_shifts"):
+        qr_algorithm(A)
+
+
+@pytest.mark.parametrize("method", [qr_algorithm, qr_algorithm_with_shifts])
+def test_qr_algorithm_removals_do_not_count_as_iterations(method):
+    assert np.allclose(method(np.diag([3, 1, 2]), max_iterations=0), [1, 2, 3])
+
+
+@pytest.mark.parametrize("method", [qr_algorithm, qr_algorithm_with_shifts])
+def test_qr_algorithm_rejects_complex_input(method):
+    with pytest.raises(ValueError, match="real"):
+        method(np.array([[1, 2j], [1, 1]]))
+
+
+@pytest.mark.parametrize("method", [qr_algorithm, qr_algorithm_with_shifts])
+def test_qr_algorithm_2x2_eigenvalues_of_very_different_size(method):
+    assert np.allclose(
+        method(np.array([[1e8, 1], [1, 2e-8]])), [1e-8, 1e8], rtol=1e-7, atol=0
+    )

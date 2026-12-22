@@ -1,53 +1,38 @@
-"""
-Calculate the derivative of f(x) = cos(x) at PI/3.
+"""Differentiate cos x at pi/3 with central differences and watch the order.
+
+Halving the step divides the error by four, until rounding takes over near h = 1e-5.
+
+Run: python example.py
 """
 
-import os
 import sys
+from pathlib import Path
 
 import numpy as np
-import matplotlib.pyplot as plt
 
-sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from implementation.central_difference import central_difference
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-
-def function(x):
-    return np.cos(x)
-
-
-def exact_derivative(x):
-    return -np.sin(x)
-
-
-point = np.pi / 3
-
-
-computed_derivative_history = list()
-step = point / 2
-
-for _ in range(100):
-    computed_derivative = central_difference(function, point, step)
-    computed_derivative_history.append(computed_derivative)
-    step /= 2
-
-exact_result = exact_derivative(point)
-error_history = np.array(
-    [
-        abs(exact_result - computed_derivative)
-        for computed_derivative in computed_derivative_history
-    ]
+from implementation.central_difference import (
+    central_difference,
+    central_difference_gradient,
 )
-best_computed_result = computed_derivative_history[np.argmin(error_history)]
 
-print("")
-print(f"Exact derivative of cos(x) at point {point:.3f} is {exact_result:.7f}")
-print(
-    f"The derivative of cos(x) at point {point:.3f} computed using central differencing is {best_computed_result:.7f}"
-)
-print("")
 
-plt.plot(np.linspace(0, error_history.size, error_history.size), error_history)
-plt.xlabel("Iteration")
-plt.ylabel("Absolute Error")
-plt.show()
+def main():
+    x, exact = np.pi / 3, -np.sin(np.pi / 3)
+    print(f"derivative of cos x at pi/3, exact value {exact:.10f}\n")
+    print(f"{'h':>7} {'estimate':>14} {'error':>10} {'h^2/6 * f_xxx':>14}")
+    for h in (0.4, 0.2, 0.1, 0.05, 1e-5, 1e-10):
+        estimate = central_difference(np.cos, x, h)
+        print(f"{h:7.0e} {estimate:14.10f} {estimate - exact:10.1e} {h**2 / 6 * np.sin(x):14.1e}")
+
+    def f(p):
+        return p[0] ** 2 * p[1] + np.sin(p[1])
+
+    print("\ngradient of x^2 y + sin y at (1.5, 0.5)")
+    print("central difference:", central_difference_gradient(f, [1.5, 0.5]))
+    print("exact             :", np.array([1.5, 1.5**2 + np.cos(0.5)]))
+
+
+if __name__ == "__main__":
+    main()

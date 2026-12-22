@@ -133,3 +133,37 @@ def test_relaxation_user_supplied_omega_is_used():
     f = lambda x: -2.0 * x + 3.0
     root = relaxation_method(f, 5.0, omega=1.0 / 3.0, tol=1e-12, max_iterations=3)
     assert np.isclose(root, 1.0, atol=1e-9)
+
+
+def test_relaxation_small_omega_does_not_stop_at_once():
+    # The first step from 0 has length 6.7e-7 < tol, far from the solution 1.
+    g = lambda x: (x**2 + 2) / 3
+    with pytest.raises(ValueError, match="did not converge"):
+        relaxation_method(g, 0.0, omega=1e-6, max_iterations=100)
+    root = relaxation_method(g, 0.0, omega=1e-3)
+    assert np.isclose(root, 1.0, atol=1e-5)
+
+
+def test_relaxation_large_fixed_point():
+    # A slope measured over 1e-8 is lost in rounding when x is 1e12.
+    root = relaxation_method(lambda x: -2 * x + 3e12, 1e13)
+    assert np.isclose(root, 1e12, atol=0, rtol=1e-12)
+
+
+def test_relaxation_divergence_is_reported():
+    calls = []
+
+    def g(x):
+        calls.append(x)
+        return (x**2 + 2) / 3
+
+    with pytest.raises(ValueError, match="diverges"):
+        relaxation_method(g, 2.05, omega=1)
+    assert len(calls) < 100
+
+
+def test_relaxation_adaptive_factor_can_change_the_solution():
+    # Both 1 and 2 solve the equation; the slope at 2 is 4/3.
+    g = lambda x: (x**2 + 2) / 3
+    assert np.isclose(relaxation_method(g, 1.6, omega=1), 1.0, atol=1e-5)
+    assert np.isclose(relaxation_method(g, 1.6), 2.0, atol=1e-5)

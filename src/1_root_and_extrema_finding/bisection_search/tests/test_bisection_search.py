@@ -126,3 +126,40 @@ def test_bisection_tight_tolerance():
     root = bisection_search(f, a, b, tol=1e-12)
     expected = np.sqrt(3)
     assert np.isclose(root, expected, atol=1e-12, rtol=0)
+
+
+def test_bisection_flat_function_is_located_in_x():
+    # |f| < 1e-8 already at x = 1.125: a small residual is not a small error.
+    root = bisection_search(lambda x: (x - 1) ** 9, 0, 3)
+    assert np.isclose(root, 1.0, atol=1e-8, rtol=0)
+
+
+@pytest.mark.parametrize("scale", [1e-200, 1e-12, 1e12, 1e200])
+def test_bisection_does_not_depend_on_the_scale_of_f(scale):
+    # At 1e-200 the product f(a) * f(b) underflows to zero.
+    root = bisection_search(lambda x: scale * (x - 1), 0, 5)
+    assert root == bisection_search(lambda x: x - 1, 0, 5)
+    assert np.isclose(root, 1.0, atol=1e-8, rtol=0)
+
+
+def test_bisection_reversed_bracket():
+    f = lambda x: x**2 - 2
+    assert bisection_search(f, 2, 0) == bisection_search(f, 0, 2)
+
+
+def test_bisection_tiny_bracket():
+    root = bisection_search(lambda x: x - 1e-12, 0, 5e-12)
+    assert np.isclose(root, 1e-12, atol=0, rtol=1e-6)
+
+
+def test_bisection_stops_when_no_number_is_left_between():
+    # Neighbouring floats near 3e9 are 5e-7 apart, far more than tol.
+    root = bisection_search(lambda x: x**3 - 3e28, 0, 1e10)
+    assert np.isclose(root, np.cbrt(3e28), atol=0, rtol=1e-14)
+
+
+def test_bisection_undefined_function_raises():
+    with pytest.raises(ValueError, match="opposite signs"):
+        bisection_search(lambda x: np.nan, 0, 1)
+    with pytest.raises(ValueError, match="not a number"):
+        bisection_search(lambda x: np.nan if 0.4 < x < 0.6 else x - 0.3, 0, 1)

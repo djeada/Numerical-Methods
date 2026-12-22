@@ -36,9 +36,10 @@ def luhn_checksum(number_str: str) -> int:
         raise TypeError(f"Expected a string, got {type(number_str).__name__}.")
     if len(number_str) == 0:
         raise ValueError("Input string must not be empty.")
-    if not number_str.isdigit():
+    # isdigit() alone also accepts other scripts and superscripts such as "²".
+    if not (number_str.isascii() and number_str.isdigit()):
         raise ValueError(
-            f"Input string must contain only digits, got '{number_str}'."
+            f"Input string must contain only digits 0-9, got '{number_str}'."
         )
 
     digits: List[int] = [int(ch) for ch in number_str]
@@ -63,7 +64,7 @@ def luhn_validate(number_str: str) -> bool:
     The last digit of *number_str* is treated as the check digit.
 
     Args:
-        number_str: A string of at least two digits.
+        number_str: A string of at least two ASCII digits.
 
     Returns:
         ``True`` if the string passes the Luhn check, ``False`` otherwise.
@@ -78,9 +79,9 @@ def luhn_validate(number_str: str) -> bool:
         raise TypeError(f"Expected a string, got {type(number_str).__name__}.")
     if len(number_str) < 2:
         raise ValueError("Input string must have at least two digits.")
-    if not number_str.isdigit():
+    if not (number_str.isascii() and number_str.isdigit()):
         raise ValueError(
-            f"Input string must contain only digits, got '{number_str}'."
+            f"Input string must contain only digits 0-9, got '{number_str}'."
         )
 
     digits: List[int] = [int(ch) for ch in number_str]
@@ -106,7 +107,8 @@ def luhn_validate(number_str: str) -> bool:
 def crc32(data: bytes, polynomial: int = 0xEDB88320) -> int:
     """Compute the CRC-32 checksum for *data*.
 
-    Uses the standard bit-by-bit algorithm with a reflected polynomial.
+    Builds a table with the remainder of every byte, bit by bit, and then
+    processes the data one byte at a time with a reflected polynomial.
 
     Args:
         data: The bytes object to checksum.

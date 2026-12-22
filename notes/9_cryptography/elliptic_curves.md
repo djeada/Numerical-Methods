@@ -1,169 +1,180 @@
 # Elliptic Curves
 
-Elliptic curve cryptography (ECC) is a public-key cryptographic approach based on the algebraic structure of elliptic curves over finite fields. The security of ECC relies on the difficulty of the **Elliptic Curve Discrete Logarithm Problem (ECDLP)**, which makes it possible to achieve strong security with smaller key sizes compared to RSA.
+Two people who have never met want to agree on a secret while everyone listens. Elliptic curves make this possible with a peculiar kind of arithmetic. The points of a certain curve can be *added*, and adding a point to itself many times is easy, while finding out how many times it was added appears to be extremely hard. That one-way street carries much of today's web traffic.
 
-## Mathematical formulation
+This note builds the arithmetic from a picture, moves it to a small finite field where every step can be done by hand, and carries out a key exchange with real numbers. The numbers are tiny so that you can follow them. **A curve of this size offers no security at all**, and the repository's code is for learning, not for protecting data.
 
-An elliptic curve over a prime finite field $\mathbb{F}_p$ (where $p > 3$) is defined by the short Weierstrass equation:
+## Adding points with a ruler
 
-$$
-y^2 \equiv x^3 + ax + b \pmod{p}
-$$
-
-where $a, b \in \mathbb{F}_p$ and the curve is **non-singular**, meaning the discriminant is nonzero:
+Take the curve
 
 $$
-4a^3 + 27b^2 \not\equiv 0 \pmod{p}
+y^2=x^3+ax+b
 $$
 
-The assumption $p>3$ lets a general nonsingular Weierstrass equation be transformed to this short form by changes of variables that divide by $2$ and $3$. In characteristic $2$ or $3$, those transformations are unavailable in general and other forms are used; some particular curves can still have a short equation, so the restriction concerns the general formulation supported here. The implementation rejects $p\leq3$ and singular curves. Primality of $p$ is assumed, not tested, and modular inverses rely on that assumption.
+over the real numbers, with $a=-7$ and $b=10$. It is symmetric about the horizontal axis, since $y$ and $-y$ give the same square. A straight line that meets it at two points usually meets it at a third, because substituting a line into the equation leaves a cubic in $x$.
 
-The set of points on the curve, together with a special **point at infinity** $\mathcal{O}$, forms an abelian group under point addition.
+That observation defines addition. To add $P$ and $Q$, draw the line through them, find the third intersection, and reflect it across the axis. To double a point, use the tangent instead.
 
-### Keeping the two moduli distinct
+![Adding (1,2) and (3,4) with a chord and doubling (1,2) with a tangent on the curve y^2 = x^3 - 7x + 10](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/9_cryptography/resources/plots/elliptic_curves_chord_tangent.svg)
 
-| Symbol | Meaning | Arithmetic role |
-| --- | --- | --- |
-| $p$ | Prime defining the coordinate field $\mathbb F_p$ | Reduce point coordinates and slope calculations modulo $p$ |
-| $G$ | Chosen base point | Generates the subgroup used in the example or protocol |
-| $n$ | Order of $G$, so $nG=\mathcal O$ | Scalars acting on $G$ repeat modulo $n$ |
-| $\mathcal O$ | Point at infinity | Identity of the point-addition group |
-| $\lambda$ | Slope used by the addition or doubling formula | A field element, computed using inverses modulo $p$ |
+In the left panel the line through $P=(1,2)$ and $Q=(3,4)$ leaves the curve at $(-3,-2)$, and reflection gives $P+Q=(-3,2)$. In the right panel the tangent at $P$ meets the curve again at $(-1,4)$, so $2P=(-1,-4)$.
 
-The field modulus and subgroup order need not be equal. In particular, reducing a point coordinate modulo $n$ would not be the same operation as reducing a scalar multiple of $G$ modulo its order. The small worked example later makes both moduli visible.
+What if the line is vertical? Then there is no third intersection. We add one extra element $\mathcal O$, the *point at infinity*, to stand for it. It plays the role of zero: $P+\mathcal O=P$. The mirror image $-P=(x,-y)$ satisfies $P+(-P)=\mathcal O$. With these rules the points form an abelian group. Everything is easy to check from the picture except associativity, $(P+Q)+R=P+(Q+R)$, which is true but takes real work to prove. The reflection step is what makes it hold.
 
-## Point addition
+## From the picture to formulas
 
-Given two distinct points $P = (x_P, y_P)$ and $Q = (x_Q, y_Q)$ on the curve with $P \neq -Q$, their sum $R = P + Q = (x_R, y_R)$ is computed as:
+Let the line through $P=(x_P,y_P)$ and $Q=(x_Q,y_Q)$ be $y=\lambda(x-x_P)+y_P$ with slope
 
 $$
-\lambda = \frac{y_Q - y_P}{x_Q - x_P} \mod p
+\lambda=\frac{y_Q-y_P}{x_Q-x_P}.
 $$
 
-$$
-x_R = \lambda^2 - x_P - x_Q \mod p
-$$
+Insert it into the curve equation and collect everything on one side:
 
 $$
-y_R = \lambda(x_P - x_R) - y_P \mod p
+x^3-\lambda^2x^2+(\text{terms in }x\text{ and constants})=0.
 $$
 
-Special cases:
-
-- $P + \mathcal{O} = P$ (identity element).
-- $P + (-P) = \mathcal{O}$, where $-P = (x_P, -y_P \mod p)$.
-
-### Division means a modular inverse
-
-All coordinates and slope calculations take place in $\mathbb F_p$, not in floating point arithmetic. For a nonzero denominator $d$, division means multiplication by $d^{-1}\bmod p$, where $dd^{-1}\equiv1\pmod p$. The inverse exists because $p$ is prime. Extended Euclid computes it; Fermat's identity $d^{p-2}\equiv d^{-1}\pmod p$ is another mathematical formula.
-
-To derive the addition coordinates, write the line through $P$ and $Q$ as $y=\lambda(x-x_P)+y_P$ and substitute it into the curve equation. The resulting cubic has roots $x_P$, $x_Q$, and the third intersection coordinate $x_T$. Its $x^2$ coefficient gives $x_P+x_Q+x_T=\lambda^2$. Thus $x_T=\lambda^2-x_P-x_Q$. Reflecting the third intersection across the horizontal axis gives $P+Q$, yielding the stated $y_R$ formula. This algebraic construction remains valid over the finite field even though a real-plane drawing is only an analogy.
-
-If $x_P=x_Q$, do not attempt to invert a zero denominator: use doubling when $P=Q$ and $y_P\ne0$, or return $\mathcal O$ for opposite points. These cases make the group law complete as a mathematical definition.
-
-## Point doubling
-
-When $P = Q$ (and $y_P \neq 0$), the tangent line formula gives:
+The three roots are the $x$-coordinates of the three intersections. In a cubic with leading coefficient 1, the sum of the roots is minus the coefficient of $x^2$, so $x_P+x_Q+x_R=\lambda^2$. We know two of the roots and can read off the third without solving anything:
 
 $$
-\lambda = \frac{3x_P^2 + a}{2y_P} \mod p
+x_R=\lambda^2-x_P-x_Q.
 $$
 
-$$
-x_R = \lambda^2 - 2x_P \mod p
-$$
+Put $x_R$ into the line and change the sign, because of the reflection:
 
 $$
-y_R = \lambda(x_P - x_R) - y_P \mod p
+y_R=\lambda(x_P-x_R)-y_P.
 $$
 
-If $y_P = 0$, then $2P = \mathcal{O}$.
-
-### A doubling calculation
-
-For the later example curve and $P=(3,6)$, the numerator is $3(3)^2+2=29$ and the denominator is $12$. Since $12^{-1}\equiv89\pmod{97}$,
+For doubling, the slope is that of the tangent. Differentiating $y^2=x^3+ax+b$ gives $2y\,y'=3x^2+a$, hence
 
 $$
-\lambda\equiv29\cdot89\equiv59\pmod{97},
+\lambda=\frac{3x_P^2+a}{2y_P},
 $$
 
-$$
-x_{2P}\equiv59^2-6\equiv80\pmod{97},\qquad y_{2P}\equiv59(3-80)-6\equiv10\pmod{97}.
-$$
+and the other two formulas hold with $x_Q=x_P$. If $y_P=0$ the tangent is vertical and $2P=\mathcal O$.
 
-Therefore $2P=(80,10)$. Every reduction is performed modulo $97$; ordinary division would give unrelated coordinates.
+Check it with the figure. For $P+Q$: $\lambda=\frac{4-2}{3-1}=1$, $x_R=1-1-3=-3$, $y_R=1\cdot(1+3)-2=2$. For $2P$: $\lambda=\frac{3-7}{4}=-1$, $x_R=1-2=-1$, $y_R=-1\cdot(1+1)-2=-4$.
 
-## Scalar multiplication
+The tangent must exist at every point, so the curve may not have a corner or a self-crossing. That is guaranteed when $4a^3+27b^2\neq0$. Here it equals $-1372+2700=1328$.
 
-Scalar multiplication computes $kP = P + P + \cdots + P$ ($k$ times) efficiently using the **double-and-add** algorithm:
+## Moving to a finite field
 
-1. Initialize $R = \mathcal{O}$ (point at infinity) and $T = P$.
-2. For each bit of $k$ from the least significant to the most significant:
-   - If the current bit is 1: Add: $R = R + T$.
-   - Double: $T = 2T$.
-3. Return $R$.
+Real numbers are unsuitable for cryptography: coordinates would need rounding, and their size would betray how many additions had been made. So we keep the formulas and change the numbers. All arithmetic is done modulo a prime $p$, on the integers $0,1,\dots,p-1$.
 
-(The equivalent most-significant-bit-first variant doubles $R$ and then conditionally adds $P$; the implementation uses the form above.)
+Addition and multiplication need only a reduction at the end. Division by $d$ means multiplication by the *inverse* $d^{-1}$, the number with $d\,d^{-1}\equiv1\pmod p$. It exists for every nonzero $d$ because $p$ is prime. For example $2\cdot16=32\equiv1\pmod{31}$, so dividing by 2 modulo 31 means multiplying by 16.
 
-This runs in $O(\log k)$ point operations, making it efficient even for large scalars.
-
-For this operation count, take $k>0$; $0P=\mathcal O$, and negative scalars can be handled using $(-k)P=-(kP)$. The least-significant-bit algorithm doubles the current power-of-two multiple $T$ and adds it to $R$ exactly when that power appears in the binary expansion of $k$. A basic branch-based implementation illustrates the group arithmetic but does not automatically have constant-time behavior.
-
-## Input validation
-
-The group-law functions only need the coefficient $a$, so they cannot check the curve or the points by default. Passing the optional keyword `b` to `point_add`, `point_double`, `scalar_multiply` or `ecdh_shared_secret` makes them verify that the curve is non-singular and that every supplied point satisfies the curve equation, raising `ValueError` otherwise. Checking the curve equation rejects off-curve inputs, but it is only part of public-key validation. For a subgroup of known order $n$, full validation also checks the field encoding, rejects the identity, and verifies the required subgroup membership, for example $nQ=\mathcal O$ in a prime-order subgroup. The optional `b` check alone does not establish all of these properties. All of these functions always reject $p \le 3$.
-
-## Elliptic curve diffie–hellman (ECDH)
-
-ECDH is a key-agreement protocol that allows two parties to establish a shared secret over an insecure channel:
-
-**Setup:** Agree on curve parameters $(a, b, p)$ and a base point $G$ of order $n$.
-
-For a prime-order subgroup, choose private scalars uniformly from $1,\ldots,n-1$. The order $n$ is the smallest positive integer with $nG=\mathcal O$; it is distinct from the field modulus $p$, which governs coordinate arithmetic.
-
-**Key Exchange:**
-
-I. Alice chooses a private key $d_A$ and computes her public key $Q_A = d_A \cdot G$.
-II. Bob chooses a private key $d_B$ and computes his public key $Q_B = d_B \cdot G$.
-III. Alice computes the shared secret $S = d_A \cdot Q_B = d_A \cdot d_B \cdot G$.
-IV. Bob computes the shared secret $S = d_B \cdot Q_A = d_B \cdot d_A \cdot G$.
-
-Both arrive at the same point because $d_A(d_BG)=(d_Ad_B)G=(d_Bd_A)G=d_B(d_AG)$. A complete key-agreement protocol validates peer keys, authenticates the exchange, and derives symmetric key material from the shared result with an appropriate key-derivation function. Bare ECDH supplies the algebraic shared secret, but does not authenticate who supplied the public key. [NIST SP 800-56A Rev. 3](https://csrc.nist.gov/pubs/sp/800/56/a/r3/final) describes the key-establishment and validation requirements.
-
-## Example
-
-Consider the curve $y^2 \equiv x^3 + 2x + 3 \pmod{97}$.
-
-**Verify non-singularity:** $4(2)^3 + 27(3)^2 = 32 + 243 = 275 \equiv 275 \mod 97 = 81 \neq 0$ ✓
-
-**Point verification:** Check that $P = (3, 6)$ lies on the curve:
+The derivation above used only the four arithmetic operations, so it survives unchanged. With $p=31$ our curve is
 
 $$
-6^2 = 36 \quad \text{and} \quad 3^3 + 2(3) + 3 = 27 + 6 + 3 = 36
+y^2\equiv x^3-7x+10\pmod{31},
 $$
 
+and it is still non-singular, since $1328\equiv26\pmod{31}$.
+
+![Points of the curve modulo 31, with the wrapped line y = x + 1 through P, Q and the third point, and the reflected sum](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/9_cryptography/resources/plots/elliptic_curves_finite_field.svg)
+
+The smooth curve has become a scatter of points, yet the geometry survives. The points are still mirrored, now about the dashed line at $15.5$, because $-y$ has become $31-y$. The pale squares are the line $y=x+1$. It passes through $P$ and $Q$ as before and hits the curve once more at $(28,29)$, and the reflection is $(28,2)$. That is our old answer $(-3,2)$, since $-3\equiv28$. In the same way $2P=(-1,-4)\equiv(30,27)$.
+
+There are 36 points in the picture. With $\mathcal O$ the group has 37 elements. Hasse's theorem says that the number is always close to $p+1$, differing by at most $2\sqrt p$. Because 37 is prime, *every* point other than $\mathcal O$ generates the whole group: adding $G=(1,2)$ to itself visits all 36 points before reaching $37G=\mathcal O$. The number 37 is called the **order** of $G$.
+
+Two moduli are now in play and must not be confused. Coordinates are reduced modulo $p=31$. Multiples of $G$ repeat modulo the order $n=37$.
+
+## Many additions, few steps
+
+The product $kG=G+G+\cdots+G$ would take $k-1$ additions done naively. Doubling is much faster. Write $k$ in binary. For $k=13=8+4+1$, double three times to get
+
 $$
-36 \equiv 36 \pmod{97} \quad \checkmark
+G=(1,2),\quad 2G=(30,27),\quad 4G=(10,14),\quad 8G=(19,28),
 $$
 
-**ECDH example** with base point $G = (3, 6)$:
+and add the ones that are needed: $13G=8G+4G+G=(13,16)$. This *double-and-add* method needs about $\log_2k$ doublings and at most as many additions. For a 256-bit $k$, that is a few hundred operations instead of about $10^{77}$.
 
-- Alice picks $d_A = 7$, computes $Q_A = 7G$.
-- Bob picks $d_B = 11$, computes $Q_B = 11G$.
-- Shared secret: $S = 7 \cdot Q_B = 11 \cdot Q_A = 77G$.
+Going back is another matter. Given $G$ and $kG$, find $k$.
 
-For this small base point, repeated addition gives $2G=(80,10)$, $3G=(80,87)$, $4G=(3,91)$, and $5G=\mathcal O$. Thus its order is only $n=5$, and scalars reduce modulo five: $Q_A=7G=2G=(80,10)$, $Q_B=11G=G=(3,6)$, and $S=77G=2G=(80,10)$. The displayed integers $7$ and $11$ illustrate scalar reduction; private-key sampling in a subgroup of order five would use $1,2,3,4$. This toy subgroup makes the arithmetic inspectable and has no cryptographic security.
+![x-coordinate of kG for k from 1 to 36: it jumps erratically and is mirrored about 18.5](https://github.com/djeada/Numerical-Methods/raw/refs/heads/master/notes/9_cryptography/resources/plots/elliptic_curves_multiples.svg)
 
-## Advantages
+If this curve rose steadily, we could home in on $k$ by bisection. Instead, neighbouring values of $k$ land at unrelated places. The only visible regularity is the mirror symmetry, which comes from $-kG=(37-k)G$. Finding $k$ is the **elliptic-curve discrete logarithm problem**. For well-chosen curves, the best known classical algorithms need about $\sqrt n$ operations. With $n\approx2^{256}$ that is $2^{128}$, and a machine doing $10^{12}$ additions per second would need about $10^{19}$ years. Here $n=37$, and you can look the answer up in the plot.
 
-- **Small key sizes:** An appropriately chosen 256-bit elliptic-curve group and a 3072-bit RSA modulus are commonly compared at roughly 128-bit classical security. This is an estimated classical work-factor comparison, not a claim that the keys have equal bit lengths or that every ECC operation is faster. Smaller public representations can reduce bandwidth.
-- **Efficiency:** Point operations on elliptic curves are computationally efficient, making ECC well-suited for constrained devices (smart cards, IoT).
-- **Classical security assumption:** For suitable prime-order elliptic-curve groups, the best known generic classical discrete-logarithm attacks take roughly the square root of the subgroup order in group operations. Security depends on the chosen curve, subgroup, protocol, and implementation; comparing different problems solely by key bit length does not establish that one is universally harder.
-- **Widely adopted standards:** ECC is used in TLS, SSH, Bitcoin, and many other protocols.
+## A key exchange by hand
 
-## Limitations
+In elliptic-curve Diffie–Hellman (ECDH), the curve and $G=(1,2)$ are public. Each side picks a secret number between $1$ and $n-1$ and publishes the corresponding multiple of $G$.
 
-- **Implementation complexity:** Correct and secure implementation of ECC requires careful handling of side-channel attacks, invalid curve attacks, and point validation.
-- **Patent history:** Early ECC algorithms were encumbered by patents (now mostly expired), which historically slowed adoption.
-- **Quantum vulnerability:** Like RSA, conventional ECC is vulnerable to a sufficiently capable quantum computer running Shor's algorithm. Increasing the elliptic-curve key size does not make the underlying problem post-quantum secure; quantum-resistant schemes use different hardness assumptions. See [Proos and Zalka, Shor's discrete logarithm quantum algorithm for elliptic curves](https://arxiv.org/abs/quant-ph/0301141) for the algorithmic basis.
-- **Parameter selection:** Choosing secure curve parameters is critical; poorly chosen curves can have exploitable weaknesses.
+**Alice** chooses $d_A=3$ and publishes $Q_A=3G$. She adds $2G=(30,27)$ and $G=(1,2)$. Using $-1\equiv30$ and $-4\equiv27$, the slope is $\frac{2+4}{1+1}=3$, so
+
+$$
+x=3^2-(-1)-1=9,\qquad y=3(-1-9)-(-4)=-26\equiv5,
+$$
+
+and $Q_A=(9,5)$.
+
+**Bob** chooses $d_B=4$ and publishes $Q_B=4G=(10,14)$.
+
+**Bob** now computes $4Q_A$ by doubling twice. The first doubling has the slope
+
+$$
+\lambda=\frac{3\cdot9^2-7}{2\cdot5}=\frac{236}{10}\equiv19\cdot28=532\equiv5\pmod{31},
+$$
+
+because $236\equiv19$ and $10^{-1}\equiv28$. Then $x=25-18=7$ and $y=5(9-7)-5=5$, so $2Q_A=(7,5)$. The second doubling has $\lambda=\frac{3\cdot49-7}{10}=\frac{140}{10}=14$, and
+
+$$
+x=196-14=182\equiv27,\qquad y=14(7-27)-5=-285\equiv25.
+$$
+
+**Alice** computes $3Q_B=2Q_B+Q_B$. Doubling $(10,14)$ gives $\lambda=\frac{293}{28}\equiv14\cdot10\equiv16$ and $2Q_B=(19,28)$. Adding $(10,14)$ gives $\lambda=\frac{28-14}{19-10}=14\cdot9^{-1}\equiv14\cdot7\equiv5$, and
+
+$$
+x=25-10-19=-4\equiv27,\qquad y=5(10-27)-14=-99\equiv25.
+$$
+
+Both arrive at $(27,25)$. They must, because $4(3G)=3(4G)=12G$. An eavesdropper has seen $(9,5)$ and $(10,14)$ but would need one of the secret numbers to combine them.
+
+Real protocols add several things. They authenticate the public keys, since otherwise someone in the middle can hold one exchange with each party. They derive the encryption key from the shared point with a hash-based function, and do not use the coordinates directly. The requirements are collected in [NIST SP 800-56A](https://csrc.nist.gov/pubs/sp/800/56/a/r3/final).
+
+## Two ways to fail
+
+**A small subgroup.** On the curve $y^2\equiv x^3+2x+3\pmod{97}$ the group has 100 elements, and $(3,6)$ is one of them. Its multiples are
+
+$$
+(3,6),\ (80,10),\ (80,87),\ (3,91),\ \mathcal O,
+$$
+
+and then they repeat. The order is only 5, so $7G$ is the same as $2G$ and any secret key can be guessed in four tries. A big curve is no help if the base point generates a small group. This is why standards use base points of large prime order.
+
+**A point that is not on the curve.** Look again at the addition formulas: $b$ does not appear. If someone sends a point from a *different* curve with the same $a$, the formulas do not notice. They work faithfully on the wrong curve.
+
+Suppose an attacker sends Bob, whose key is $4$, the "public key" $(24,9)$. It satisfies $y^2\equiv x^3-7x+3$, not our equation, and has order 7. Bob computes $4\cdot(24,9)=(7,7)$ and uses it. If the attacker can recognize which of the seven multiples was used, she learns that $d_B\equiv4\pmod7$. A second query with $(5,6)$, which lies on the curve with $b=8$ and has order 5, reveals $d_B\equiv4\pmod5$. Together, $d_B\equiv4\pmod{35}$. The only such number between 1 and 36 is $4$, and Bob's key is gone after two messages.
+
+The defence is one line: check the curve equation before using a received point. Full validation also rejects $\mathcal O$ and out-of-range coordinates, and confirms that the point has the right order.
+
+## In code
+
+Points are tuples, and `None` stands for $\mathcal O$. The core of `scalar_multiply` is
+
+```python
+result, addend = None, P
+while k > 0:
+    if k & 1:
+        result = point_add(result, addend, a, p)
+    addend = point_double(addend, a, p)
+    k >>= 1
+return result
+```
+
+The functions `point_add`, `point_double`, `scalar_multiply` and `ecdh_shared_secret` need only $a$ and $p$. Pass the optional argument `b` and they first verify that $p$ is prime, that the curve is non-singular and that every given point lies on it, raising `ValueError` otherwise. Without `b` they will compute on any curve, as in the attack above. A composite modulus is then noticed only when a division turns out to be impossible. The modulus must exceed 3, because the short equation relies on dividing by 2 and 3.
+
+`ecdh_shared_secret` also refuses to return $\mathcal O$. It appears when the other side sends $\mathcal O$ itself, or a point whose order divides the private key, and a secret that everybody can guess is worthless.
+
+The loop does extra work for each 1 in the binary expansion of $k$, so its running time leaks information about the key. Production libraries take the same time for every key. Use one of those for anything real.
+
+- [Implementation](https://github.com/djeada/Numerical-Methods/blob/master/src/9_cryptography/elliptic_curves/implementation/elliptic_curves.py)
+- [Notebook with experiments](https://github.com/djeada/Numerical-Methods/blob/master/src/9_cryptography/elliptic_curves/examples/example.ipynb)
+
+## Why curves, and for how long
+
+The older Diffie–Hellman and RSA systems rest on problems for which better-than-square-root attacks are known, so their numbers must be much larger. A 256-bit curve is usually rated equal to a 3072-bit RSA modulus, at about 128 bits of security. Smaller keys mean shorter messages and faster handshakes, which is why TLS, SSH and Bitcoin use curves.
+
+A large quantum computer would change this. [Shor's algorithm](https://arxiv.org/abs/quant-ph/0301141) solves the discrete logarithm on elliptic curves efficiently, and larger curves would not help. Long-lived secrets are therefore moving to schemes built on different problems.

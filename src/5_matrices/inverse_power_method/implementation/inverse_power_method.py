@@ -1,4 +1,6 @@
+import warnings
 import numpy as np
+from scipy.linalg import lu_factor, lu_solve
 from typing import Optional, Tuple
 
 
@@ -10,61 +12,60 @@ def inverse_power_method(
     shift: float = 0.0,
 ) -> Tuple[float, np.ndarray]:
     """
-    Shifted inverse iteration: find the eigenvalue of A closest to `shift`
-    (the eigenvalue of smallest magnitude when shift = 0) and an eigenvector.
+    Shifted inverse iteration: the eigenvalue of a real matrix closest to `shift`.
 
-    Each step solves (A - shift*I) y = x and normalizes y. The error shrinks
-    roughly by |lambda_closest - shift| / |lambda_next - shift| per iteration,
-    where lambda_next is the second-closest eigenvalue. The returned eigenvalue
-    is the Rayleigh quotient y^T A y, and iteration stops when it changes by
-    less than `tol` (the eigenvector is then accurate to roughly sqrt(tol) for
-    symmetric A). Raises ValueError for complex eigenvalues, a singular
-    A - shift*I, or if `max_iterations` is exhausted.
+    This is the power method applied to the inverse of A - shift*I. The matrix is
+    factored once, and each step solves (A - shift*I) y = x with the factors. The
+    direction error shrinks by about |lambda_closest - shift| / |lambda_next - shift|
+    per step, where lambda_next is the second-closest eigenvalue.
+
+    Args:
+        A: Real square matrix, shape (n, n).
+        tol: Stop when a step turns the unit vector x by an angle of at most tol;
+            then |A x - lambda x| <= tol * |lambda - shift|.
+        max_iterations: Maximum number of steps.
+        x0: Starting vector, nonzero; a fixed vector of random numbers by default.
+        shift: Where to look. With 0, the eigenvalue of smallest magnitude is found.
+
+    Returns:
+        (eigenvalue, eigenvector), the eigenvector having length one.
+
+    Raises:
+        ValueError: If A is not real and square, if shift is exactly an
+            eigenvalue, or if there is no convergence, as when two eigenvalues
+            (possibly a complex pair) are equally close to the shift.
     """
-    if A.shape[0] != A.shape[1]:
-        raise ValueError("Matrix must be square.")
-
-    eigenvalues = np.linalg.eigvals(A)
-    if not np.all(np.abs(np.imag(eigenvalues)) < 1e-10):
-        raise ValueError("Matrix has complex eigenvalues.")
-
+    A = np.asarray(A)
+    if A.ndim != 2 or A.shape[0] != A.shape[1] or np.iscomplexobj(A):
+        raise ValueError("Matrix must be real and square.")
     n = A.shape[0]
-    I = np.eye(n)
-    A_shifted = A - shift * I
-
     if x0 is None:
-        x = np.random.rand(n)
+        x = np.random.default_rng(0).random(n)
     else:
-        x = x0.astype(float)
-
+        x = np.array(x0, dtype=float)
+    if not np.any(x):
+        raise ValueError("The starting vector must not be zero.")
     x /= np.linalg.norm(x)
-    eigenvalue = 0.0
 
-    for iteration in range(max_iterations):
-        try:
-            y = np.linalg.solve(A_shifted, x)
-        except np.linalg.LinAlgError:
-            raise ValueError(
-                "Matrix (A - shift * I) is singular and cannot be inverted."
-            )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # a zero pivot is reported below
+        factors = lu_factor(A - shift * np.eye(n))
+    # Only an exact zero is fatal. A tiny pivot means that the shift is very close
+    # to an eigenvalue, which makes the iteration faster, not less accurate.
+    if np.any(np.diag(factors[0]) == 0):
+        raise ValueError(
+            "Matrix (A - shift * I) is singular and cannot be inverted: the shift "
+            "is an eigenvalue. Change it slightly to compute the eigenvector."
+        )
 
-        y_norm = np.linalg.norm(y)
-        if y_norm == 0:
-            raise ValueError("Encountered zero vector during iterations.")
-        y /= y_norm
-
-        eigenvalue_new = np.dot(y, A @ y)
-
-        # Also require a small residual: with eigenvalues of equal distance
-        # from the shift the Rayleigh quotient can settle on a non-eigenvalue.
-        residual = np.linalg.norm(A @ y - eigenvalue_new * y)
-        if np.abs(eigenvalue_new - eigenvalue) < tol and residual <= np.sqrt(
-            tol
-        ) * np.linalg.norm(A, 2):
-            return eigenvalue_new, y
-        eigenvalue = eigenvalue_new
+    for _ in range(max_iterations):
+        y = lu_solve(factors, x)
+        y /= np.linalg.norm(y)
+        turned = np.linalg.norm(y - (x @ y) * x)  # sine of the angle from x to y
         x = y
-
+        if turned <= tol:
+            return x @ A @ x, x  # Rayleigh quotient
     raise ValueError(
-        "Inverse Power method did not converge within the maximum number of iterations."
+        "Inverse Power method did not converge within the maximum number of "
+        "iterations. Two eigenvalues may be equally close to the shift; move it."
     )

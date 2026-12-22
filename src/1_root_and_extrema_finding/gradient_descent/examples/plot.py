@@ -1,76 +1,62 @@
+"""Gradient descent: the number of steps against the learning rate.
+
+A valley with curvatures 1 and 10 is minimized with many learning rates. More is
+better up to 2 / (1 + 10), then the count shoots up, and beyond 2 / 10 every run fails.
+
+Run: python plot.py
+"""
+
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
 
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent), str(HERE.parents[3] / "tools")]
+
+from implementation.gradient_descent import gradient_descent
+from numviz import C, use_style
+
+CURVATURE = np.array([1.0, 10.0])
+
 
 def f(x):
-    """Example function: f(x) = x^2"""
-    return x ** 2
+    return CURVATURE @ x**2 / 2
 
 
-def gradient_descent_visualize(
-    func, grad, x0, learning_rate=0.1, tol=1e-6, max_iterations=100
-):
-    """
-    Visualizes the progress of Gradient Descent for function minimization on a single plot.
+def steps_needed(rate):
+    """Count the steps of a run; NaN if gradient_descent reports a failure."""
+    calls = 0
 
-    Parameters:
-        func (function): The function to minimize.
-        grad (function): The gradient of the function.
-        x0 (float): Initial starting point.
-        learning_rate (float): Step size.
-        tol (float): Tolerance for stopping condition.
-        max_iterations (int): Maximum number of iterations allowed.
-    """
-    # Store values for plotting
-    x_values = [x0]
-    y_values = [func(x0)]
-    iteration = 0
+    def gradient(x):
+        nonlocal calls
+        calls += 1
+        return CURVATURE * x
 
-    while iteration < max_iterations:
-        gradient = grad(x0)
-        x_new = x0 - learning_rate * gradient
-        x_values.append(x_new)
-        y_values.append(func(x_new))
+    try:
+        gradient_descent(f, gradient, [10.0, 1.0], learning_rate=rate, max_iterations=5000)
+    except ValueError:
+        return np.nan
+    return calls - 1
 
-        # Check convergence
-        if abs(x_new - x0) < tol:
-            break
 
-        x0 = x_new
-        iteration += 1
+def main():
+    use_style()
+    rates = np.linspace(0.01, 0.22, 106)
+    steps = np.array([steps_needed(rate) for rate in rates])
+    best = np.nanargmin(steps)
+    print(f"fewest steps: {steps[best]:.0f} at rate {rates[best]:.3f} (theory: {2 / 11:.3f})")
+    print(f"largest rate that converged: {rates[~np.isnan(steps)].max():.3f} (limit: 0.2)")
 
-    # Generate x values for smooth curve plotting
-    x = np.linspace(min(x_values) - 1, max(x_values) + 1, 400)
-    y = func(x)
-
-    # Plot the function and gradient descent steps
-    plt.figure(figsize=(8, 6))
-    plt.plot(x, y, label="$f(x) = x^2$", color="blue")
-    plt.scatter(x_values, y_values, color="red", label="Gradient Descent Steps")
-    plt.axhline(0, color="black", linewidth=0.5)
-
-    # Highlight the starting and final points
-    plt.scatter(x_values[0], y_values[0], color="green", label="Starting Point")
-    plt.scatter(x_values[-1], y_values[-1], color="purple", label="Final Point")
-
-    plt.title("Gradient Descent: Progress of Steps")
-    plt.xlabel("x")
-    plt.ylabel("f(x)")
-    plt.legend()
-    plt.grid(True)
+    fig, ax = plt.subplots()
+    ax.semilogy(rates, steps, "o", ms=4, color=C.orange, label="steps to a gradient below 1e-6")
+    ax.axvline(2 / 11, ls="--", color=C.gray, label=r"best rate $2/(L+\mu)$")
+    ax.axvspan(0.2, rates[-1], color=C.red, alpha=0.12, lw=0, label=r"beyond $2/L$: diverges")
+    ax.set(xlabel="learning rate", ylabel="steps", ylim=(50, 3000), title="The best rate lies next to the cliff")
+    ax.legend(loc="upper center")
     plt.show()
 
 
-# Example function and gradient
-def f(x):
-    return x ** 2
-
-
-def grad_f(x):
-    return 2 * x
-
-
-# Initial conditions for Gradient Descent
-x0 = 5  # Starting point
-learning_rate = 0.1
-gradient_descent_visualize(f, grad_f, x0, learning_rate)
+if __name__ == "__main__":
+    main()

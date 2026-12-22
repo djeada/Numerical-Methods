@@ -19,13 +19,22 @@ def lagrange_polynomial(x_data: np.ndarray, y_data: np.ndarray, point: float) ->
     Returns
     -------
     float – L(point).
+
+    Raises
+    ------
+    ValueError
+        If the lengths differ, there are no points, or an x-coordinate is repeated.
     """
+    x_data, y_data = np.asarray(x_data), np.asarray(y_data)
     if x_data.shape[0] != y_data.shape[0]:
         raise ValueError("X and Y vectors must have equal number of elements.")
     if x_data.shape[0] < 1:
         raise ValueError("X and Y vectors must contain at least one element.")
     if len(np.unique(x_data)) != x_data.shape[0]:
         raise ValueError("X data must contain unique values.")
+
+    # Differences of small integer types such as uint8 wrap around, so widen them.
+    x_data = x_data.astype(np.result_type(x_data.dtype, np.int64))
 
     n = x_data.shape[0]
     P = 0.0
